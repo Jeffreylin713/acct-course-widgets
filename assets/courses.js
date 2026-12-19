@@ -1,7 +1,7 @@
 /* ============================================================
    COURSE + WIDGET REGISTRY
    This is the only file you edit to add a course, a chapter,
-   a widget, or a practice exam. Pages read from it.
+   or a widget. Pages read from it.
    status: "live" shows a link; "soon" shows a grey placeholder.
    ============================================================ */
 window.SITE = {
@@ -20,10 +20,6 @@ window.SITE = {
             href: "../widgets/intermediate-1/example-present-value.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
-      ],
-      exams: [
-        { title: "Sample Exam (format demo)", desc: "Two time-value-of-money questions showing how randomized exams work", href: "../exams/exam.html?course=intermediate-1&exam=sample", status: "live" },
-        { title: "Practice Exam 1", desc: "Chapters TBD", href: "../exams/exam.html?course=intermediate-1&exam=1", status: "soon" }
       ]
     },
     "auditing": {
@@ -31,10 +27,7 @@ window.SITE = {
       title: "Auditing",
       blurb: "Audit standards and the audit report, professional ethics, audit evidence, risk assessment and materiality, internal control, audit sampling, and auditing transaction cycles.",
       syllabus: "",
-      chapters: [],
-      exams: [
-        { title: "Practice Exam 1", desc: "Chapters TBD", href: "../exams/exam.html?course=auditing&exam=1", status: "soon" }
-      ]
+      chapters: []
     }
   }
 };

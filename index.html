@@ -7,8 +7,8 @@
 <header class="site"></header>
 <main><div class="wrap">
   <p class="eyebrow">Accounting · UA Little Rock</p>
-  <h1>Course widgets and practice exams</h1>
-  <p class="lead">Interactive tools we use in class, organized by chapter, plus practice exams that generate fresh numbers every attempt. Open to everyone, no Blackboard login needed.</p>
+  <h1>Course widgets</h1>
+  <p class="lead">Interactive tools we use in class, organized by chapter. Open to everyone, no Blackboard login needed.</p>
   <div class="grid" id="courses"></div>
 </div></main>
 <footer class="site"></footer>
@@ -18,8 +18,7 @@
   el.innerHTML = Object.entries(SITE.courses).map(([k,c]) => {
     const d = courseDir(k);
     return `<div class="card"><span class="tag">Course ${esc(c.code)}</span><h3>${esc(c.title)}</h3><p>${esc(c.blurb)}</p>
-      <div class="links"><a class="btn" href="${d}/widgets.html">Course widgets</a><a class="btn ghost" href="${d}/practice_exam.html">Practice exams</a>
-      ${c.syllabus?`<a class="btn ghost" href="${esc(c.syllabus)}">Syllabus</a>`:""}</div></div>`;
+      <div class="links"><a class="btn" href="${d}/widgets.html">Course widgets</a>${c.syllabus?`<a class="btn ghost" href="${esc(c.syllabus)}">Syllabus</a>`:""}</div></div>`;
   }).join("");
 </script>
 </body></html>

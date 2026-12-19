@@ -14,7 +14,7 @@
   }
   function footer(){
     const f = document.querySelector("footer.site");
-    if(f) f.innerHTML = `<div class="wrap">${esc(S.school)} · Open to everyone, no login needed. For practice only.</div>`;
+    if(f) f.innerHTML = `<div class="wrap">${esc(S.school)} · Open to everyone, no login needed.</div>`;
   }
   function courseDir(k){ return k==="intermediate-1" ? "acct-intermediate-1" : "acct-"+k; }
 
@@ -23,20 +23,16 @@
     return `<div class="card"><span class="tag soon">Coming soon</span><h3>${esc(w.title)}</h3><p>${esc(w.desc||"")}</p></div>`;
   }
 
-  // Renders a course's widgets or exams into #list
-  function renderCourse(key, kind){
+  // Renders a course's widgets into #list
+  function renderCourse(key){
     const c = S.courses[key], el = document.getElementById("list");
     document.querySelectorAll("[data-course-title]").forEach(n => n.textContent = c.title);
     document.querySelectorAll("[data-course-code]").forEach(n => n.textContent = c.code);
-    if(kind==="widgets"){
-      if(!c.chapters.length){ el.innerHTML = `<div class="empty">Widgets for this course are on the way.</div>`; return; }
-      el.innerHTML = c.chapters.map(ch => `<section class="chapter"><p class="eyebrow">${esc(ch.name)}</p><div class="grid">${ch.widgets.map(item).join("")}</div></section>`).join("");
-    } else {
-      el.innerHTML = c.exams.length ? `<div class="grid">${c.exams.map(item).join("")}</div>` : `<div class="empty">Practice exams are on the way.</div>`;
-    }
+    if(!c.chapters.length){ el.innerHTML = `<div class="empty">Widgets for this course are on the way.</div>`; return; }
+    el.innerHTML = c.chapters.map(ch => `<section class="chapter"><p class="eyebrow">${esc(ch.name)}</p><div class="grid">${ch.widgets.map(item).join("")}</div></section>`).join("");
   }
 
-  // Random helpers for widgets and exams
+  // Random helpers for widgets
   const R = {
     int:(a,b)=>Math.floor(Math.random()*(b-a+1))+a,
     step:(a,b,s)=>R.int(Math.ceil(a/s),Math.floor(b/s))*s,
