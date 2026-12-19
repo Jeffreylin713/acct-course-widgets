@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice Exam · Course Widgets</title>
+<link rel="stylesheet" href="../assets/style.css"></head>
+<body>
+<header class="site"></header>
+<main><div class="wrap">
+  <p class="eyebrow" id="crumb"></p>
+  <h1 id="title">Practice exam</h1>
+  <p class="lead" id="sub"></p>
+  <div class="toolbar">
+    <button class="btn" id="new">New Exam</button>
+    <button class="btn ghost" id="toggle">Show Answers</button>
+    <button class="btn ghost" onclick="window.print()">Print</button>
+  </div>
+  <div id="qs"></div>
+  <p class="note">For practice only. Not graded and not a guarantee of exam content.</p>
+</div></main>
+<footer class="site"></footer>
+<script src="../assets/courses.js"></script><script src="../assets/site.js"></script>
+<script>
+/* Exam engine. A bank file calls Exam.bank({title, chapters, questions:[{chapter, gen}]}).
+   gen() returns {q, choices?, answer, explain?}. With choices, answer is the correct choice text. */
+window.Exam = { bank(b){ window.__bank = b; } };
+const p = new URLSearchParams(location.search), course = p.get("course")||"", n = p.get("exam")||"1";
+const safe = /^[a-z0-9-]+$/;
+document.body.dataset.active = course;
+if(!safe.test(course) || !safe.test(n)){ document.getElementById("qs").innerHTML = `<div class="empty">Exam not found.</div>`; }
+else {
+  const s = document.createElement("script");
+  s.src = `banks/${course}-${n}.js`;
+  s.onload = start;
+  s.onerror = () => document.getElementById("qs").innerHTML = `<div class="empty">This exam isn't available yet.</div>`;
+  document.body.appendChild(s);
+}
+function start(){
+  const b = window.__bank, c = SITE.courses[course], {esc, R} = Site, letters="ABCDEFGH";
+  document.title = `${b.title} · ${c ? c.title : ""}`;
+  document.getElementById("crumb").textContent = c ? `Course ${c.code} · ${c.title}` : "";
+  document.getElementById("title").textContent = b.title;
+  function build(){
+    const qs = R.shuffle(b.questions).map(x => Object.assign({chapter:x.chapter}, x.gen()));
+    document.getElementById("sub").textContent = `${b.chapters} · ${qs.length} questions · randomized values`;
+    document.getElementById("qs").innerHTML = qs.map((q,i) => {
+      let body = `<div class="tagline">${esc(q.chapter||"")}</div><div><span class="num">${i+1}.</span>${q.q}</div>`;
+      let ans = q.answer;
+      if(q.choices){
+        const ch = R.shuffle(q.choices);
+        body += `<ol type="A">${ch.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+        ans = `${letters[ch.indexOf(q.answer)]}. ${q.answer}`;
+      }
+      return `<div class="q">${body}<div class="answer"><strong>Answer:</strong> ${ans}${q.explain?`<div>${q.explain}</div>`:""}</div></div>`;
+    }).join("");
+  }
+  const tg = document.getElementById("toggle");
+  tg.onclick = () => { const on = document.body.classList.toggle("show-answers"); tg.textContent = on?"Hide Answers":"Show Answers"; };
+  document.getElementById("new").onclick = () => { document.body.classList.remove("show-answers"); tg.textContent="Show Answers"; build(); scrollTo(0,0); };
+  build();
+}
+</script>
+</body></html>

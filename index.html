@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-root=".">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course Widgets · Accounting · UA Little Rock</title>
+<link rel="stylesheet" href="assets/style.css"></head>
+<body data-active="home">
+<header class="site"></header>
+<main><div class="wrap">
+  <p class="eyebrow">Accounting · UA Little Rock</p>
+  <h1>Course widgets and practice exams</h1>
+  <p class="lead">Interactive tools we use in class, organized by chapter, plus practice exams that generate fresh numbers every attempt. Open to everyone, no Blackboard login needed.</p>
+  <div class="grid" id="courses"></div>
+</div></main>
+<footer class="site"></footer>
+<script src="assets/courses.js"></script><script src="assets/site.js"></script>
+<script>
+  const el = document.getElementById("courses"), {esc, courseDir} = Site;
+  el.innerHTML = Object.entries(SITE.courses).map(([k,c]) => {
+    const d = courseDir(k);
+    return `<div class="card"><span class="tag">Course ${esc(c.code)}</span><h3>${esc(c.title)}</h3><p>${esc(c.blurb)}</p>
+      <div class="links"><a class="btn" href="${d}/widgets.html">Course widgets</a><a class="btn ghost" href="${d}/practice_exam.html">Practice exams</a>
+      ${c.syllabus?`<a class="btn ghost" href="${esc(c.syllabus)}">Syllabus</a>`:""}</div></div>`;
+  }).join("");
+</script>
+</body></html>
