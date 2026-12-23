@@ -27,6 +27,18 @@ window.SITE = {
             desc: "Sort temporary and permanent accounts, build the closing entries, and find ending retained earnings.",
             href: "../widgets/intermediate-1/ch2-closing-entries.html", status: "live" }
         ]},
+        { name: "Chapter 3", widgets: [
+          { title: "Find the missing balances", desc: "Use the current ratio to work out what the balance sheet leaves blank. Practice for E3-1.",
+            href: "../widgets/intermediate-1/ch3-missing-balances.html", status: "live" },
+          { title: "Classify the accounts", desc: "File each account in the right group, spot the contra accounts, and make both sides balance. Practice for E3-2.",
+            href: "../widgets/intermediate-1/ch3-classify-accounts.html", status: "live" },
+          { title: "Roll the balance sheet forward", desc: "Post a year of entries to T-accounts, then build the classified balance sheet. Practice for E3-9.",
+            href: "../widgets/intermediate-1/ch3-roll-forward.html", status: "live" },
+          { title: "Compute and read the ratios", desc: "Build four ratios from the statements and compare the company with its industry. Practice for E3-17.",
+            href: "../widgets/intermediate-1/ch3-ratio-analyst.html", status: "live" },
+          { title: "How actions move the ratios", desc: "Predict increase, decrease, or no effect, and see the fraction change right away. Practice for E3-20.",
+            href: "../widgets/intermediate-1/ch3-ratio-effects.html", status: "live" }
+        ]},
         { name: "Chapter 6", widgets: [
           { title: "Will we get the bonus?",
             desc: "Decide when a likely bonus belongs in revenue, using the most likely amount, and record each entry through payment.",
