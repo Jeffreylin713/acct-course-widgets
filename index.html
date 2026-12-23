@@ -12,7 +12,8 @@
   <div class="grid" id="courses"></div>
 </div></main>
 <footer class="site"></footer>
-<script src="assets/courses.js"></script><script src="assets/site.js"></script>
+<script>/* skip the browser's 10-minute cache so new widgets show right away */
+document.write('<script src="assets/courses.js?t=' + Date.now() + '"><\/script>');</script><script src="assets/site.js"></script>
 <script>
   const el = document.getElementById("courses"), {esc, courseDir} = Site;
   el.innerHTML = Object.entries(SITE.courses).map(([k,c]) => {
