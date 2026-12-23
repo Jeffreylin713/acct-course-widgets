@@ -22,7 +22,6 @@
     if (Math.abs(v - f.ans) <= (f.tol || 0) + 0.005) return { ok: true, msg: f.ok || "" };
     for (const [w, msg] of f.wrong || []) if (Math.abs(v - w) <= 0.051) return { ok: false, msg };
     if (f.ans < 0 && Math.abs(v + f.ans) <= (f.tol || 0) + 0.005) return { ok: false, msg: "Right size, wrong sign. This one is a loss, so enter it with a minus sign." };
-    if (f.tol && Math.abs(v - f.ans) <= f.tol * 10) return { ok: false, msg: "Close. That looks like rounding. Use the unrounded percentage, or divide and multiply in one step." };
     return { ok: false, msg: f.hint };
   }
 
@@ -67,7 +66,8 @@
      doneCount(i) is how many phases of step i are finished. finish(stats) returns the closing box. */
   function stepper({ el, steps, onChange, finish, onAgain }) {
     const S = steps.map(() => ({ at: 0, shown: false, fbs: [] }));
-    let misses = 0, shownAny = false;
+    let misses = 0, shownAny = false, last = "";
+    const miss = key => { if (key !== last) misses++; last = key; };      // pressing Check twice on the same answer counts once
     const cur = () => S.findIndex((s, i) => s.at < steps[i].phases.length);
     const progress = i => S[i].at;
     const id = (i, p, k) => `s${i}p${p}k${k}`;
@@ -114,7 +114,7 @@
         if (g.every(r => r.ok)) return advance(i, p, "ok", ph.why || "Right.");
         const k = g.findIndex(r => !r.ok && !r.blank);
         if (k < 0) return say(i, p, "tip", "Fill in the empty boxes with numbers, like 12,000.");
-        misses++; return say(i, p, "no", (ph.fields.length > 1 ? ph.fields[k].label + ": " : "") + g[k].msg);
+        miss(id(i, p, "") + ph.fields.map((f, k) => $(k).value).join("|")); return say(i, p, "no", (ph.fields.length > 1 ? ph.fields[k].label + ": " : "") + g[k].msg);
       }
       const net = {}; let bad = false;
       ph.accounts.forEach((a, k) => ["d", "c"].forEach(sd => {
@@ -126,7 +126,7 @@
       const r = gradeEntry(ph, net);
       if (r.ok) return advance(i, p, "ok", "Posted. " + r.msg);
       if (r.blank) return say(i, p, "tip", r.msg);
-      misses++;
+      miss(id(i, p, "") + JSON.stringify(net));
       ph.accounts.forEach((a, k) => ["d", "c"].forEach(sd => { const e = $(sd + k); if (e.value.trim()) mark(e, !r.bad.includes(a)); }));
       say(i, p, "no", r.msg);
     }
@@ -137,7 +137,7 @@
       if (b.dataset.o) {
         const o = ph.options.find(x => x.id === b.dataset.o);
         if (o.ok) return advance(i, p, "ok", o.msg);
-        misses++; return say(i, p, "no", o.msg);
+        miss(id(i, p, o.id)); return say(i, p, "no", o.msg);
       }
       if ("check" in b.dataset) return check(i, p);
       if ("show" in b.dataset) { S[i].shown = shownAny = true; advance(i, p, "tip", ph.why || "Look at how each number was built, then go on."); }
