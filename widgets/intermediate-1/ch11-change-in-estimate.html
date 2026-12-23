@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Change a depreciation estimate · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch11.css">
+<style>
+.plan{border-collapse:collapse;width:100%;font-size:15px}
+.plan th,.plan td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+.plan th:first-child,.plan td:first-child{text-align:left}
+.plan td:nth-child(n+2){font-family:var(--mono);font-weight:bold}
+#chart svg{width:100%;height:auto;display:block;font:13px Georgia,serif}
+#chart .hit:hover+.dot,#chart .hit:focus+.dot{r:6}
+.tip{min-height:24px;margin:4px 0 0;font-size:14px;color:var(--muted)}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"></div>
+  <div class="story"><div class="wrap" id="story"></div></div>
+  <div class="wrap">
+    <div class="desk">
+      <section class="box" id="work" aria-label="Your work"></section>
+      <div class="stack stick">
+        <section class="box"><h2>Old estimate and new estimate</h2><table class="plan" id="plan"></table></section>
+        <section class="box"><h2>Book value over time</h2><div id="chart"></div><p class="tip" id="tip" aria-live="polite"></p><div class="key" id="key"></div></section>
+      </div>
+    </div>
+    <section class="box end" id="end" aria-live="polite" hidden></section>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/exercise.js"></script><script src="../../assets/ch11-logic.js"></script><script src="../../assets/ch11.js"></script>
+<script>
+(() => {
+  const { Game, number, choice, entry, flow, finish, num, money } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id);
+  Ch11.head("Change a depreciation estimate");
+  ["mouseover", "focusin", "click"].forEach(e => $("chart").addEventListener(e, v => { if (v.target.dataset.t) $("tip").textContent = v.target.dataset.t; }));
+  let redraw = () => {};
+  window.addEventListener("resize", () => redraw());
+  Ch11.rounds(round => {
+    const P = L.estimate(round), Y = P.changeYear, AD = "Accumulated Depreciation", see = { old: false, book: false, new: false }, longer = P.newLife > P.life;
+    $("story").innerHTML = `<p>On January 1, ${P.year}, ${P.company} bought a ${P.thing} for <b>${money(P.cost)}</b> and set up straight-line depreciation. On January 1, ${Y}, management changes its mind: the total useful life will be <strong>${P.newLife} years</strong> instead of ${P.life}, and the residual value will be <b>${money(P.newResidual)}</b> instead of ${money(P.residual)}.</p>
+      <p class="task">Find depreciation for ${Y} and record it at year-end.</p>`;
+    $("plan").innerHTML = `<thead><tr><th></th><th>Old</th><th>New</th></tr></thead><tbody><tr><td>Total useful life</td><td>${P.life} years</td><td>${P.newLife} years</td></tr><tr><td>Residual value</td><td>${num(P.residual)}</td><td>${num(P.newResidual)}</td></tr></tbody>`;
+    $("work").replaceChildren(); $("end").hidden = true; $("tip").textContent = "";
+
+    function chart() {
+      const span = Math.max(P.life, P.newLife), W = $("chart").clientWidth < 420 ? 310 : 480, H = 250, x = t => 58 + t / span * (W - 78), y = v => 214 - v / P.cost * 186;
+      const oldV = t => P.cost - P.oldDep * t, newV = t => P.book - P.newDep * (t - P.used);
+      const line = (f, a, b, col, dash) => `<line x1="${x(a)}" y1="${y(f(a))}" x2="${x(b)}" y2="${y(f(b))}" stroke="${col}" stroke-width="2.5" ${dash ? 'stroke-dasharray="5 5"' : ""}/>`;
+      const dots = (f, a, b, col, name) => Array.from({ length: b - a + 1 }, (_, k) => a + k).map(t => {
+        const text = `${name}: ${money(f(t))} on January 1, ${P.year + t}`;
+        return `<circle class="hit" cx="${x(t)}" cy="${y(f(t))}" r="13" fill="transparent" tabindex="0" role="img" aria-label="${text}" data-t="${text}"/><circle class="dot" cx="${x(t)}" cy="${y(f(t))}" r="4" fill="${col}" stroke="#fff" stroke-width="2" pointer-events="none"/>`; }).join("");
+      const every = Math.ceil(span / (W < 400 ? 4 : 8));
+      let s = [0, .5, 1].map(q => `<line x1="58" x2="${W - 20}" y1="${y(q * P.cost)}" y2="${y(q * P.cost)}" stroke="#e7e0d4"/><text x="52" y="${y(q * P.cost) + 4}" text-anchor="end" fill="#6b645d">${num(Math.round(q * P.cost))}</text>`).join("");
+      for (let t = 0; t <= span; t += every) s += `<text x="${x(t)}" y="234" text-anchor="middle" fill="#6b645d">${P.year + t}</text>`;
+      s += `<line x1="${x(P.used)}" x2="${x(P.used)}" y1="22" y2="214" stroke="#1c1917" stroke-dasharray="2 4"/><text x="${x(P.used) + 6}" y="26" fill="#1c1917">Estimate changes</text>`;
+      if (see.old) s += line(oldV, 0, P.used, "#1d4ed8") + line(oldV, P.used, P.life, "#1d4ed8", true);
+      if (see.new) s += line(newV, P.used, P.newLife, "#d97706");
+      if (see.old) s += dots(oldV, 0, see.book ? P.life : 0, "#1d4ed8", "Old plan");
+      if (see.new) s += dots(newV, P.used + 1, P.newLife, "#d97706", "New plan");
+      $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Book value by year">${s}</svg>`;
+      $("key").innerHTML = see.old ? `<span><i style="background:#1d4ed8"></i>Old plan (dashed after the change)</span>${see.new ? `<span><i style="background:#d97706"></i>New plan</span>` : ""}` : "The lines appear as you work.";
+    }
+
+    const game = new Game(7, g => finish($("end"), "New plan recorded",
+      `Depreciation goes from ${money(P.oldDep)} to ${money(P.newDep)} a year. Nothing before ${Y} changes, and by the end of year ${P.newLife} the book value lands on the new residual value of ${money(P.newResidual)}.`, g.summary()));
+    flow($("work"), [
+      next => choice(game, { label: `What happens to the depreciation already recorded before ${Y}?`, options: [
+        { t: "Recalculate it with the new estimate", msg: "A change in estimate isn't an error, so past years aren't restated." },
+        { t: "Leave it alone and spread what's left", ok: true, msg: "Right. A change in estimate affects only the current and future years." },
+        { t: "Record a catch-up gain or loss", msg: "There's no catch-up amount. The new estimate works forward from the current book value." }], onOk: next }),
+      next => number(game, { label: "Yearly depreciation under the old estimate", want: P.oldDep, hint: "Take cost minus the old residual value, then divide by the old useful life.",
+        traps: [[P.cost / P.life, "Subtract the old residual value first."], [(P.cost - P.newResidual) / P.life, "Use the old residual value here."], [(P.cost - P.residual) / P.newLife, "Use the old useful life here."]],
+        ok: `(${num(P.cost)} − ${num(P.residual)}) ÷ ${P.life} = ${num(P.oldDep)}.`, onOk: () => { see.old = true; chart(); next(); } }),
+      next => number(game, { label: `Book value on January 1, ${Y}`, want: P.book, hint: `Depreciation was recorded for ${P.used} years. Subtract it from cost.`,
+        traps: [[P.accum, "That's accumulated depreciation. Subtract it from cost."], [P.book - P.residual, "Leave the residual value out. Book value is cost minus accumulated depreciation."], [P.cost - P.oldDep, `Count every year from ${P.year} through ${Y - 1}.`], [P.book - P.oldDep, `Stop at the end of ${Y - 1}. ${Y} hasn't been recorded yet.`]],
+        ok: `${num(P.cost)} − ${P.used} × ${num(P.oldDep)} = ${num(P.book)}.`, onOk: () => { see.book = true; chart(); next(); } }),
+      next => number(game, { label: "Amount left to depreciate", want: P.base, hint: "Take the book value and subtract the new residual value.",
+        traps: [[P.book - P.residual, "Use the new residual value now."], [P.book, "Subtract the new residual value."], [P.cost - P.newResidual, "Start from book value, not cost."]], ok: `${num(P.book)} − ${num(P.newResidual)} = ${num(P.base)}.`, onOk: next }),
+      next => number(game, { label: "Years left", want: P.left, tol: 0, unit: "years", hint: `The new life is ${P.newLife} years in total. How many are already used?`,
+        traps: [[P.newLife, `${P.newLife} years is the total life. ${P.used} years are already used.`], [P.life - P.used, "That uses the old life."]], ok: `${P.newLife} − ${P.used} = ${P.left}.`, onOk: next }),
+      next => number(game, { label: `Depreciation for ${Y}`, want: P.newDep, hint: "Divide the amount left by the years left.", traps: [[P.base / P.newLife, "Divide by the years left, not the total life."], [P.oldDep, "That's the old amount."]],
+        ok: `${num(P.base)} ÷ ${P.left} = ${num(P.newDep)}. The old amount was ${num(P.oldDep)}.`, onOk: () => { see.new = true; chart(); next(); } }),
+      next => entry(game, { title: `Record ${Y} depreciation.`, date: `December 31, ${Y}`, accounts: ["Depreciation Expense", AD, "Equipment", "Cash", "Retained Earnings", "Loss on Change in Estimate"],
+        want: [{ account: "Depreciation Expense", side: "dr", amount: P.newDep }, { account: AD, side: "cr", amount: P.newDep }], ok: "Posted. The entry looks the same as any other year. Only the amount is new.", onOk: next })
+    ]);
+    chart(); redraw = chart;
+  });
+})();
+</script>
+</body></html>

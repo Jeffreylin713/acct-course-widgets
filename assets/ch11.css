@@ -1,0 +1,62 @@
+/* Chapter 11 widgets. Loads after style.css and exercise.css. */
+body.ex .wrap{max-width:1160px}
+.ex-tools .track{width:110px;height:7px;background:#44403c;border-radius:4px;overflow:hidden}
+.ex-tools .track i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.story b,.story .mono{font-family:var(--mono);white-space:nowrap}
+.story p+p{margin-top:6px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+.stick{position:sticky;top:12px}
+.stack{display:grid;gap:16px;min-width:0}
+.how{color:var(--muted);font-size:15px;margin:0 0 10px}
+.box h3{font-size:16px;margin:0 0 6px}
+/* one question at a time */
+.stp{padding:12px 0;border-top:1px solid var(--line)}
+.stp:first-child{border-top:0;padding-top:0}
+.stp .ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.stp label,.stp .lab{font-size:16px}
+.stp small{display:block;color:var(--muted);font-size:14px;line-height:1.4}
+.stp .in-wrap{display:flex;align-items:center;gap:8px}
+.msg{margin:6px 0 0;font-size:15px;line-height:1.45}.msg:empty{display:none}
+.msg.ok{color:#14532d}.msg.no{color:var(--bad)}.msg.tip{color:var(--gold-ink)}
+.link{border:0;background:none;color:var(--gold-ink);text-decoration:underline;padding:6px 0;cursor:pointer;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.opts button{border:1.5px solid #a8a095;border-radius:20px;background:#fff;color:var(--ink);padding:9px 16px;cursor:pointer;font-size:15px;min-height:42px;text-align:left}
+.opts button:hover:not(:disabled){border-color:var(--ink)}
+.opts button.ok{border-color:var(--good);background:var(--good-soft);color:#14532d}
+.opts button.no{border-color:var(--bad);background:var(--bad-soft);color:#7f1d1d}
+.opts button:disabled{cursor:default}
+/* journal entry */
+.entry table{border-collapse:collapse;width:100%}
+.entry th{font-size:14px;color:var(--muted);font-weight:normal;text-align:right;padding:4px 6px 4px 0}.entry th:first-child{text-align:left}
+.entry td{padding:4px 6px 4px 0}.entry td:nth-child(n+2){width:21%}
+.entry tfoot td{border-top:2px solid var(--ink);padding-top:7px;font-weight:bold}.entry tfoot td:nth-child(n+2){text-align:right;font-family:var(--mono)}
+.entry select{width:100%;padding:8px 6px;border:1.5px solid #a8a095;border-radius:6px;background:#fff;color:var(--ink);font-size:16px}
+.entry .amt{width:100%}
+.entry tr.ok select,.entry tr.ok .amt{border-color:var(--good);background:var(--good-soft);color:#14532d;opacity:1}
+.entry tr.no select,.entry tr.no .amt{border-color:var(--bad)}
+.entry .date{font-style:italic;margin:2px 0 6px;font-size:15px}
+.entry ul{margin:6px 0 0;padding-left:20px;font-size:15px;color:var(--bad)}.entry ul:empty{display:none}
+.amt[readonly]{color:#14532d}
+/* labelled horizontal bars */
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;font-size:14px}
+.bars .bar{position:relative;height:22px;display:flex;gap:2px}
+.bars .bar i{display:block;height:100%;border-radius:0 4px 4px 0;background:#1d4ed8;transition:width .4s}
+.bars .bar i.g{background:var(--gold)}.bars .bar i.n{background:#6b645d}
+.bars .bar i.gap{background:repeating-linear-gradient(45deg,#fee2e2 0 5px,#b91c1c 5px 7px);border:1px solid var(--bad)}
+.bars .val{font:bold 14px var(--mono);margin-left:6px;align-self:center;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:10px 0 0;color:var(--muted)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.end{border-color:var(--good);background:var(--good-soft);color:#14532d;margin-top:16px}
+.end p{margin:0 0 6px}
+@media(max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}.stick{position:static}}
+@media(max-width:560px){
+  .stp .ask{grid-template-columns:minmax(0,1fr)}
+  .stp .ask .amt{width:150px}
+  .entry table,.entry thead,.entry tbody,.entry tfoot{display:block}
+  .entry tr{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+  .entry tbody tr{padding:6px 0;border-top:1px solid var(--line)}
+  .entry td:nth-child(n+2){width:auto}
+  .entry tbody td:first-child,.entry tfoot td:first-child{grid-column:1/-1}
+  .entry thead th:first-child{display:none}
+  .entry tfoot{border-top:2px solid var(--ink)}.entry tfoot td{border-top:0}
+}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test assets for impairment · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch11.css">
+<style>
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.cases .box{display:flex;flex-direction:column;gap:12px}
+.cases .box>h2{margin:0;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cases .box.ok{border-color:var(--good)}
+.stamp{font-size:14px;padding:3px 12px;border-radius:14px;background:#efe9df;color:var(--muted);font-weight:normal}
+.stamp.loss{background:var(--bad-soft);color:#7f1d1d}.stamp.none{background:var(--good-soft);color:#14532d}
+.gates{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.gates h3{margin:0 0 2px}.gates p{margin:0;font-size:15px}
+.bars.dim i{opacity:.35}
+@media(max-width:860px){.cases,.gates{grid-template-columns:minmax(0,1fr)}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"></div>
+  <div class="story"><div class="wrap" id="story"></div></div>
+  <div class="wrap">
+    <section class="box gates" style="margin-top:16px"><div><h3>Step 1: Is the book value recoverable?</h3><p>Compare book value with the undiscounted future cash flows.</p></div><div><h3>Step 2: How big is the loss?</h3><p>Only if step 1 fails. The loss is book value minus fair value.</p></div></section>
+    <div class="cases" id="cases"></div>
+    <section class="box end" id="end" aria-live="polite" hidden></section>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/exercise.js"></script><script src="../../assets/ch11-logic.js"></script><script src="../../assets/ch11.js"></script>
+<script>
+(() => {
+  const { el, html, Game, number, choice, flow, finish } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id);
+  const f = t => (t / 10).toFixed(1), m = t => `$${f(t)} million`;
+  Ch11.head("Test assets for impairment");
+  Ch11.rounds(round => {
+    const P = L.impair(round);
+    $("story").innerHTML = `<p>${P.company} runs ${P.noun} in several areas, and customer traffic has been falling in some of them. Management tests four groups of ${P.noun} for impairment at the end of ${P.year}. All amounts are in millions of dollars.</p>
+      <p class="task">Run the two steps for each group. Enter 0 when there is no loss.</p>`;
+    $("end").hidden = true;
+    const traps = P.cases.filter(c => c.kind === "trap");
+    const game = new Game(8, g => finish($("end"), `Total impairment loss: ${m(P.total)}`,
+      `${traps.map(c => c.name).join(" and ")} had a fair value below book value and still ${traps.length > 1 ? "have" : "has"} no loss. The cash flows cover the book value, so the test stops at step 1.`, g.summary()));
+    $("cases").replaceChildren(...P.cases.map(c => {
+      const max = Math.max(c.book, c.cash, c.fair), stamp = el("span", { class: "stamp" }, "Not tested yet"), work = el("div");
+      const bar = (name, v, cls) => `<span>${name}</span><div class="bar"><i class="${cls}" style="width:${v / max * 76}%"></i><span class="val">${f(v)}</span></div>`;
+      const bars = html("div", "bars", bar("Book value", c.book, "") + bar("Undiscounted cash flows", c.cash, "g") + bar("Fair value", c.fair, "n"));
+      const card = el("section", { class: "box", "aria-label": c.name }, el("h2", null, `${c.name} (${c.count} ${P.noun})`, stamp), bars, work);
+      flow(work, [
+        next => choice(game, { label: "Step 1. Is the book value recoverable?", options: [
+          { t: "Yes, recoverable", ok: c.recoverable, msg: c.recoverable ? `Cash flows of ${f(c.cash)} cover the book value of ${f(c.book)}.` : `Cash flows of ${f(c.cash)} fall short of the book value of ${f(c.book)}.` },
+          { t: "No, not recoverable", ok: !c.recoverable, msg: c.recoverable ? (c.kind === "trap" ? "Step 1 uses undiscounted cash flows, not fair value. Compare those with book value." : `Look again: cash flows of ${f(c.cash)} are more than the book value of ${f(c.book)}.`) : `Cash flows of ${f(c.cash)} fall short of the book value of ${f(c.book)}.` }], onOk: next }),
+        next => number(game, { label: "Step 2. Impairment loss", unit: "million", want: c.loss / 10, tol: .001, millions: true, fmt: v => v.toFixed(1), hint: c.recoverable ? "What does passing step 1 tell you?" : "Take book value minus fair value.",
+          traps: c.recoverable ? [[Math.abs(c.book - c.fair) / 10, "Fair value doesn't matter once the book value is recoverable. The test already stopped."], [(c.cash - c.book) / 10, "That's how much room there is in step 1. It isn't a loss."]]
+            : [[(c.book - c.cash) / 10, "Cash flows only decide whether there is a loss. Measure it with fair value."], [0, "The book value isn't recoverable, so there is a loss."], [(c.cash - c.fair) / 10, "Start from book value, not cash flows."]],
+          ok: c.recoverable ? "No loss. The test stopped at step 1." : `${f(c.book)} − ${f(c.fair)} = ${f(c.loss)}. The new book value is ${f(c.after)}.`,
+          onOk: () => {
+            stamp.textContent = c.loss ? `Loss ${f(c.loss)}` : "No loss"; stamp.className = "stamp " + (c.loss ? "loss" : "none"); card.classList.add("ok");
+            if (c.loss) bars.querySelector(".bar").innerHTML = `<i style="width:${c.fair / max * 76}%"></i><i class="gap" style="width:${c.loss / max * 76}%"></i><span class="val">${f(c.book)}</span>`;
+            next();
+          } })
+      ]);
+      return card;
+    }));
+  });
+})();
+</script>
+</body></html>
