@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where Does It Go? Cash Flow Categories · Chapter 4</title>
+<link rel="stylesheet" href="../../assets/ch4.css">
+<style>
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.slip{background:#fff;border:2px solid var(--rule);border-top:4px solid var(--gold);border-radius:10px;padding:18px 20px;min-height:128px}
+.slip .n{font-size:14px;color:var(--muted)}.slip .t{font-size:1.25rem;line-height:1.35;margin:4px 0 8px}.slip .amt{font-size:1.15rem}
+.cats{display:grid;gap:8px;margin-top:14px}
+.cats button{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:2px solid var(--rule);border-radius:8px;padding:11px 14px}
+.cats button:hover:not(:disabled){border-color:var(--c);background:var(--l)}.cats button:disabled{opacity:.5;text-decoration:line-through}
+.cats .k{font:bold 15px var(--mono);background:var(--l);color:var(--c);border-radius:5px;padding:2px 8px}
+.c1{--c:#15803d;--l:#dcfce7}.c2{--c:#b91c1c;--l:#fee2e2}.c3{--c:#1d4ed8;--l:#dbeafe}.c4{--c:#7c3aed;--l:#ede9fe}.c5{--c:#57534e;--l:#e7e5e4}
+.next{width:100%;margin-top:14px;padding:12px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-weight:bold}
+.sec{padding:8px 16px;border-top:1px solid var(--rule)}.sec h3{font-size:15px;color:var(--c,var(--ink))}
+.line,.tot{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:2px 0 2px 14px}.tot{font-weight:bold;padding-left:0}
+.line.fresh{background:var(--gold-l)}.empty{font-size:14px;color:var(--muted);padding-left:14px}
+.review{margin-top:14px;font-size:15px}.review li{margin:6px 0 6px 20px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}.cats button{padding:9px 12px;font-size:15px}.slip{min-height:0;padding:14px 16px}.slip .t{font-size:1.1rem}}
+</style></head>
+<body>
+<header class="ch4"></header>
+<section class="story" id="story"></section>
+<main class="wrap">
+  <div class="cols">
+    <div><div id="desk"></div>
+      <details class="rule"><summary>Rule for current assets and liabilities</summary><table>
+        <tr><td>Decrease in a current asset</td><td>Add to net income</td></tr><tr><td>Increase in a current liability</td><td>Add to net income</td></tr>
+        <tr><td>Increase in a current asset</td><td>Subtract from net income</td></tr><tr><td>Decrease in a current liability</td><td>Subtract from net income</td></tr></table></details></div>
+    <div class="sheet" id="stmt"></div>
+  </div>
+  <div class="tie" id="tie" aria-live="polite"></div>
+</main>
+<script src="../../assets/ch4.js"></script>
+<script>
+const {el,money,coach,cashEffect}=Ch4, $=id=>document.getElementById(id);
+const CATS={1:"Operating: add to net income",2:"Operating: deduct from net income",3:"Investing activity",4:"Financing activity",5:"Significant noncash activity"};
+let P,i,tried,answered,first,missed;
+function hint(x,c){
+  if(x.cat===5) return "Look for the cash. Did any change hands?";
+  if(c===5) return x.cat<=2 ? "This one is an adjustment to net income. The noncash section is only for investing and financing deals made without cash." : "Cash did move here.";
+  if(x.cat<=2 && c<=2) return x.id.startsWith("gain")||x.id.startsWith("loss") ? "Right section, wrong direction. Did this item raise or lower net income? Now reverse it." : "Right section, wrong direction. Is cash higher or lower than net income because of this?";
+  if(x.cat<=2) return x.sale ? "The cash from the sale goes there. This item is only the gain or loss, which is already inside net income." : "This isn't a deal with investors, lenders or long-term assets. It explains why net income and cash differ.";
+  if(c<=2) return "This is not part of net income, so there is nothing to adjust. Is it about long-term assets, or about owners and lenders?";
+  return x.cat===4 ? "Who is on the other side? This is about the company's own owners or lenders." : "Is the company raising money here, or putting its money to work?";
+}
+function answer(c){
+  const x=P.items[i]; if(answered||tried.includes(c)) return;
+  if(c===x.cat){
+    answered=true; if(!tried.length) first++; else missed.push(x);
+    coach("ok",`<b>Correct: ${CATS[c]}.</b> ${x.why}`);
+  }else{ tried.push(c); coach("err",`<b>Not "${CATS[c]}".</b> ${hint(x,c)}`); }
+  render();
+}
+function next(){ i++; tried=[]; answered=false; coach("info","Which category does this one belong to? You can also press 1 to 5."); render(); }
+function render(){
+  const n=P.items.length, done=i+(answered?1:0), fin=done===n, x=P.items[i];
+  Ch4.progress(done,n);
+  const d=$("desk"); d.replaceChildren(el("div","slip",`<div class="n">Transaction ${i+1} of ${n}</div><div class="t">${x.t}</div><div class="amt">${money(x.amt)}</div>`));
+  if(!answered){ const cs=el("div","cats"); for(let c=1;c<=5;c++){ const b=el("button","c"+c,`<span class="k">${c}</span><span>${CATS[c]}</span>`); b.type="button"; b.disabled=tried.includes(c); b.onclick=()=>answer(c); cs.append(b); } d.append(cs); }
+  else if(!fin){ const b=el("button","next","Next transaction"); b.type="button"; b.onclick=next; d.append(b); b.focus({preventScroll:true}); }
+  else if(missed.length) d.append(el("div","review",`<p class="cap">Worth another look</p><ul>${missed.map(m=>`<li><b>${m.t}</b>: ${CATS[m.cat]}. ${m.why}</li>`).join("")}</ul>`));
+  const seen=P.items.slice(0,done), a=Ch4.solveSCF(P.ni,seen);
+  const amt=v=>`<span class="amt ${v<0?"neg":""}">${money(v)}</span>`;
+  const rows=f=>seen.filter(f).map(y=>`<div class="line ${y===x?"fresh":""}"><span>${y.l}</span>${amt(y.cat===5?y.amt:cashEffect(y))}</div>`).join("")||`<div class="empty">Nothing here yet</div>`;
+  const sec=(cls,h,body,l,v)=>`<div class="sec ${cls}"><h3>${h}</h3>${body}${l?`<div class="tot"><span>${l}</span>${amt(v)}</div>`:""}</div>`;
+  const sofar=fin?"":" so far";
+  $("stmt").innerHTML=`<div class="sheet-head">${P.company}<br>Statement of Cash Flows<small>For the Year Ended December 31, ${P.year}</small></div>`
+   +sec("c1","Operating activities",`<div class="line"><span>Net income</span>${amt(P.ni)}</div>`+rows(y=>y.cat<=2),"Net cash from operating"+sofar,a.op)
+   +sec("c3","Investing activities",rows(y=>y.cat===3),"Net cash from investing"+sofar,a.inv)
+   +sec("c4","Financing activities",rows(y=>y.cat===4),"Net cash from financing"+sofar,a.fin)
+   +`<div class="sec"><div class="tot"><span>Net change in cash${sofar}</span>${amt(a.change)}</div></div>`
+   +sec("c5","Noncash investing and financing (disclosure only)",rows(y=>y.cat===5));
+  $("tie").className="tie"+(fin?" done":"");
+  $("tie").innerHTML=`<div><div class="lbl">Beginning cash</div><div class="val">${money(P.begin)}</div></div><div class="val">+</div><div><div class="lbl">Net change${sofar}</div><div class="val">${money(a.change)}</div></div><div class="val">${fin?"=":"&#8594;"}</div><div><div class="lbl">Ending cash on the balance sheet</div><div class="val">${money(P.end)}</div></div>
+   <div class="badge">${fin?"&#10003; Cash ties out":"Classify every transaction"}</div>${fin?`<div class="score">You got <b>${first} of ${n}</b> right on the first try. The noncash items never touched the total.</div>`:""}`;
+}
+document.addEventListener("keydown",e=>{ if(/^[1-5]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey) answer(+e.key); });
+function start(){
+  P=Ch4.genSCF(); i=-1; first=0; missed=[];
+  $("story").innerHTML=`<h2>${P.company}, December 31, ${P.year}</h2><p>You are preparing the statement of cash flows with the indirect method. Net income was <span class="amt">${money(P.ni)}</span>. Everything else that belongs on the statement is in a stack of ${P.items.length} transactions.</p><p class="task">Classify each transaction. The statement builds itself as you go, and cash should tie out at the end.</p>`;
+  next();
+}
+Ch4.header("Where Does It Go? Cash Flow Categories",start); start();
+</script>
+</body></html>
