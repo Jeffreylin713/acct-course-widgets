@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build it over three years · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<link rel="stylesheet" href="../../assets/ch6.css">
+<style>
+  .data{width:100%;border-collapse:collapse;font-size:15px}
+  .data th,.data td{padding:7px 8px;text-align:right;border-bottom:1px solid #eee7dc}
+  .data th:first-child,.data td:first-child{text-align:left}
+  .data thead th{font-weight:normal;color:var(--muted);font-size:14px;border-bottom:1.5px solid var(--line)}
+  .stack{display:grid;gap:16px;margin-top:18px}
+  .yrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+  .yr h3{font-size:18px;margin:0 0 4px}
+  .yr.wait{opacity:.6}
+  .meter{height:12px;border-radius:6px;background:#eee7dc;overflow:hidden;margin:4px 0 14px}
+  .meter i{display:block;height:100%;width:0;background:var(--gold);transition:width .5s}
+  .yr .lines{grid-template-columns:minmax(0,1fr) 100px}
+  .yr .amt{width:100%}
+  .yr .given{color:var(--muted)}
+  .part{font-size:20px;margin:14px 0 0}.part+p{margin:0}
+  .done2 .amt{width:100%;max-width:112px}
+  .done2 td{vertical-align:middle}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:0 0 6px}
+  .key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  svg text{font:13px Georgia,serif;fill:#1c1917}svg .v{font:bold 13px "Courier New",monospace}
+  @media(max-width:900px){.yrs,.two{grid-template-columns:minmax(0,1fr)}.yr .lines{grid-template-columns:minmax(0,1fr) 112px}}
+  @media(max-width:560px){.data th,.data td{padding:7px 4px}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 6</p><h1>Build it over three years</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Find each year's revenue and gross profit, first over time and then at completion. Each box is checked as soon as you leave it.</p></div></div>
+  <div class="wrap"><div class="stack">
+    <section class="box"><h2>Costs at each year-end ($ in millions)</h2><table class="data" id="data"></table></section>
+    <div><h2 class="part">1. Revenue over time</h2><p class="small">Recognize revenue by percent complete. Enter amounts in millions. If a year shows a loss, use a minus sign.</p></div>
+    <div class="yrs" id="yrs"></div>
+    <div class="two">
+      <section class="box done2"><h2>2. Revenue at completion</h2><p style="margin:0 0 10px;font-size:15px">Now suppose the contract doesn't qualify for revenue over time.</p>
+        <table class="data" id="done"></table><div class="fb" id="fbD" role="status" aria-live="polite"></div>
+        <div class="row"><button class="b quiet" data-show="D">Show the rest</button></div></section>
+      <section class="box"><h2>Gross profit by year</h2>
+        <div class="key"><span><i style="background:#d97706"></i>Over time</span><span><i style="background:#1d4ed8"></i>At completion</span></div>
+        <div id="chart"></div><div class="row"><span class="badge" id="bal"></span></div><p class="small" id="note"></p>
+        <div class="row" id="again" hidden><button class="b gold">New round</button></div></section>
+    </div>
+  </div></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch6.js"></script>
+<script src="ch6-long-term-contract.gen.js"></script>
+<script>
+(() => {
+  const { rounds } = Exercise, { gradeField, score } = Ch6, { build, n$ } = LongTerm, $ = id => document.getElementById(id);
+  const n = v => (v < 0 ? "\u2212" : "") + Exercise.num(v);
+  let P, F, got, misses, shown;      // F: every field by id; got: ids answered
+
+  function start(round) {
+    P = build(round); F = {}; got = new Set(); misses = 0; shown = false;
+    P.over.forEach((fs, i) => fs.forEach(f => F[f.id + i] = { ...f, group: String(i) }));
+    P.done.rev.concat(P.done.gp).forEach(f => F[f.id] = { ...f, group: "D" });
+    $("story").innerHTML = P.story;
+    const row = (t, a) => `<tr><td>${t}</td>${a.map(v => `<td class="mono">${v}</td>`).join("")}</tr>`;
+    $("data").innerHTML = `<thead><tr><th></th>${P.years.map(y => `<th scope="col">${y}</th>`).join("")}</tr></thead><tbody>${row("Cost incurred this year", P.cost.map(n))}${row("Estimated cost to complete", P.etc.map((v, i) => i === 2 ? "–" : n(v)))}</tbody>`;
+    $("yrs").innerHTML = P.years.map((y, i) => `<section class="box yr" data-g="${i}"><h3 tabindex="-1">${y}</h3><div class="meter"><i id="m${i}"></i></div><div class="lines" id="l${i}"></div><div class="fb" id="fb${i}" role="status" aria-live="polite"></div><div class="row"><button class="b quiet" data-show="${i}">Show the rest</button></div></section>`).join("");
+    P.years.forEach((y, i) => {
+      const fixed = (t, v) => `<span class="given">${t}</span><span class="mono given">${v}</span>`;
+      $("l" + i).innerHTML = P.over[i].map(f => {
+        const k = f.id + i;
+        return (f.id === "ry" && i ? fixed("Recorded in earlier years", `<span data-prior="${i}">?</span>`) : "") + (f.id === "gp" ? fixed(`Cost in ${y}`, n(P.cost[i])) : "") +
+          `<label for="${k}">${f.label}</label><input class="amt" id="${k}" autocomplete="off" ${f.id === "gp" ? "" : 'inputmode="decimal"'} placeholder="${f.unit || "0"}">`;
+      }).join("");
+    });
+    const cells = fs => fs.map(f => `<td><input class="amt" id="${f.id}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${f.label}, at completion"></td>`).join("");
+    $("done").innerHTML = `<thead><tr><th></th>${P.years.map(y => `<th scope="col">${y}</th>`).join("")}</tr></thead><tbody><tr><td>Revenue</td>${cells(P.done.rev)}</tr><tr><td>Gross profit</td>${cells(P.done.gp)}</tr></tbody>`;
+    say("D"); refresh();
+  }
+  const ids = g => Object.keys(F).filter(k => F[k].group === g), full = g => ids(g).every(k => got.has(k));
+  function say(g, cls, msg) { const b = $("fb" + g); b.className = "fb " + (cls || ""); b.textContent = msg || ""; }
+
+  function lock(k, v) { const e = $(k); got.add(k); e.value = v; e.readOnly = true; e.classList.remove("no"); e.classList.add("ok"); }
+  const display = f => f.unit ? P.show(f.ans) : n(f.ans);
+  function check(k) {
+    const e = $(k), f = F[k]; if (got.has(k) || !e.value.trim()) return false;
+    const r = gradeField(f, e.value);
+    if (r.blank) { say(f.group, "tip", "Enter a plain number in millions, like 55."); return false; }
+    if (!r.ok) { if (e.dataset.last !== e.value) misses++; e.dataset.last = e.value; e.classList.add("no"); say(f.group, "no", `${f.label}: ${r.msg}`); return false; }
+    lock(k, display(f)); say(f.group, "ok", r.msg || (full(f.group) ? "" : `${f.label} is right.`)); refresh(); return true;
+  }
+  function refresh() {
+    [0, 1, 2].forEach(i => {
+      const wait = i > 0 && !full(String(i - 1)), box = document.querySelector(`.yr[data-g="${i}"]`);
+      box.classList.toggle("wait", wait); ids(String(i)).forEach(k => $(k).disabled = wait);
+      const b = box.querySelector("[data-show]"); b.disabled = wait; b.hidden = full(String(i));
+      $("m" + i).style.width = got.has("pct" + i) ? P.pct[i] + "%" : "0";
+      const pr = document.querySelector(`[data-prior="${i}"]`); if (pr) pr.textContent = wait ? "?" : n(P.rev[i - 1]);
+      if (full(String(i)) && $("fb" + i).className !== "fb tip") say(i, "ok", `${P.years[i]}: revenue ${n$(P.revYear[i])}, gross ${P.gp[i] < 0 ? "loss" : "profit"} ${n$(Math.abs(P.gp[i]))}.${P.gp[i] < 0 ? " Costs rose, so earlier years recorded too much profit. This year makes up for it." : ""}`);
+    });
+    document.querySelector('[data-show="D"]').hidden = full("D");
+    if (full("D") && $("fbD").className !== "fb tip") say("D", "ok", `Everything lands in ${P.years[2]}: revenue ${n$(P.price)}, minus all costs of ${n$(P.est[2])}.`);
+    const total = Object.keys(F).length, all = got.size === total;
+    $("prog").textContent = `${got.size} of ${total} boxes right`;
+    const over = [0, 1, 2].every(i => got.has("gp" + i)), comp = [0, 1, 2].every(i => got.has("dg" + i));
+    $("bal").className = "badge" + (over && comp ? " ok" : "");
+    $("bal").textContent = over && comp ? `Both methods total ${n$(P.profit)}` : "Totals not compared yet";
+    $("note").textContent = all ? `The contract earns the same profit either way. The method decides which year shows it. ${score({ misses, shown })}` : "Bars appear as you get each gross profit right.";
+    $("again").hidden = !all; chart();
+  }
+
+  function chart() {
+    const W = Math.max(240, Math.min(560, $("chart").clientWidth || 460)), H = 210, top = 26, bot = 34, vals = P.gp.concat(P.profit, 0), hi = Math.max(...vals), lo = Math.min(...vals), low = lo < 0 ? 18 : 0;
+    const y = v => top + (hi - v) / (hi - lo) * (H - top - bot - low), base = y(0), col = W / 3, w = 24;
+    const bar = (x, v, c, name) => {
+      if (v === 0) return `<text class="v" x="${x + w / 2}" y="${base - 5}" text-anchor="middle">0</text>`;
+      const a = Math.min(base, y(v)), h = Math.max(2, Math.abs(y(v) - base)), q = Math.min(4, h), up = v > 0;
+      const d = up ? `M${x} ${base}V${a + q}Q${x} ${a} ${x + q} ${a}H${x + w - q}Q${x + w} ${a} ${x + w} ${a + q}V${base}Z` : `M${x} ${base}V${a + h - q}Q${x} ${a + h} ${x + q} ${a + h}H${x + w - q}Q${x + w} ${a + h} ${x + w} ${a + h - q}V${base}Z`;
+      return `<path d="${d}" fill="${c}"><title>${name}: ${n$(v)}</title></path><text class="v" x="${x + w / 2}" y="${up ? a - 5 : a + h + 13}" text-anchor="middle">${n(v)}</text>`;
+    };
+    let s = "", told = [];
+    P.years.forEach((yr, i) => {
+      const m = col * i + col / 2, g = got.has("gp" + i), d = got.has("dg" + i), v = i === 2 ? P.profit : 0;
+      if (g) { s += bar(m - w - 6, P.gp[i], "#d97706", `${yr}, over time`); told.push(`${yr} over time ${n$(P.gp[i])}`); }
+      if (d) { s += bar(m + 6, v, "#1d4ed8", `${yr}, at completion`); told.push(`${yr} at completion ${n$(v)}`); }
+      s += `<text x="${m}" y="${H - 8}" text-anchor="middle">${yr}</text>`;
+    });
+    $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:100%" role="img" aria-label="Gross profit by year. ${told.join("; ") || "No bars yet"}"><line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#1c1917" stroke-width="1.5"/>${s}</svg>`;
+  }
+
+  window.addEventListener("resize", () => { if (P) chart(); });
+
+  const main = document.querySelector("main");
+  main.addEventListener("change", e => { if (F[e.target.id]) check(e.target.id); });
+  main.addEventListener("input", e => { if (F[e.target.id]) e.target.classList.remove("no"); });
+  main.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || !F[e.target.id]) return;
+    e.preventDefault();
+    if (check(e.target.id) || got.has(e.target.id)) { const all = [...main.querySelectorAll("input.amt")], nx = all.slice(all.indexOf(e.target) + 1).find(x => !x.readOnly && !x.disabled); if (nx) nx.focus(); }
+  });
+  main.addEventListener("click", e => {
+    const b = e.target.closest("[data-show]"); if (!b) return;
+    const g = b.dataset.show; shown = true; ids(g).filter(k => !got.has(k)).forEach(k => lock(k, display(F[k])));
+    say(g, "tip", g === "D" ? `Nothing is recorded until ${P.years[2]}. Then the whole price and all the costs come in together.`
+      : +g === 2 ? `The project is finished, so revenue to date is the full price. ${P.years[2]} gets what earlier years didn't record.`
+      : `${n(P.cum[g])} ÷ ${n(P.est[g])} = ${P.show(P.pct[g])}. Times ${n(P.price)} = ${n(P.rev[g])} of revenue to date.`);
+    refresh(); const nx = g !== "D" && +g < 2 ? document.querySelector(`.yr[data-g="${+g + 1}"] h3`) : null; if (nx) nx.focus({ preventScroll: true });
+  });
+  $("again").querySelector("button").onclick = () => document.querySelector("[data-new-round]").click();
+  rounds(start);
+})();
+</script>
+</body></html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Will we get the bonus? · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<link rel="stylesheet" href="../../assets/ch6.css">
+<style>
+  .odds{position:relative;height:16px;border-radius:8px;background:#eee7dc;margin:26px 0 6px}
+  .odds .half{position:absolute;left:50%;top:-5px;bottom:-5px;border-left:2px solid var(--ink)}
+  .odds .cap{position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-size:13px;color:var(--muted)}
+  .odds .dot{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 0 0 1px var(--ink);transform:translate(-50%,-50%);transition:left .4s}
+  .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .days{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 0}
+  .day{width:26px;height:26px;border-radius:5px;border:1.5px dashed var(--line);font-size:14px;line-height:23px;text-align:center;color:transparent}
+  .day.w{border:1.5px solid var(--ink);background:#fff}
+  .day.g{background:var(--gold);border-color:var(--gold);color:#1c1917;font-weight:bold}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 6</p><h1>Will we get the bonus?</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Decide when the bonus belongs in revenue, and record each entry as the month plays out.</p></div></div>
+  <div class="wrap"><div class="cols">
+    <div class="steps" id="steps"></div>
+    <div class="side">
+      <section class="box"><h2>This month so far</h2>
+        <div class="odds" role="img" id="odds"><span class="cap">50%</span><span class="half"></span><span class="dot" id="dot"></span></div>
+        <div class="ends"><span>No bonus likely</span><span>Bonus likely</span></div>
+        <div class="days" id="days" aria-hidden="true"></div><p class="small" id="daynote"></p></section>
+      <section class="box"><h2>Accounts</h2><div class="accts" id="accts"></div><div class="row"><span class="badge" id="bal"></span></div></section>
+    </div>
+  </div></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch6.js"></script>
+<script src="ch6-bonus-most-likely.gen.js"></script>
+<script>
+(() => {
+  const { money } = Exercise, { stepper, tAccount, score } = Ch6, $ = id => document.getElementById(id);
+  function start(round) {
+    const P = MostLikely.build(round), total = P.d1 + P.d2, unit = P.unit + "s";
+    $("story").innerHTML = P.story;
+    stepper({
+      el: $("steps"), steps: P.steps, onAgain: () => document.querySelector("[data-new-round]").click(),
+      onChange: at => {
+        const posted = [at(0) > 1, at(1) > 1, at(2) > 0], n = posted.filter(Boolean).length;
+        $("prog").textContent = `${n} of 3 entries posted`;
+        const p = posted[0] ? P.p2 : P.p1, over = posted[2];
+        $("dot").style.left = (over ? (P.earned ? 100 : 0) : p) + "%";
+        $("odds").setAttribute("aria-label", over ? (P.earned ? "Bonus earned" : "Bonus not earned") : `Chance of the bonus: ${p}%`);
+        const worked = posted[1] ? total : posted[0] ? P.d1 : 0;
+        const gold = posted[2] ? (P.earned ? total : 0) : posted[1] ? (P.in2 ? total : 0) : posted[0] && P.in1 ? P.d1 : 0;
+        $("days").innerHTML = Array.from({ length: total }, (_, i) => `<span class="day ${i < worked ? "w" : ""} ${i < gold ? "g" : ""}">$</span>`).join("");
+        $("daynote").textContent = !worked ? `Each box is one of the month's ${unit}. It fills in when you record it.` : `${worked} ${unit} recorded. ${gold ? `Gold means the bonus is in revenue (${gold}).` : "No bonus is in revenue."}`;
+        const posts = P.steps.map(s => ({ net: s.phases[s.phases.length - 1].ans })).filter((_, i) => posted[i]);
+        $("accts").innerHTML = ["Accounts Receivable", "Bonus Receivable", "Service Revenue"].concat(posted[2] ? ["Cash"] : []).map(a => tAccount(a, posts)).join("");
+        $("bal").className = "badge" + (over ? " ok" : "");
+        $("bal").textContent = over ? "Settled. Nothing left to collect" : "Contract still open";
+      },
+      finish: s => `<h2>Cash collected equals revenue: ${money(P.cash)}</h2><p>${
+        P.in2 === P.earned ? "The estimate at month-end matched what happened, so the payment didn't change revenue."
+          : P.earned ? "The bonus was left out at month-end and then earned, so its revenue landed a month late."
+          : "The bonus was in revenue at month-end and then lost, so revenue had to come back down."} The estimate moves revenue between months. It never changes the total.</p><p>${score(s)}</p>`
+    });
+  }
+  Exercise.rounds(start);
+})();
+</script>
+</body></html>

@@ -19,6 +19,26 @@ window.SITE = {
             desc: "Template showing the pattern: explain, try it with fresh numbers, check your answer.",
             href: "../widgets/intermediate-1/example-present-value.html", status: "live" }
         ]},
+        { name: "Chapter 2", widgets: [
+          { title: "Year-end adjusting entries",
+            desc: "Six year-end situations, new numbers every round. Pick the accounts, post the entry, and see the T-accounts change.",
+            href: "../widgets/intermediate-1/ch2-adjusting-entries.html", status: "live" },
+          { title: "Closing the books",
+            desc: "Sort temporary and permanent accounts, build the closing entries, and find ending retained earnings.",
+            href: "../widgets/intermediate-1/ch2-closing-entries.html", status: "live" }
+        ]},
+        { name: "Chapter 3", widgets: [
+          { title: "Find the missing balances", desc: "Use the current ratio to work out what the balance sheet leaves blank. Practice for E3-1.",
+            href: "../widgets/intermediate-1/ch3-missing-balances.html", status: "live" },
+          { title: "Classify the accounts", desc: "File each account in the right group, spot the contra accounts, and make both sides balance. Practice for E3-2.",
+            href: "../widgets/intermediate-1/ch3-classify-accounts.html", status: "live" },
+          { title: "Roll the balance sheet forward", desc: "Post a year of entries to T-accounts, then build the classified balance sheet. Practice for E3-9.",
+            href: "../widgets/intermediate-1/ch3-roll-forward.html", status: "live" },
+          { title: "Compute and read the ratios", desc: "Build four ratios from the statements and compare the company with its industry. Practice for E3-17.",
+            href: "../widgets/intermediate-1/ch3-ratio-analyst.html", status: "live" },
+          { title: "How actions move the ratios", desc: "Predict increase, decrease, or no effect, and see the fraction change right away. Practice for E3-20.",
+            href: "../widgets/intermediate-1/ch3-ratio-effects.html", status: "live" }
+        ]},
         { name: "Chapter 4: Income statement and statement of cash flows", widgets: [
           { title: "One company, two income statements",
             desc: "Build a single-step and a multiple-step income statement from the same trial balance.",
@@ -29,6 +49,17 @@ window.SITE = {
           { title: "From net income to cash",
             desc: "Prepare the operating activities section with the indirect method. T-accounts show why each line is added or subtracted.",
             href: "../widgets/intermediate-1/ch4-operating-cash-flows.html", status: "live" }
+        ]},
+        { name: "Chapter 6", widgets: [
+          { title: "Will we get the bonus?",
+            desc: "Decide when a likely bonus belongs in revenue, using the most likely amount, and record each entry through payment.",
+            href: "../widgets/intermediate-1/ch6-bonus-most-likely.html", status: "live" },
+          { title: "Bonus or refund?",
+            desc: "Price a contract at its expected value, record monthly revenue, and catch up when the odds change.",
+            href: "../widgets/intermediate-1/ch6-bonus-expected-value.html", status: "live" },
+          { title: "Build it over three years",
+            desc: "Percent complete, revenue, and gross profit on a long-term contract, compared with waiting until completion.",
+            href: "../widgets/intermediate-1/ch6-long-term-contract.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]
