@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cost flow lab: FIFO, LIFO, average · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<style>
+  .top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:18px;align-items:start}
+  .draw{width:100%;border-collapse:separate;border-spacing:6px;table-layout:fixed}
+  .draw th{font-size:14px;font-weight:normal;color:var(--muted);padding:2px}
+  .draw th:first-child{width:78px;text-align:left}
+  .draw td{padding:0}
+  .draw button{width:100%;min-height:52px;border:2px solid var(--line);border-radius:8px;background:#fcfaf7;color:var(--muted);font-size:14px;cursor:pointer;padding:2px}
+  .draw button:hover{border-color:var(--gold)}
+  .draw button.done{background:var(--good-soft);border-color:var(--good);color:#14532d}
+  .draw button.on{background:var(--gold);border-color:var(--ink);color:#1c1917;font-weight:bold}
+  .combo{font-size:21px;margin:0 0 4px;font-weight:bold}
+  .t{width:100%}.box table.t{border-collapse:collapse;margin:0;font-size:15px}
+  .box table.t th,.box table.t td{border:0;border-bottom:1px solid #eee7dc;background:none;padding:7px 8px;text-align:right}
+  .box table.t th{color:var(--muted);font-weight:normal;font-size:13px;border-bottom:1.5px solid var(--line)}
+  .box table.t th:nth-child(-n+2),.box table.t td:nth-child(-n+2){text-align:left}
+  .box table.t tr.sell{background:#faf6ef;color:var(--gold-ink)}
+  .step{margin-top:16px}
+  .step h2 .n{color:var(--gold-ink)}
+  .lead2{margin:0 0 12px;font-size:16px;line-height:1.55;max-width:780px}
+  .fields{display:flex;flex-wrap:wrap;gap:12px 22px}
+  .fields label{font-size:15px;display:grid;gap:4px}
+  .fields .amt{width:150px}
+  .layer{display:grid;grid-template-columns:minmax(150px,1.3fr) repeat(var(--k),minmax(96px,.7fr)) 92px;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #eee7dc}
+  .layer.hd{font-size:13px;color:var(--muted);align-items:end;padding:0 0 6px;border-bottom:1.5px solid var(--line)}
+  .layer.ft{border-bottom:0;font-size:15px}
+  .layer>*:not(:first-child){text-align:right}
+  .layer .amt{width:100%;max-width:118px}
+  .layer .cap{display:none}
+  .bar{grid-column:1/-1;height:14px;border-radius:4px;background:var(--good-soft);border:1px solid var(--good);overflow:hidden;display:flex}
+  .bar i{display:block;height:100%}.s0{background:var(--gold)}.s1{background:#1c1917}
+  .key{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .key.left{background:var(--good-soft);border:1px solid var(--good)}
+  .run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;border-bottom:1px solid #eee7dc;font-size:15.5px}
+  .run .bal{grid-column:1/-1;font-size:14px;color:var(--muted)}
+  .run.now{background:var(--gold-soft);margin:0 -10px;padding:11px 10px;border-radius:8px}
+  .run.wait{opacity:.5}
+  .split{display:flex;height:46px;border-radius:8px;overflow:hidden;border:1.5px solid var(--ink);margin:4px 0 6px;font-size:14px}
+  .split div{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden}
+  .split .c{background:var(--gold);color:#1c1917}.split .e{background:var(--good-soft);color:#14532d}
+  .box table.cmp td.me{background:var(--gold-soft);font-weight:bold}
+  .finish{margin-top:16px;border-color:var(--good)}
+  .small{font-size:14px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+  .box table.cmp td:nth-child(2),.box table.cmp th:nth-child(2){text-align:right}
+  .scroll{overflow-x:auto}
+  @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:600px){
+    .layer{grid-template-columns:repeat(var(--k),minmax(0,1fr)) minmax(0,.8fr)}.layer>:first-child{grid-column:1/-1}.layer.hd{display:none}
+    .layer .cap{display:block;font-size:12.5px;color:var(--muted)}.layer>*:not(:first-child){text-align:left}.layer .amt{max-width:none}
+    .box table.t th,.box table.t td{padding:7px 4px;font-size:14px}
+    .layer.ft .mono{white-space:normal;font-size:14px}
+    .box table.cmp td,.box table.cmp th{font-size:12.5px;padding:7px 2px}
+  }
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 8</p><h1>Cost flow lab</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" id="draw">New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task" id="task"></p></div></div>
+  <div class="wrap">
+    <div class="top">
+      <section class="box" aria-labelledby="rec"><h2 id="rec"></h2><table class="t"><thead><tr><th>Date</th><th>Transaction</th><th>Units</th><th>Unit $</th><th>Total cost</th></tr></thead><tbody id="ev"></tbody></table>
+        <p class="small">Sales rows show the selling price.</p></section>
+      <section class="box"><p class="small" style="margin:0">Your draw this round</p><p class="combo" id="combo"></p><table class="draw" id="grid"></table>
+        <p class="small">New round draws one you haven't finished yet. Tap a box to practice that one.</p></section>
+    </div>
+    <section class="box step" id="s1" aria-label="Step 1"></section>
+    <section class="box step" id="s2" aria-label="Step 2" hidden></section>
+    <section class="box step" id="s3" aria-label="Step 3" hidden></section>
+    <section class="box finish" id="finish" hidden></section>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="ch8-cost-flow.gen.js"></script>
+<script>
+(() => {
+  const { num, money, parse, rounds } = Exercise, C = CostFlow, { NAME, SYSTEMS, METHODS, avgText } = C, $ = id => document.getElementById(id), esc = Site.esc;
+  const won = new Set(), key = (s, m) => s + "-" + m, price = c => (c / 100).toFixed(2);
+  let P, st;                       // st: the student's work this round
+
+  // Draws random rounds until one has the wanted combination.
+  function draw(want) {
+    const open = SYSTEMS.flatMap(s => METHODS.map(m => key(s, m))).filter(k => !won.has(k) && k !== key(P.sys, P.method));
+    let n, k;
+    do { n = Math.floor(Math.random() * 900000) + 100000; const c = C.comboOf(n); k = key(c.sys, c.method); }
+    while (n === P.round || (want ? k !== want : open.length ? !open.includes(k) : k === key(P.sys, P.method)));
+    location.hash = "#round=" + n; window.scrollTo({ top: 0 });
+  }
+  function start(round) {
+    P = C.build(round);
+    const ncol = P.sys === "periodic" ? 1 : P.sales.length;
+    st = { step: 1, a: ["", ""], cols: Array.from({ length: ncol }, () => P.layers.map(() => "")), bad: null, avg: "", run: P.moving.map(() => ""), row: 0, f: ["", ""], fb: {}, mark: {}, misses: 0, shown: false };
+    $("story").innerHTML = `You run the inventory desk at <strong>${P.company}</strong>, which sells ${P.item}. ${P.month} is over and the books need two numbers: ending inventory and cost of goods sold.`;
+    $("task").textContent = `This round: ${NAME[P.sys]} system, ${NAME[P.method]}.`;
+    $("rec").textContent = `${P.month} inventory records`; $("combo").textContent = `${NAME[P.sys]}, ${NAME[P.method]}`;
+    skipSold(); draw_();
+  }
+  const fb = k => `<div class="fb ${st.fb[k] ? st.fb[k].cls : ""}" role="status">${st.fb[k] ? st.fb[k].msg : ""}</div>`;
+  const btns = k => `<div class="row"><button class="b" data-do="check">Check</button><button class="b quiet" data-do="hint">Hint</button><button class="b quiet" data-do="show">Show answer</button></div>`;
+  const cls = m => m === undefined ? "" : m ? "ok" : "no";
+
+  function draw_() {
+    $("prog").textContent = `${won.size} of 6 combinations done`;
+    $("grid").innerHTML = `<thead><tr><th></th>${METHODS.map(m => `<th>${m === "average" ? "Average" : NAME[m]}</th>`).join("")}</tr></thead><tbody>${SYSTEMS.map(s => `<tr><th scope="row">${NAME[s]}</th>${METHODS.map(m => {
+      const on = s === P.sys && m === P.method, d = won.has(key(s, m));
+      return `<td><button data-k="${key(s, m)}" class="${d ? "done" : ""} ${on ? "on" : ""}" aria-label="${NAME[s]} ${NAME[m]}${on ? ", this round" : ""}${d ? ", done" : ""}">${d ? "✓" : on ? "Now" : "–"}</button></td>`; }).join("")}</tr>`).join("")}</tbody>`;
+    const known = st.step > 1;
+    $("ev").innerHTML = P.events.map(e => `<tr class="${e.type}"><td>${e.label}</td><td>${{ beg: "On hand", buy: "Purchased", sell: "Sold" }[e.type]}</td><td class="mono">${num(e.units)}</td><td class="mono">${price(e.cents)}</td><td class="mono">${e.type === "sell" ? "" : known ? num(e.units * e.cents / 100) : "?"}</td></tr>`).join("")
+      + `<tr><td>${P.end}</td><td>On hand</td><td class="mono">${known ? num(P.left) : "?"}</td><td></td><td></td></tr>`;
+    step1(); step2(); step3(); finish();
+  }
+  function step1() {
+    const d = st.step > 1;
+    $("s1").innerHTML = `<h2><span class="n">Step 1.</span> Goods available for sale</h2><p class="lead2">What did the company have to sell this month, counting what it started with?</p>
+      <div class="fields">${["Units", "Total cost ($)"].map((l, i) => `<label>${l}<input class="amt ${cls(st.mark["a" + i])}" data-a="${i}" value="${esc(st.a[i])}" inputmode="decimal" autocomplete="off" ${d ? "disabled" : ""}></label>`).join("")}</div>${fb(1)}${d ? "" : btns(1)}`;
+  }
+
+  /* step 2: layers for FIFO and LIFO, averages for average cost */
+  function step2() {
+    const el = $("s2"); el.hidden = st.step < 2; if (el.hidden) return;
+    const d = st.step > 2;
+    if (P.method !== "average") {
+      const k = st.cols.length, one = P.sys === "periodic";
+      const head = i => one ? `${P.month} sales` : `${P.sales[i].label} sale`, need = i => one ? P.sold : P.sales[i].units;
+      el.innerHTML = `<h2><span class="n">Step 2.</span> Which layers were sold?</h2><p class="lead2">${one ? `The periodic system looks at the month once, on ${P.end}. ${num(P.sold)} units were sold in total.` : "The perpetual system costs each sale on the day it happens."} Enter the units taken from each cost layer under <strong>${NAME[P.method]}</strong>.</p>
+        <div style="--k:${k}"><div class="layer hd"><span>Cost layer</span>${st.cols.map((_, i) => `<span><i class="key s${i}"></i>${head(i)}</span>`).join("")}<span><i class="key left"></i>Left</span></div>
+        ${P.layers.map((l, j) => `<div class="layer"><span><strong>${l.label}</strong>&ensp;<span class="mono">${num(l.units)} @ $${price(l.cents)}</span></span>${st.cols.map((c, i) => `<span><span class="cap"><i class="key s${i}"></i>${head(i)}</span><input class="amt ${d ? (parse(c[j]) ? "ok" : "") : st.bad && st.bad.col === i && (st.bad.layer === undefined || st.bad.layer === j) ? "no" : ""}" data-c="${i}" data-l="${j}" value="${esc(c[j])}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Units from the ${l.label} layer for ${head(i)}" ${d ? "disabled" : ""}></span>`).join("")}<span><span class="cap">Left</span><span class="mono" data-left="${j}"></span></span><div class="bar" data-bar="${j}" aria-hidden="true"></div></div>`).join("")}
+        <div class="layer ft"><span>Units assigned</span>${st.cols.map((_, i) => `<span><span class="cap">${head(i)}</span><span class="mono" data-sum="${i}" data-need="${need(i)}"></span></span>`).join("")}<span></span></div></div>${fb(2)}${d ? "" : btns(2)}`;
+      live(); return;
+    }
+    if (P.sys === "periodic") {
+      el.innerHTML = `<h2><span class="n">Step 2.</span> One average for the month</h2><p class="lead2">The periodic system waits until ${P.end}, then prices every unit at a single weighted average. Keep three decimals.</p>
+        <div class="fields"><label>Average cost per unit ($)<input class="amt ${cls(st.mark.avg)}" data-avg value="${esc(st.avg)}" inputmode="decimal" autocomplete="off" ${d ? "disabled" : ""}></label></div>${fb(2)}${d ? "" : btns(2)}`;
+      return;
+    }
+    el.innerHTML = `<h2><span class="n">Step 2.</span> Keep a moving average</h2><p class="lead2">The perpetual system finds a new average after every purchase, and uses the latest one to cost each sale. Keep three decimals.</p>${P.moving.map((r, i) => {
+      const e = r.e, past = i < st.row, now = i === st.row && !d, auto = !asks(i);
+      const what = e.type === "beg" ? `<strong>${e.label}</strong> Start with ${num(e.units)} at $${price(e.cents)}` : e.type === "buy" ? `<strong>${e.label}</strong> Buy ${num(e.units)} at $${price(e.cents)}` : `<strong>${e.label}</strong> Sell ${num(e.units)}`;
+      const val = past ? (auto ? "" : `<span class="mono">${e.type === "sell" ? money(r.cost / 100) + " cost" : avgText(r.avg) + " average"}</span>`)
+        : now ? `<label style="display:grid;gap:3px;font-size:14px">${e.type === "sell" ? "Cost of this sale ($)" : "New average ($)"}<input class="amt" data-run="${i}" value="${esc(st.run[i])}" inputmode="decimal" autocomplete="off"></label>` : "";
+      return `<div class="run ${now ? "now" : past ? "" : "wait"}"><span>${what}</span><span>${val}</span>${past ? `<span class="bal">On hand: <span class="mono">${num(r.units)}</span> units, <span class="mono">${money(r.cents / 100)}</span></span>` : ""}</div>`; }).join("")}${fb(2)}${d ? "" : btns(2)}`;
+  }
+  // Beginning balance needs no work. A purchase after the last sale never prices a sale, so its average isn't asked for.
+  const asks = i => { const r = P.moving[i]; return r.e.type === "sell" || (r.e.type === "buy" && P.moving.slice(i + 1).some(x => x.e.type === "sell")); };
+  function skipSold() { while (st.row < P.moving.length && !asks(st.row)) st.row++; }
+  function live() {
+    P.layers.forEach((l, j) => {
+      const t = st.cols.map(c => parse(c[j]) || 0), left = l.units - t.reduce((a, b) => a + b, 0), L = document.querySelector(`[data-left="${j}"]`);
+      L.textContent = left < 0 ? "over by " + num(left) : num(left); L.style.color = left < 0 ? "var(--bad)" : "";
+      let room = 100; document.querySelector(`[data-bar="${j}"]`).innerHTML = t.map((n, i) => { const w = Math.min(room, n / l.units * 100); room -= w; return `<i class="s${i}" style="width:${w}%"></i>`; }).join("");
+    });
+    st.cols.forEach((c, i) => { const s = document.querySelector(`[data-sum="${i}"]`), n = c.reduce((t, v) => t + (parse(v) || 0), 0); s.textContent = `${num(n)} of ${num(+s.dataset.need)}`; s.style.color = n === +s.dataset.need ? "var(--good)" : ""; });
+  }
+  function step3() {
+    const el = $("s3"); el.hidden = st.step < 3; if (el.hidden) return;
+    const d = st.step > 3;
+    el.innerHTML = `<h2><span class="n">Step 3.</span> Split the cost</h2><p class="lead2">The <span class="mono">${money(P.ga.cost)}</span> of goods available went two ways. How much was sold, and how much is still on hand on ${P.end}?</p>
+      <div class="fields">${["Cost of goods sold ($)", "Ending inventory ($)"].map((l, i) => `<label>${l}<input class="amt ${cls(st.mark["f" + i])}" data-f="${i}" value="${esc(st.f[i])}" inputmode="decimal" autocomplete="off" ${d ? "disabled" : ""}></label>`).join("")}</div>
+      <p class="small" id="tie"></p>${fb(3)}${d ? "" : btns(3)}`;
+    tie();
+  }
+  function tie() {
+    const [c, e] = st.f.map(parse); if (!$("tie")) return;
+    if (c === null || e === null) { $("tie").textContent = ""; return; }
+    const gap = P.ga.cost - c - e; $("tie").textContent = Math.abs(gap) < 1.5 ? "Your two amounts add up to goods available." : `Your two amounts are ${money(Math.abs(Math.round(gap * 100) / 100))} ${gap > 0 ? "short of" : "over"} goods available.`;
+  }
+  function work() {                 // the arithmetic behind the answer
+    const line = (units, c) => `${num(units)} × $${c}`;
+    if (P.method === "average") {
+      if (P.sys === "periodic") { const a = avgText(P.ga.cost * 1000 / P.ga.units).slice(1); return [["Cost of goods sold", line(P.sold, a), P.ans.cogs], ["Ending inventory", line(P.left, a), P.ans.ei]]; }
+      const last = P.moving[P.moving.length - 1], s = P.moving.filter(r => r.e.type === "sell"), tail = P.moving.slice(P.moving.lastIndexOf(s[s.length - 1]) + 1);
+      return [["Cost of goods sold", s.map(r => line(r.e.units, avgText(r.avg).slice(1))).join(" + "), P.ans.cogs],
+        ["Ending inventory", [line(s[s.length - 1].units, avgText(s[s.length - 1].avg).slice(1)), ...tail.map(r => line(r.e.units, price(r.e.cents)))].join(" + "), last.cents / 100]];
+    }
+    const sold = P.layers.map((_, j) => P.alloc.cols.reduce((t, c) => t + c[j], 0)), f = u => P.layers.map((l, j) => u[j] ? line(u[j], price(l.cents)) : "").filter(Boolean).join(" + ");
+    return [["Cost of goods sold", f(sold), P.ans.cogs], ["Ending inventory", f(P.alloc.left), P.ans.ei]];
+  }
+  function finish() {
+    const el = $("finish"); el.hidden = st.step < 4; if (el.hidden) return;
+    const R = P.results, pc = P.ans.cogs / P.ga.cost * 100, cell = (s, m, f) => `<td class="mono ${s === P.sys && m === P.method ? "me" : ""}">${num(R[s][m][f])}</td>`;
+    const gap = Math.abs(R[P.sys].lifo.cogs - R[P.sys].fifo.cogs);
+    el.innerHTML = `<h2>${st.shown ? "Here is how it ties out." : st.misses ? "It ties out." : "It ties out, with no mistakes."}</h2>
+      <div class="split"><div class="c" style="width:${pc}%">Sold ${money(P.ans.cogs)}</div><div class="e" style="width:${100 - pc}%">On hand ${money(P.ans.ei)}</div></div>
+      ${work().map(([n, w, v]) => `<p class="small" style="color:var(--ink)"><strong>${n}:</strong> ${w} = <span class="mono">${money(v)}</span></p>`).join("")}
+      <h2 style="margin-top:20px">Same goods, six answers</h2><div class="scroll"><table class="t cmp"><thead><tr><th>Method</th><th>COGS, periodic</th><th>COGS, perpetual</th><th>Inventory, periodic</th><th>Inventory, perpetual</th></tr></thead><tbody>${
+        METHODS.map(m => `<tr><td>${NAME[m]}</td>${cell("periodic", m, "cogs")}${cell("perpetual", m, "cogs")}${cell("periodic", m, "ei")}${cell("perpetual", m, "ei")}</tr>`).join("")}</tbody></table></div>
+      <p class="small" style="color:var(--ink)">Unit costs ${P.rising ? "rose" : "fell"} this month, so LIFO puts ${money(gap)} ${P.rising ? "more" : "less"} into cost of goods sold than FIFO does under the ${NAME[P.sys].toLowerCase()} system. FIFO gives the same answer under both systems, because the oldest units are the oldest no matter when you count.</p>
+      ${st.shown ? `<p class="small">You used a shown answer, so this combination isn't checked off yet.</p>` : won.size === 6 ? `<p style="margin:12px 0 0"><span class="badge ok">All six combinations done</span></p>` : ""}
+      <div class="row"><button class="b gold" id="again">New round</button></div>`;
+    $("again").onclick = () => draw();
+  }
+
+  /* ---------- actions ---------- */
+  function done(k) {
+    st.step = k + 1; if (st.step === 4 && !st.shown) won.add(key(P.sys, P.method));
+  }
+  function check(k) {
+    let r;
+    if (k === 1) { r = C.gradeAvailable(P, parse(st.a[0]), parse(st.a[1])); if (!r.blank) st.mark.a0 = r.u, st.mark.a1 = r.c; }
+    if (k === 2 && P.method !== "average") {
+      const typo = st.cols.some(c => c.some(v => v.trim() && parse(v) === null));
+      r = typo ? { blank: true, msg: "One of the entries isn't a number." } : C.gradeLayers(P, st.cols.map(c => c.map(v => parse(v) || 0))); st.bad = r.ok || r.blank ? null : r;
+    }
+    if (k === 2 && P.method === "average") {
+      if (P.sys === "periodic") { r = C.gradeAverage(parse(st.avg), P.ga.cost * 1000 / P.ga.units, P.layers.map(l => l.cents)); if (!r.blank) st.mark.avg = !!r.ok; }
+      else {
+        const x = P.moving[st.row], i = st.row;
+        r = x.e.type === "sell" ? C.gradeSaleCost(parse(st.run[i]), x) : C.gradeAverage(parse(st.run[i]), x.avg, [P.moving[i - 1].avg / 10, x.e.cents]);
+        if (r.ok) advance(r);
+      }
+    }
+    if (k === 3) { r = C.gradeFinal(P, parse(st.f[1]), parse(st.f[0])); if (!r.blank) st.mark.f0 = r.c, st.mark.f1 = r.e; }
+    if (!r.ok && !r.blank) st.misses++;
+    st.fb[k] = { cls: r.ok ? "ok" : r.blank ? "tip" : "no", msg: r.msg };
+    if (r.ok && !r.more) done(k);
+    draw_(); focus(r.ok);
+  }
+  function advance(r) { st.row++; skipSold(); r.more = st.row < P.moving.length; }
+  function focus(ok) {
+    if (!ok) return; const box = st.step < 4 ? $("s" + st.step) : $("finish"), f = box.querySelector("input:not(:disabled)") || box.querySelector("button");
+    if (f) f.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" });
+  }
+  function show(k) {
+    st.shown = true; const set = m => { st.fb[k] = { cls: "tip", msg: m }; };
+    if (k === 1) { st.a = [num(P.ga.units), num(P.ga.cost)]; st.mark.a0 = st.mark.a1 = true; set(C.gradeAvailable(P, P.ga.units, P.ga.cost).msg); }
+    if (k === 2 && P.method !== "average") { st.cols = P.alloc.cols.map(c => c.map(n => n ? num(n) : "")); st.bad = null; set(C.gradeLayers(P, P.alloc.cols).msg); }
+    if (k === 2 && P.method === "average") {
+      if (P.sys === "periodic") { const a = P.ga.cost * 1000 / P.ga.units; st.avg = avgText(a).slice(1); st.mark.avg = true; set(`${money(P.ga.cost)} ÷ ${num(P.ga.units)} units = ${avgText(a)} per unit.`); }
+      else {
+        const x = P.moving[st.row], r = {};
+        set(x.e.type === "sell" ? C.gradeSaleCost(x.cost / 100, x).msg : `(${money(x.before.cents / 100)} + ${money(x.e.units * x.e.cents / 100)}) ÷ ${num(x.units)} units = ${avgText(x.avg)} per unit.`);
+        advance(r); if (r.more) { draw_(); return focus(true); }
+      }
+    }
+    if (k === 3) { st.f = [num(P.ans.cogs), num(P.ans.ei)]; st.mark.f0 = st.mark.f1 = true; set(C.gradeFinal(P, P.ans.ei, P.ans.cogs).msg); }
+    done(k); draw_(); focus(true);
+  }
+  function hint(k) {
+    const avg = P.method === "average", x = avg ? P.moving[st.row] : null;
+    st.fb[k] = { cls: "tip", msg: k === 1 ? "Goods available = beginning inventory + all purchases. Sales don't reduce it."
+      : k === 2 ? (!avg ? (P.method === "fifo" ? "FIFO: first in, first out. Start at the oldest layer and work forward." : P.sys === "periodic" ? "LIFO: last in, first out. Start at the newest layer of the month and work back, even if it arrived after the last sale." : "LIFO: last in, first out. For each sale, start at the newest layer that was already on hand that day.")
+        : P.sys === "periodic" ? "Use your two answers from Step 1: total cost divided by total units."
+        : x.e.type === "sell" ? "Units sold times the latest average." : "Add the cost on hand and the cost of this purchase. Divide by all the units now on hand.")
+      : avg ? (P.sys === "periodic" ? `${num(P.sold)} units were sold and ${num(P.left)} are left. Price both at the average.` : "Add up the cost of the sales in Step 2. The last running balance, plus anything bought later, is ending inventory.")
+      : "Units sold from each layer times that layer's cost, added up. Do the same for the units left." };
+    draw_();
+  }
+  [1, 2, 3].forEach(k => {
+    $("s" + k).onclick = e => { const b = e.target.closest("[data-do]"); if (b) ({ check, show, hint })[b.dataset.do](k); };
+    $("s" + k).onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); check(k); } };
+    $("s" + k).oninput = e => {
+      const t = e.target, d = t.dataset; t.classList.remove("no");
+      if (d.a) st.a[+d.a] = t.value; if ("avg" in d) st.avg = t.value; if (d.run) st.run[+d.run] = t.value;
+      if (d.f) { st.f[+d.f] = t.value; tie(); } if (d.c) { st.cols[+d.c][+d.l] = t.value; live(); }
+    };
+  });
+  $("draw").onclick = () => draw();
+  $("grid").onclick = e => { const b = e.target.closest("button"); if (b) draw(b.dataset.k); };
+  rounds(start);
+})();
+</script>
+</body></html>

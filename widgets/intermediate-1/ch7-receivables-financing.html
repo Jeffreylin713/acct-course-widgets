@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cash from receivables: borrow or sell · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<link rel="stylesheet" href="../../assets/ch7.css">
+<style>
+  .deals{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-top:18px}
+  .deal{border-top:4px solid var(--dr)}.deal.sell{border-top-color:var(--cr)}
+  .bar{display:flex;border-radius:8px;overflow:hidden;margin:12px 0 4px;min-height:58px;border:1.5px solid var(--line)}
+  .bar>div{padding:7px 9px;font-size:13.5px;line-height:1.35;min-width:84px;flex-basis:0;border-right:2px solid #fff}
+  .bar>div:last-child{border-right:0}.bar .mono{display:block;font-size:15px}
+  .b1{background:#d5f0dd}.b2{background:var(--gold-soft)}.b3{background:#fbdcdc}
+  #fin{margin-top:16px}
+  .cmp{width:100%;border-collapse:collapse;font-size:15px}.cmp th,.cmp td{padding:8px;border-bottom:1px solid #eee7dc;text-align:right;vertical-align:top}.cmp th:first-child,.cmp td:first-child{text-align:left}
+  @media(max-width:900px){.deals{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:560px){.cmp th,.cmp td{padding:7px 4px;font-size:14px}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 7</p><h1>Cash from receivables: borrow or sell</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p>Customers owe you money, but you need cash today. One company borrows against its receivables. The other sells them.</p><p class="task">For each deal, decide what happens to the receivables, follow the cash, and record the entry.</p></div></div>
+  <div class="wrap"><div class="deals"><section class="box deal" id="b"></section><section class="box deal sell" id="s"></section></div><section class="box" id="fin"></section></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch7.js"></script>
+<script src="ch7-receivables-financing.gen.js"></script>
+<script>
+(() => {
+  const { num, money, rounds } = Exercise, { build, gradeAmount, ACCOUNTS } = Financing, { calc, say, journal, summary } = Ch7, $ = id => document.getElementById(id);
+  let P, at, typed, miss, shown;
+  const DEAL = {
+    b: { title: "Deal 1: Borrow", right: "stay",
+      text: ({ b, month, year }) => `On ${month} 1, ${year}, <strong>${b.co}</strong> borrowed ${money(b.loan)} from ${b.lender} and signed a note. Interest at ${b.rate}% is payable monthly. The company assigned ${money(b.ar)} of specific receivables as collateral. ${b.lender} charges a finance fee equal to ${b.t / 10}% of the ${b.base === "ar" ? "accounts receivable assigned" : "amount borrowed"}.`,
+      ok: "Right. Collateral only backs up the loan. The company still owns the receivables.", no: "Collateral is a promise, not a sale. The company borrowed money and still owns its receivables.",
+      fields: [["bFee", "Finance fee"], ["bCash", "Cash received today"]], base: ({ b }) => ["Amount borrowed", b.loan],
+      parts: ({ b }) => [["bCash", "Cash today", b.cash, 1], ["bFee", "Lender's fee", b.fee, 3]] },
+    s: { title: "Deal 2: Sell to a factor", right: "leave",
+      text: ({ s }) => `<strong>${s.co}</strong> transferred ${money(s.total)} of receivables to ${s.factor} without recourse. ${s.factor} pays ${100 - s.hold}% now and holds back ${s.hold}%. After it collects, it returns the held amount, less a fee of ${s.feePct}% of the total transferred. The held amount has an estimated fair value of ${money(s.fair)}. The sale criteria are met.`,
+      ok: "Right. Without recourse, and with the sale criteria met, this is a real sale.", no: "The sale criteria are met and the factor takes the risk that customers don't pay. The receivables now belong to the factor.",
+      fields: [["sCash", "Cash received today"], ["sRf", "Receivable from factor"], ["sLoss", "Loss on the sale"]], base: ({ s }) => ["Receivables sold", s.total],
+      parts: ({ s }) => [["sCash", "Cash today", s.cash, 1], ["sRf", "From factor later", s.rf, 2], ["sLoss", "Loss", s.loss, 3]] }
+  };
+  function start(round) {
+    P = build(round); at = { b: 0, s: 0 }; typed = {}; miss = 0; shown = false;
+    ["b", "s"].forEach(deal); finish();
+  }
+  const prog = () => { $("prog").textContent = `${at.b + at.s} of 6 parts done`; };
+  function deal(k) {
+    const D = DEAL[k], el = $(k), n = at[k];
+    el.innerHTML = `<h2>${D.title}</h2><p>${D.text(P)}</p><h3>What happens to the receivables?</h3>
+      <div class="choices">${[["stay", "They stay on the company's books"], ["leave", "They leave the company's books"]].map(([v, t]) => `<button data-v="${v}" class="${n && v === D.right ? "ok" : ""}" ${n ? "disabled" : ""}>${t}</button>`).join("")}</div>
+      <div class="fb ${n ? "ok" : ""}" id="${k}f0" role="status" aria-live="polite">${n ? D.ok : ""}</div>
+      ${n ? `<h3>Follow the money</h3><p style="margin:0">${D.base(P)[0]}: <strong class="mono">${num(D.base(P)[1])}</strong></p>${bar(D)}
+        ${n === 1 ? `<div class="calcs">${D.fields.map(([f, l]) => `<label for="${f}">${l}</label>${typed[f] ? `<span class="mono">${num(D.parts(P).find(x => x[0] === f)[2])}</span>` : `<input class="amt" id="${f}" autocomplete="off">`}`).join("")}</div><p class="hint" style="margin:8px 0 0">You can type arithmetic, like 60,000*2%.</p>` : ""}
+        <div class="fb" id="${k}f1" role="status" aria-live="polite"></div>${n === 1 ? `<div class="row"><button class="b" id="${k}chk">Check amounts</button><button class="b quiet" id="${k}show">Show amounts</button></div>` : ""}` : ""}
+      ${n >= 2 ? `<h3>Record it</h3><div id="${k}je"></div>` : ""}`;
+    el.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
+      if (b.dataset.v === D.right) { at[k] = 1; deal(k); el.querySelector("input").focus({ preventScroll: true }); } else { miss++; say($(k + "f0"), "no", D.no); }
+    });
+    if (n === 1) {
+      $(k + "chk").onclick = () => check(k); $(k + "show").onclick = () => { shown = true; nums(k, "tip"); };
+      el.onkeydown = e => { if (e.key === "Enter" && e.target.matches(".calcs input")) { e.preventDefault(); check(k); } };
+    } else el.onkeydown = null;
+    if (n === 2) journal($(k + "je"), { accounts: ACCOUNTS, rows: k === "b" ? 3 : 4, ans: P[k].entry, label: k === "b" ? "Borrowing entry" : "Sale entry", good: P[k].entry.good,
+      onMiss: () => miss++, onDone: how => { if (how === "shown") shown = true; at[k] = 3; prog(); finish(); } });
+    prog();
+  }
+  function bar(D) {
+    const tot = D.base(P)[1];
+    return `<div class="bar">${D.parts(P).map(([f, l, v, c]) => `<div class="b${c}" style="flex-grow:${typed[f] ? Math.max(v / tot * 100, 1) : 30}">${l}<span class="mono">${typed[f] ? num(v) : "?"}</span></div>`).join("")}</div>`;
+  }
+  function check(k) {
+    const F = DEAL[k].fields.filter(([f]) => !typed[f]), keep = Object.fromEntries(F.map(([f]) => [f, $(f).value])); let bad = null, good = 0;
+    F.forEach(([f, l]) => { const v = calc(keep[f]), g = v === null ? null : gradeAmount(P, f, v); if (g && g.ok) { typed[f] = true; good++; } else if (!bad || (!bad.g && g)) bad = { f, l, g }; });
+    if (!bad) return nums(k, "ok");
+    if (bad.g) miss++;
+    deal(k);
+    F.forEach(([f]) => { const i = $(f); if (i) { i.value = keep[f]; if (calc(keep[f]) !== null) i.classList.add("no"); } });
+    say($(k + "f1"), bad.g ? "no" : "tip", bad.g ? `${bad.l}: ${bad.g.msg}` : keep[bad.f].trim() ? "That amount can't be read. Use a number or simple arithmetic." : good ? "Good so far. Fill in the next amount." : "Enter an amount first.");
+    $(bad.f).focus({ preventScroll: true });
+  }
+  function nums(k, cls) {
+    DEAL[k].fields.forEach(([f]) => { typed[f] = true; }); at[k] = 2; deal(k);
+    const { b, s } = P;
+    say($(k + "f1"), cls, k === "b" ? `${money(b.loan)} borrowed minus the ${money(b.fee)} fee leaves ${money(b.cash)}.` : `The loss has two parts: the ${money(s.fee)} fee, and ${money(s.short)} because the held ${money(s.held)} is worth only ${money(s.fair)}.`);
+    const x = $(k + "je").querySelector("select"); x.focus({ preventScroll: true });
+  }
+  function finish() {
+    const ok = at.b === 3 && at.s === 3, { b, s } = P; $("fin").classList.toggle("lock", !ok);
+    if (!ok) { $("fin").innerHTML = `<h2>Compare the two deals</h2><p class="hint" style="margin:0">Opens when both entries are recorded.</p>`; return; }
+    const r = (l, x, y) => `<tr><td>${l}</td><td>${x}</td><td>${y}</td></tr>`, m = v => `<span class="mono">${num(v)}</span>`;
+    $("fin").innerHTML = `<h2>Compare the two deals</h2><table class="cmp"><thead><tr><th></th><th>Borrow</th><th>Sell</th></tr></thead><tbody>
+      ${r("Cash received today", m(b.cash), m(s.cash))}${r("Receivables involved", m(b.ar) + " stay", m(s.total) + " leave")}${r("New liability", m(b.loan), "None")}${r("Still to come from the factor", "None", m(s.rf))}${r("Cost recorded today", m(b.fee) + " expense", m(s.loss) + " loss")}${r("Who takes the loss if customers don't pay", b.co, s.factor)}</tbody></table>
+      <p style="margin:14px 0 0"><strong>Borrowing adds a liability. Selling removes an asset.</strong> ${summary(miss, shown)}</p><div class="row"><button class="b gold" id="again">New round</button></div>`;
+    $("again").onclick = () => document.querySelector("[data-new-round]").click();
+  }
+  rounds(start);
+})();
+</script>
+</body></html>

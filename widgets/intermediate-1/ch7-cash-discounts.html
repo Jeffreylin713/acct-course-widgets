@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cash discounts: gross and net · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<link rel="stylesheet" href="../../assets/ch7.css">
+<style>
+  .stack{display:grid;gap:16px;margin-top:18px}
+  .cals{display:flex;flex-wrap:wrap;gap:14px 30px;align-items:flex-start}
+  .cal{border-collapse:collapse}.cal caption{font-weight:bold;font-size:15px;padding-bottom:4px}
+  .cal th{font-size:13px;font-weight:normal;color:var(--muted);padding:2px}
+  .cal td{padding:2px;text-align:center}
+  .cal button,.cal span{display:grid;place-items:center;width:42px;height:42px;border-radius:7px;font:bold 15px var(--mono)}
+  .cal span{color:#b8b0a6;font-weight:normal}
+  .cal button{border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;padding:0}
+  .cal button:hover:not(:disabled){border-color:var(--gold)}.cal button:disabled{cursor:default;color:var(--ink)}
+  .cal .sale{background:var(--ink);color:#fff;border-color:var(--ink)}.cal button.sale:disabled{color:#fff}
+  .cal .in{background:var(--good-soft);border-color:#86c79a}
+  .cal .pay{border:2.5px solid var(--gold);background:var(--gold-soft)}.cal .pay.in{background:var(--good-soft)}
+  .key{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.5;flex:1;min-width:230px}.key li{margin-bottom:8px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .two>div{min-width:0;border-top:3px solid var(--dr);padding-top:4px}.two>div+div{border-color:var(--cr)}
+  .two h3{margin:4px 0 6px;color:var(--dr)}.two>div+div h3{color:var(--cr)}
+  .cmp{width:100%;border-collapse:collapse;font-size:15px}.cmp th,.cmp td{padding:7px 8px;border-bottom:1px solid #eee7dc;text-align:right}
+  .cmp th:first-child,.cmp td:first-child{text-align:left}.cmp th{font-size:14px;font-weight:bold}.cmp tr.t td{border-top:1.5px solid var(--ink);font-weight:bold}
+  .cmp .sep{border-left:1.5px solid var(--line)}
+  @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:560px){.cal button,.cal span{width:39px;height:42px}.cmp{font-size:14px}.cmp th,.cmp td{padding:6px 3px}.cmp .mono{font-size:13px}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 7</p><h1>Cash discounts: gross and net</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Record the same sale with both methods, then see what happens if the customer pays early or late. Ignore cost of goods sold.</p></div></div>
+  <div class="wrap"><div class="stack">
+    <section class="box" id="cal"></section>
+    <section class="box" id="r1"></section><section class="box" id="r2"></section><section class="box" id="r3"></section>
+    <section class="box" id="fin"></section>
+  </div></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch7.js"></script>
+<script src="ch7-cash-discounts.gen.js"></script>
+<script>
+(() => {
+  const { num, money, rounds } = Exercise, { build, gradeDay, date, ACCOUNTS, DAY } = Discounts, { say, journal, summary } = Ch7, $ = id => document.getElementById(id);
+  let P, dayOk, done, miss, shown;
+  function start(round) {
+    P = build(round); dayOk = false; done = new Set(); miss = 0; shown = false;
+    $("story").innerHTML = `On ${P.dates.sale}, ${P.year}, <strong>${P.seller}</strong> sold ${num(P.units)} ${P.item} to ${P.buyer} for ${money(P.price)} each. The terms are <strong>${P.pct}/${P.days}, n/${P.due}</strong>.`;
+    calendar(); rows(); finish(); prog();
+  }
+  const prog = () => { $("prog").textContent = `${done.size} of 6 entries`; };
+
+  function calendar() {
+    const end = P.sale + P.due * DAY, s = new Date(P.sale);
+    let h = "";
+    for (let y = s.getUTCFullYear(), m = s.getUTCMonth(); Date.UTC(y, m, 1) <= end; m++) {
+      const first = Date.UTC(y, m, 1), last = Date.UTC(y, m + 1, 0);
+      let c = `<td></td>`.repeat(new Date(first).getUTCDay()), body = "";
+      for (let t = first; t <= last; t += DAY) {
+        const n = Math.round((t - P.sale) / DAY), d = new Date(t).getUTCDate(), pay = dayOk && (n === P.early || n === P.late);
+        const cls = n === 0 ? "sale" : (dayOk && n > 0 && n <= P.days ? "in " : "") + (pay ? "pay" : "");
+        const extra = n === 0 ? ", day of the sale" : dayOk && n > 0 && n <= P.days ? ", discount period" : "";
+        c += `<td>${n >= 0 && n <= P.due ? `<button class="${cls}" data-n="${n}" ${dayOk ? "disabled" : ""} aria-label="${date(t)}${extra}${pay ? ", payment date" : ""}">${d}</button>` : `<span>${d}</span>`}</td>`;
+        if (new Date(t).getUTCDay() === 6 || t === last) { body += `<tr>${c}</tr>`; c = ""; }
+      }
+      h += `<table class="cal"><caption>${new Date(first).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</caption><thead><tr>${["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(x => `<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+    $("cal").innerHTML = `<h2>1. When does the discount end?</h2><p>${dayOk ? "Green days are the discount period." : `The sale was on ${P.dates.sale}. <strong>Click the last day the customer can pay and still get the ${P.pct}% discount.</strong>`}</p>
+      <div class="cals">${h}${dayOk ? `<ul class="key"><li><strong>If they pay early:</strong> ${P.dates.early}, day ${P.early}. The customer gets the discount${P.early === P.days ? ", on the very last day" : ""}.</li><li><strong>If they pay late:</strong> ${P.dates.late}, day ${P.late}. ${P.late === P.days + 1 ? "One day late, so no discount" : "No discount"}.</li></ul>` : ""}</div>
+      <div class="fb" id="fc" role="status" aria-live="polite"></div>${dayOk ? "" : `<div class="row"><button class="b quiet" id="showDay">Show answer</button></div>`}`;
+    if (dayOk) return;
+    $("cal").querySelectorAll("[data-n]").forEach(b => b.onclick = () => { const g = gradeDay(P, +b.dataset.n); if (g.ok) return openRows("ok", g.msg); miss++; say($("fc"), "no", g.msg); });
+    $("showDay").onclick = () => { shown = true; openRows("tip", gradeDay(P, P.days).msg); };
+  }
+  function openRows(cls, msg) {
+    dayOk = true; calendar(); say($("fc"), cls, msg); rows();
+    const h = $("r1").querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true });
+  }
+  function rows() {
+    [["r1", "Sale", "2. The day of the sale", () => `${P.dates.sale}: ${num(P.units)} ${P.item} at ${money(P.price)} each, on account.`],
+      ["r2", "Early", "3. If the customer pays early", () => `The customer pays on ${P.dates.early}, which is day ${P.early}.`],
+      ["r3", "Late", "4. If the customer pays late", () => `Suppose instead the customer waits and pays on ${P.dates.late}, which is day ${P.late}.`]].forEach(([id, k, t, d]) => {
+      const el = $(id); el.classList.toggle("lock", !dayOk);
+      if (!dayOk) { el.innerHTML = `<h2>${t}</h2><p class="hint" style="margin:0">Opens after step 1.</p>`; return; }
+      el.innerHTML = `<h2>${t}</h2><p>${d()}</p><div class="two"><div><h3>Gross method</h3><div data-m="gross"></div></div><div><h3>Net method</h3><div data-m="net"></div></div></div>`;
+      ["gross", "net"].forEach(m => {
+        const key = m + k, ans = P.entries[key];
+        journal(el.querySelector(`[data-m=${m}]`), { accounts: ACCOUNTS, rows: k === "Sale" ? 2 : 3, ans, label: `${m === "gross" ? "Gross" : "Net"} method, ${k === "Sale" ? "sale" : k.toLowerCase() + " payment"}`, good: ans.good,
+          onMiss: () => miss++, onDone: how => { if (how === "shown") shown = true; done.add(key); prog(); finish(); } });
+      });
+    });
+  }
+  function finish() {
+    const ok = done.size === 6; $("fin").classList.toggle("lock", !ok);
+    if (!ok) { $("fin").innerHTML = `<h2>5. Compare the two methods</h2><p class="hint" style="margin:0">Opens when all six entries are done.</p>`; return; }
+    const g = P.gross, d = P.disc, n = P.net, c = v => v ? `<span class="mono">${v < 0 ? "\u2212" : ""}${num(v)}</span>` : `<span class="mono">0</span>`;
+    const row = (l, v, t) => `<tr class="${t ? "t" : ""}"><td>${l}</td>${v.map((x, i) => `<td class="${i === 2 ? "sep" : ""}">${c(x)}</td>`).join("")}</tr>`;
+    $("fin").innerHTML = `<h2>5. Compare the two methods</h2>
+      <table class="cmp"><thead><tr><th></th><th colspan="2">Paid early</th><th colspan="2" class="sep">Paid late</th></tr><tr><th></th><th>Gross</th><th>Net</th><th class="sep">Gross</th><th>Net</th></tr></thead><tbody>
+      ${row("Sales Revenue", [g, n, g, n])}${row("Sales Discounts", [-d, 0, 0, 0])}${row("Sales Discounts Forfeited", [0, 0, 0, d])}${row("Total income, same as cash received", [n, n, g, g], 1)}</tbody></table>
+      <p style="margin:14px 0 0"><strong>The methods always end at the same total.</strong> The gross method shows discounts customers took. The net method shows discounts they gave up. ${summary(miss, shown)}</p>
+      <div class="row"><span class="badge ok">Both methods agree</span><button class="b gold" id="again">New round</button></div>`;
+    $("again").onclick = () => document.querySelector("[data-new-round]").click();
+  }
+  rounds(start);
+})();
+</script>
+</body></html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two systems, one inventory · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<style>
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 14px}
+  .tabs button{min-width:46px;min-height:44px;padding:6px 12px;border:2px solid var(--line);background:#fff;border-radius:8px;font-size:15px;cursor:pointer;color:var(--ink)}
+  .tabs button.on{border-color:var(--ink);font-weight:bold}
+  .tabs button.done{background:var(--good-soft);border-color:var(--good);color:#14532d}
+  .tabs button.on.done{box-shadow:0 0 0 2px var(--ink)}
+  .event{margin-bottom:16px}.event p{font-size:16.5px;line-height:1.6;margin:0}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .sys{border-top-width:5px}.sys.perpetual{border-top-color:var(--dr)}.sys.periodic{border-top-color:var(--cr)}
+  .sys h2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .slot{width:100%;text-align:left;border:2px dashed var(--line);background:#fcfaf7;border-radius:7px;padding:9px 11px;font-size:15px;cursor:pointer;color:var(--muted);min-height:44px}
+  .slot.full{border-style:solid;color:var(--ink);background:#fff}
+  .slot.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
+  .slot:disabled{cursor:default}
+  .none{border:2px solid var(--line);border-radius:7px;background:#fcfaf7;padding:18px;text-align:center;font-size:16px}
+  .bank{margin-top:14px}.bank p{margin:0 0 8px;font-size:15px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chips button{border:1.5px solid var(--line);background:#fff;border-radius:6px;padding:7px 11px;font-size:14.5px;cursor:pointer;min-height:42px;color:var(--ink)}
+  .chips button:hover{border-color:var(--gold)}
+  .chips button.used{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .led{margin-top:16px}.led h3{font-size:14px;font-weight:normal;color:var(--muted);margin:0 0 8px}
+  .ts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tacc h3{color:var(--ink);font-weight:bold}.tacc .sides>div{min-height:34px}
+  .tot td{border-top:2px solid var(--ink);border-bottom:0;font-weight:bold}
+  .small{font-size:14px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+  .finish{margin-top:16px;border-color:var(--good)}.finish p{margin:0 0 12px}
+  @media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 8</p><h1>Two systems, one inventory</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Record each event both ways. Sometimes a system records nothing at all.</p></div></div>
+  <div class="wrap">
+    <div class="tabs" id="tabs" role="group" aria-label="Events"></div>
+    <section class="box event"><h2 id="ttl" tabindex="-1"></h2><p id="sit"></p>
+      <div class="fb tip" id="hintbox" role="status" hidden></div>
+      <div class="row"><button class="b" id="next" hidden></button><button class="b quiet" id="hint">Hint</button></div></section>
+    <div class="pair"><section class="box sys perpetual" id="perpetual" aria-label="Perpetual system"></section><section class="box sys periodic" id="periodic" aria-label="Periodic system"></section></div>
+    <section class="box finish" id="finish" hidden></section>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="ch8-inventory-systems.gen.js"></script>
+<script>
+(() => {
+  const { num, money, parse, rounds } = Exercise, { build, grade, gradeClose, closing, ACCOUNTS, CLOSE } = Systems, $ = id => document.getElementById(id);
+  const esc = Site.esc, SYS = ["perpetual", "periodic"], NAME = { perpetual: "Perpetual", periodic: "Periodic" };
+  let P, S, cur, at, hint;
+
+  function start(round) {
+    P = build(round); cur = 0; at = { sys: "perpetual", line: "dr" }; hint = false;
+    S = P.steps.map(() => Object.fromEntries(SYS.map(k => [k, { dr: null, cr: null, raw: "", none: false, cells: {}, bad: [], done: false, shown: false, misses: 0, fb: null }])));
+    $("story").innerHTML = `You keep the books at <strong>${P.company}</strong>, which sells ${P.goods}. To compare the perpetual and periodic systems, your manager asks for the ${P.year} entries under each one. Inventory started the year at <strong>${money(P.a.beg)}</strong>.`;
+    draw();
+  }
+  const stepDone = s => SYS.every(k => s[k].done);
+  const isClose = k => !!P.steps[cur][k].close;
+
+  // Balances come only from entries already posted.
+  function ledger(k) {
+    const names = k === "perpetual" ? ["Inventory", "Cost of Goods Sold"] : ["Purchases", "Freight-In", "Purchase Returns", "Inventory", "Cost of Goods Sold"];
+    const T = Object.fromEntries(names.map(n => [n, { L: [], R: [] }]));
+    T.Inventory.L.push([P.a.beg, 0]);
+    P.steps.forEach((st, i) => {
+      if (!S[i][k].done) return; const x = st[k], now = i === cur ? 1 : 0;
+      if (x.close) closing(P.a).forEach(([n, d, c]) => { if (T[n]) { if (d) T[n].L.push([d, now]); if (c) T[n].R.push([c, now]); } });
+      else if (!x.none) { if (T[x.dr]) T[x.dr].L.push([x.amt, now]); if (T[x.cr]) T[x.cr].R.push([x.amt, now]); }
+    });
+    return names.map(n => {
+      const { L, R } = T[n], sum = a => a.reduce((t, x) => t + x[0], 0), b = sum(L) - sum(R);
+      const col = a => a.map(x => `<div class="mono ${x[1] ? "new" : ""}">${num(x[0])}</div>`).join("");
+      return `<div class="tacc"><h3>${n}</h3><div class="sides"><div>${col(L)}</div><div>${col(R)}</div></div><div class="bal">${b === 0 ? "Balance 0" : `<span class="mono">${num(b)}</span> ${b > 0 ? "debit" : "credit"}`}</div></div>`;
+    }).join("");
+  }
+
+  function panel(k) {
+    const s = S[cur][k], dis = s.done ? "disabled" : "";
+    const slot = line => `<button class="slot${s[line] ? " full" : ""}${!s.done && at.sys === k && at.line === line ? " on" : ""}" data-slot="${line}" ${dis} aria-label="${NAME[k]} ${line === "dr" ? "debit" : "credit"}: ${s[line] || "empty"}">${s[line] || (line === "dr" ? "Account to debit" : "Account to credit")}</button>`;
+    let body;
+    if (s.none) body = `<div class="none">No entry</div>`;
+    else if (isClose(k)) body = `<table class="je"><thead><tr><th>Closing entry</th><th>Debit</th><th>Credit</th></tr></thead><tbody>${CLOSE.map(n => {
+      const c = s.cells[n] || ["", ""], cls = s.done ? (c[0] || c[1] ? "ok" : "") : s.bad.includes(n) ? "no" : "";
+      return `<tr><td>${n}</td>${[0, 1].map(j => `<td class="n"><input class="amt ${cls}" data-cell="${n}" data-j="${j}" value="${esc(c[j])}" inputmode="decimal" autocomplete="off" aria-label="${n}, ${j ? "credit" : "debit"}" ${dis}></td>`).join("")}</tr>`; }).join("")}
+      <tr class="tot"><td>Total</td><td class="n mono" id="td"></td><td class="n mono" id="tc"></td></tr></tbody></table>`;
+    else body = `<table class="je"><thead><tr><th>Entry for ${P.year}</th><th>Amount</th></tr></thead><tbody>
+      <tr><td>${slot("dr")}</td><td class="n" rowspan="2"><input class="amt" data-amt="${k}" value="${esc(s.raw)}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${NAME[k]} amount" ${dis}></td></tr>
+      <tr><td class="in">${slot("cr")}</td></tr></tbody></table>`;
+    $(k).innerHTML = `<h2>${NAME[k]}${s.done ? `<span class="badge ok">${s.shown ? "Answer shown" : s.none ? "Correct" : "Posted"}</span>` : ""}</h2>${body}${at.sys === k && open(k) ? bank(k) : ""}
+      <div class="fb ${s.fb ? s.fb.cls : ""}" role="status">${s.fb ? s.fb.msg : ""}</div>
+      ${s.done ? "" : `<div class="row"><button class="b" data-do="post">${s.none ? "Check" : "Post entry"}</button><button class="b quiet" data-do="none">${s.none ? "Record an entry instead" : "No entry needed"}</button><button class="b quiet" data-do="show">Show answer</button></div>`}
+      <div class="led"><h3>${NAME[k]} ledger so far</h3><div class="ts">${ledger(k)}</div></div>`;
+    if (isClose(k) && !s.none) totals();
+  }
+  function totals() {
+    const c = S[cur].periodic.cells, sum = j => CLOSE.reduce((t, n) => t + (parse((c[n] || ["", ""])[j]) || 0), 0), d = sum(0), r = sum(1);
+    if (!$("td")) return; $("td").textContent = num(d); $("tc").textContent = num(r);
+    $("td").style.color = $("tc").style.color = d && d === r ? "var(--good)" : "";
+  }
+  const open = k => !S[cur][k].done && !S[cur][k].none && !isClose(k);    // still needs accounts picked
+  function bank(k) {
+    const s = S[cur][k];
+    return `<div class="bank"><p>Tap the account to <strong>${at.line === "dr" ? "debit" : "credit"}</strong>:</p><div class="chips">${ACCOUNTS.map(a => `<button data-a="${a}" class="${a === s.dr || a === s.cr ? "used" : ""}">${a}</button>`).join("")}</div></div>`;
+  }
+  function draw() {
+    const st = P.steps[cur];
+    $("prog").textContent = `${S.filter(stepDone).length} of 6 events`;
+    $("tabs").innerHTML = P.steps.map((x, i) => `<button data-i="${i}" class="${i === cur ? "on" : ""} ${stepDone(S[i]) ? "done" : ""}" ${i === cur ? 'aria-current="true"' : ""}>${i + 1}. ${x.title}${stepDone(S[i]) ? " ✓" : ""}</button>`).join("");
+    $("ttl").textContent = st.title; $("sit").textContent = st.text;
+    $("hintbox").hidden = !hint; $("hintbox").textContent = st.hint; $("hint").hidden = hint || stepDone(S[cur]);
+    const later = S.findIndex((x, i) => i > cur && !stepDone(x)), nx = later < 0 ? S.findIndex(x => !stepDone(x)) : later;
+    $("next").hidden = !stepDone(S[cur]) || nx < 0; if (nx >= 0) { $("next").textContent = `Next: ${P.steps[nx].title.toLowerCase()}`; $("next").dataset.to = nx; }
+    if (!open(at.sys)) at = { sys: SYS.find(open) || at.sys, line: "dr" };
+    SYS.forEach(panel); finish();
+  }
+  function finish() {
+    const el = $("finish"); el.hidden = !S.every(stepDone); if (el.hidden) return;
+    const a = P.a, first = S.reduce((t, s) => t + SYS.filter(k => !s[k].shown && !s[k].misses).length, 0);
+    el.innerHTML = `<h2>Both systems agree. ${first} of 12 right on the first try.</h2><span class="badge ok">Inventory ${money(a.end)}, cost of goods sold ${money(a.cogs)}</span>
+      <p style="margin-top:14px">The perpetual system got there one event at a time. The periodic system got there in one step at year-end:</p>
+      <table class="je" style="max-width:460px"><tbody>${[["Beginning inventory", a.beg], ["+ Purchases", a.purchases], ["+ Freight-in", a.freight], ["− Purchase returns", a.returns], ["− Ending inventory", a.end]].map(([n, v]) => `<tr><td>${n}</td><td class="n mono">${num(v)}</td></tr>`).join("")}<tr class="tot"><td>Cost of goods sold</td><td class="n mono">${num(a.cogs)}</td></tr></tbody></table>
+      <div class="row"><button class="b gold" id="again">New round</button></div>`;
+    $("again").onclick = () => document.querySelector("[data-new-round]").click();
+  }
+  function go(i) { cur = i; hint = false; at = { sys: "perpetual", line: "dr" }; draw(); $("ttl").focus({ preventScroll: true }); $("tabs").scrollIntoView({ block: "nearest" }); }
+  $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); };
+  $("next").onclick = () => go(+$("next").dataset.to);
+  $("hint").onclick = () => { hint = true; draw(); };
+  function choose(k, a) {
+    const s = S[cur][k]; s[at.line] = a; s.fb = null;
+    const other = at.line === "dr" ? "cr" : "dr"; if (!s[other]) at.line = other;
+    draw(); $(k).querySelector(`[data-a="${a}"]`).focus({ preventScroll: true });
+  }
+  function post(k) {
+    const s = S[cur][k], st = P.steps[cur]; let r;
+    if (isClose(k) && !s.none) {
+      const cells = {}; let typo = null;
+      CLOSE.forEach(n => { cells[n] = (s.cells[n] || ["", ""]).map(t => { if (!t.trim()) return 0; const v = parse(t); if (v === null) typo = n; return v; }); });
+      r = typo ? { ok: false, blank: true, bad: [typo], msg: `The amount for ${typo} isn't a number. Use a form like 12,000.` } : gradeClose(P.a, cells); s.bad = r.bad;
+    } else r = grade(st, k, { none: s.none, dr: s.dr, cr: s.cr, amt: parse(s.raw) });
+    if (r.ok) { s.done = true; if (st[k].amt) s.raw = num(st[k].amt); } else if (!r.blank) s.misses++;
+    s.fb = { cls: r.ok ? "ok" : r.blank ? "tip" : "no", msg: r.msg };
+    if (r.ok && k === "perpetual") at = { sys: "periodic", line: "dr" };
+    draw(); if (r.ok && !$("next").hidden) $("next").focus({ preventScroll: true });
+  }
+  SYS.forEach(k => {
+    $(k).onclick = e => {
+      const ch = e.target.closest("[data-a]"); if (ch) return choose(k, ch.dataset.a);
+      const sl = e.target.closest("[data-slot]"), d = e.target.closest("[data-do]"), s = S[cur][k];
+      if (sl) { at = { sys: k, line: sl.dataset.slot }; draw(); const f = $(k).querySelector(`[data-slot="${at.line}"]`); if (f) f.focus({ preventScroll: true }); }
+      if (!d) return;
+      if (d.dataset.do === "post") post(k);
+      if (d.dataset.do === "none") { s.none = !s.none; s.fb = null; if (!s.none && !isClose(k)) at = { sys: k, line: "dr" }; draw(); }
+      if (d.dataset.do === "show") {
+        const x = P.steps[cur][k]; s.none = !!x.none; s.done = s.shown = true; s.bad = [];
+        if (x.close) s.cells = Object.fromEntries(closing(P.a).map(([n, a, b]) => [n, [a ? num(a) : "", b ? num(b) : ""]]));
+        else if (!x.none) Object.assign(s, { dr: x.dr, cr: x.cr, raw: num(x.amt) });
+        const r = x.close ? gradeClose(P.a, Object.fromEntries(closing(P.a).map(([n, a, b]) => [n, [a, b]]))) : grade(P.steps[cur], k, x);
+        s.fb = { cls: "tip", msg: r.msg }; draw();
+      }
+    };
+    $(k).oninput = e => {
+      const t = e.target, s = S[cur][k];
+      if (t.dataset.amt) s.raw = t.value;
+      if (t.dataset.cell) { (s.cells[t.dataset.cell] = s.cells[t.dataset.cell] || ["", ""])[+t.dataset.j] = t.value; totals(); }
+    };
+    $(k).onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); post(k); } };
+  });
+  rounds(start);
+})();
+</script>
+</body></html>
