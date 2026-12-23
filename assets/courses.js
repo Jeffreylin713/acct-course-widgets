@@ -18,6 +18,14 @@ window.SITE = {
           { title: "Example widget: Present value of a lump sum",
             desc: "Template showing the pattern: explain, try it with fresh numbers, check your answer.",
             href: "../widgets/intermediate-1/example-present-value.html", status: "live" }
+        ]},
+        { name: "Chapter 8: Inventories: Measurement", widgets: [
+          { title: "Two systems, one inventory",
+            desc: "Record a year of inventory events under the perpetual and periodic systems side by side. Practice for E8-4.",
+            href: "../widgets/intermediate-1/ch8-inventory-systems.html", status: "live" },
+          { title: "Cost flow lab: FIFO, LIFO, average",
+            desc: "Each round draws periodic or perpetual with FIFO, LIFO or average cost. Find ending inventory and cost of goods sold. Practice for E8-13 and E8-14.",
+            href: "../widgets/intermediate-1/ch8-cost-flow.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]
