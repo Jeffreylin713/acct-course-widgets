@@ -85,6 +85,7 @@
 (() => {
   const { num, money, parse, rounds } = Exercise, C = CostFlow, { NAME, SYSTEMS, METHODS, avgText } = C, $ = id => document.getElementById(id), esc = Site.esc;
   const won = new Set(), key = (s, m) => s + "-" + m, price = c => (c / 100).toFixed(2);
+  const taken = v => parse(String(v).trim().replace(/^[-\u2212]/, ""));    // the class worksheet writes units sold as negatives, so -2,000 means 2,000 taken
   let P, st;                       // st: the student's work this round
 
   // Draws random rounds until one has the wanted combination.
@@ -133,7 +134,7 @@
       const head = i => one ? `${P.month} sales` : `${P.sales[i].label} sale`, need = i => one ? P.sold : P.sales[i].units;
       el.innerHTML = `<h2><span class="n">Step 2.</span> Which layers were sold?</h2><p class="lead2">${one ? `The periodic system looks at the month once, on ${P.end}. ${num(P.sold)} units were sold in total.` : "The perpetual system costs each sale on the day it happens."} Enter the units taken from each cost layer under <strong>${NAME[P.method]}</strong>.</p>
         <div style="--k:${k}"><div class="layer hd"><span>Cost layer</span>${st.cols.map((_, i) => `<span><i class="key s${i}"></i>${head(i)}</span>`).join("")}<span><i class="key left"></i>Left</span></div>
-        ${P.layers.map((l, j) => `<div class="layer"><span><strong>${l.label}</strong>&ensp;<span class="mono">${num(l.units)} @ $${price(l.cents)}</span></span>${st.cols.map((c, i) => `<span><span class="cap"><i class="key s${i}"></i>${head(i)}</span><input class="amt ${d ? (parse(c[j]) ? "ok" : "") : st.bad && st.bad.col === i && (st.bad.layer === undefined || st.bad.layer === j) ? "no" : ""}" data-c="${i}" data-l="${j}" value="${esc(c[j])}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Units from the ${l.label} layer for ${head(i)}" ${d ? "disabled" : ""}></span>`).join("")}<span><span class="cap">Left</span><span class="mono" data-left="${j}"></span></span><div class="bar" data-bar="${j}" aria-hidden="true"></div></div>`).join("")}
+        ${P.layers.map((l, j) => `<div class="layer"><span><strong>${l.label}</strong>&ensp;<span class="mono">${num(l.units)} @ $${price(l.cents)}</span></span>${st.cols.map((c, i) => `<span><span class="cap"><i class="key s${i}"></i>${head(i)}</span><input class="amt ${d ? (taken(c[j]) ? "ok" : "") : st.bad && st.bad.col === i && (st.bad.layer === undefined || st.bad.layer === j) ? "no" : ""}" data-c="${i}" data-l="${j}" value="${esc(c[j])}" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Units from the ${l.label} layer for ${head(i)}" ${d ? "disabled" : ""}></span>`).join("")}<span><span class="cap">Left</span><span class="mono" data-left="${j}"></span></span><div class="bar" data-bar="${j}" aria-hidden="true"></div></div>`).join("")}
         <div class="layer ft"><span>Units assigned</span>${st.cols.map((_, i) => `<span><span class="cap">${head(i)}</span><span class="mono" data-sum="${i}" data-need="${need(i)}"></span></span>`).join("")}<span></span></div></div>${fb(2)}${d ? "" : btns(2)}`;
       live(); return;
     }
@@ -154,11 +155,11 @@
   function skipSold() { while (st.row < P.moving.length && !asks(st.row)) st.row++; }
   function live() {
     P.layers.forEach((l, j) => {
-      const t = st.cols.map(c => parse(c[j]) || 0), left = l.units - t.reduce((a, b) => a + b, 0), L = document.querySelector(`[data-left="${j}"]`);
+      const t = st.cols.map(c => taken(c[j]) || 0), left = l.units - t.reduce((a, b) => a + b, 0), L = document.querySelector(`[data-left="${j}"]`);
       L.textContent = left < 0 ? "over by " + num(left) : num(left); L.style.color = left < 0 ? "var(--bad)" : "";
       let room = 100; document.querySelector(`[data-bar="${j}"]`).innerHTML = t.map((n, i) => { const w = Math.min(room, n / l.units * 100); room -= w; return `<i class="s${i}" style="width:${w}%"></i>`; }).join("");
     });
-    st.cols.forEach((c, i) => { const s = document.querySelector(`[data-sum="${i}"]`), n = c.reduce((t, v) => t + (parse(v) || 0), 0); s.textContent = `${num(n)} of ${num(+s.dataset.need)}`; s.style.color = n === +s.dataset.need ? "var(--good)" : ""; });
+    st.cols.forEach((c, i) => { const s = document.querySelector(`[data-sum="${i}"]`), n = c.reduce((t, v) => t + (taken(v) || 0), 0); s.textContent = `${num(n)} of ${num(+s.dataset.need)}`; s.style.color = n === +s.dataset.need ? "var(--good)" : ""; });
   }
   function step3() {
     const el = $("s3"); el.hidden = st.step < 3; if (el.hidden) return;
@@ -207,8 +208,8 @@
     let r;
     if (k === 1) { r = C.gradeAvailable(P, parse(st.a[0]), parse(st.a[1])); if (!r.blank) st.mark.a0 = r.u, st.mark.a1 = r.c; }
     if (k === 2 && P.method !== "average") {
-      const typo = st.cols.some(c => c.some(v => v.trim() && parse(v) === null));
-      r = typo ? { blank: true, msg: "One of the entries isn't a number." } : C.gradeLayers(P, st.cols.map(c => c.map(v => parse(v) || 0))); st.bad = r.ok || r.blank ? null : r;
+      const typo = st.cols.some(c => c.some(v => v.trim() && taken(v) === null));
+      r = typo ? { blank: true, msg: "One of the entries isn't a number." } : C.gradeLayers(P, st.cols.map(c => c.map(v => taken(v) || 0))); st.bad = r.ok || r.blank ? null : r;
     }
     if (k === 2 && P.method === "average") {
       if (P.sys === "periodic") { r = C.gradeAverage(parse(st.avg), P.ga.cost * 1000 / P.ga.units, P.layers.map(l => l.cents),

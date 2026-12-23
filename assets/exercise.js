@@ -24,10 +24,17 @@
   }
   const num = n => Math.abs(n).toLocaleString("en-US");
   const money = n => (n < 0 ? "\u2212" : "") + "$" + num(n);
-  // Accepts 12000, 12,000, $12,000.00, .6. Anything else is null.
+  // Accepts 12000, 12,000, $12,000.00, .5. Anything else, including a negative, is null.
   function parse(s) {
     const t = String(s).replace(/[$,\s]/g, "");
     return /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
+  }
+  // Same, but also reads -500, \u2212500 and (500), so a page can explain what's wrong with a negative.
+  function parseSigned(s) {
+    const t = String(s).replace(/[$,\s]/g, ""), m = /^(?:[-\u2212](.+)|\((.+)\))$/.exec(t);
+    if (!m) return parse(t);
+    const v = parse(m[1] || m[2]);
+    return v === null ? null : -v;
   }
   const same = (a, b) => a !== null && Math.abs(a - b) < 0.005;
 
@@ -56,6 +63,6 @@
     const n = currentRound();
     go(n === null ? newRound() : n);
   }
-  const api = { rng, num, money, parse, same, rounds };
+  const api = { rng, num, money, parse, parseSigned, same, rounds };
   if (typeof module !== "undefined") module.exports = api; else root.Exercise = api;
 })(typeof window !== "undefined" ? window : globalThis);

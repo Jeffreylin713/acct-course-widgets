@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lower of Cost or Market · Chapter 9</title>
+<link rel="stylesheet" href="../../assets/ch9.css">
+<style>
+.bench{background:#fff;border:2px solid var(--rule);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.bench h2{font-size:1.15rem;padding:12px 16px;background:#fafaf9;border-bottom:2px solid var(--rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.bench h2 small{font-weight:normal;font-size:14px;color:var(--muted)}
+.line{position:relative;height:190px;margin:8px 0}
+.axis{position:absolute;left:4%;right:4%;top:104px;height:4px;background:#a8a29e;border-radius:2px}
+.band{position:absolute;top:92px;height:28px;background:var(--gold-l);border:2px solid var(--gold);border-radius:4px;transition:left .4s,width .4s}
+.pt{position:absolute;width:0}.pt i{position:absolute;left:-7px;width:14px;height:14px;top:99px;border-radius:50%;border:2px solid #fff;background:var(--c)}
+.pt b{position:absolute;left:-1px;width:2px;background:var(--c)}
+.pt span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-size:14px;line-height:1.2;text-align:center;background:#fff;border:2px solid transparent;border-radius:6px;padding:2px 6px;color:var(--c);font-weight:bold;z-index:2}
+.pt.cost{--c:var(--violet)}.pt.cost span{top:2px}.pt.cost b{top:26px;height:76px}
+.pt.rc{--c:var(--blue)}.pt.rc span{top:42px}.pt.rc b{top:66px;height:36px}
+.pt.floor,.pt.ceiling{--c:var(--gold-ink)}.pt.floor b,.pt.ceiling b{top:108px;height:30px}.pt.floor i,.pt.ceiling i{display:none}
+.pt.floor span{top:138px;transform:translateX(-100%) translateX(8px)}.pt.ceiling span{top:138px;transform:translateX(-8px)}
+.pt.mk span{border-color:var(--gold);background:var(--gold-l)}.pt.win span{border-color:var(--green);background:var(--green-l);color:var(--green)}
+.ask{border-top:1px solid var(--rule);background:var(--panel);padding:12px 16px;min-height:74px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.ask .field{border:0;padding:0;background:none;flex:1;min-width:0}.ask .field.bad{background:none}
+.q{font-weight:bold;flex:1 1 240px}.ch{display:flex;gap:8px;flex-wrap:wrap}
+.ch button{border:2px solid #a8a29e;background:#fff;border-radius:8px;padding:8px 14px;min-height:44px}.ch button:hover:not(:disabled){border-color:var(--gold);background:var(--gold-l)}.ch button:disabled{opacity:.4;text-decoration:line-through}
+.scroll{overflow-x:auto}.tb{width:100%;border-collapse:collapse;font-size:15px}
+.tb th{font-size:13px;line-height:1.25;color:var(--muted);padding:9px 10px;text-align:right;border-bottom:2px solid var(--rule);background:#fafaf9;vertical-align:bottom}
+.tb td{padding:9px 10px;text-align:right;border-top:1px solid var(--panel);font-family:var(--mono);font-weight:bold}.tb th:first-child,.tb td:first-child{text-align:left}.tb td:first-child{font-family:inherit}
+.tb tr.now td{background:var(--gold-l)}.tb td.v{color:var(--green)}.tb td small{font-family:Georgia,serif;font-weight:normal;color:var(--muted);display:block}
+@media(max-width:820px){.ask .field{flex-basis:100%}.tb td,.tb th{padding:8px 7px}}
+</style></head>
+<body>
+<header class="ch9"></header>
+<section class="story" id="story"></section>
+<main class="wrap">
+  <section class="bench" id="bench"></section>
+  <div class="sheet scroll"><table class="tb" id="tb"></table></div>
+  <div class="tie" id="tie" aria-live="polite"></div>
+  <details class="rule"><summary>Steps and a shortcut</summary><table>
+    <tr><td>1. Ceiling</td><td>Net realizable value: selling price &minus; selling costs</td></tr>
+    <tr><td>2. Floor</td><td>Ceiling &minus; normal profit</td></tr>
+    <tr><td>3. Market</td><td>Replacement cost, but never above the ceiling or below the floor</td></tr>
+    <tr><td>4. Inventory value</td><td>The lower of cost or market</td></tr>
+    <tr><td>Shortcut</td><td>Market is always the middle number of replacement cost, ceiling and floor</td></tr></table></details>
+</main>
+<script src="../../assets/ch9-problems.js"></script>
+<script src="../../assets/ch9.js"></script>
+<script>
+const {el,btn,money,field,coach}=Ch9, $=id=>document.getElementById(id);
+const NAME={rc:"replacement cost",ceiling:"ceiling",floor:"floor"};
+let P,k,st,first,total;            // k: product, st: step 0 to 4 for that product
+function start(){
+  P=Ch9.genLCM(); k=0; st=0; first=0; total=P.items.length*4;
+  $("story").innerHTML=`<h2>${P.company}: what is this inventory worth?</h2>
+    <p>You are closing the books on December 31. ${P.company} sells ${P.business} and uses LIFO, so inventory is reported at the lower of cost or market (LCM). Selling costs are a sales commission of <b>${P.comm}% of selling price</b> plus shipping of <b>${P.ship}% of cost</b>. Normal profit is <b>${P.profit}% of selling price</b>.</p>
+    <p class="task">Find the unit value to use for each product.</p>`;
+  coach("info","Start with the ceiling, which is net realizable value. Shipping is based on cost, not on selling price.");
+  draw(true);
+}
+function draw(noFocus){
+  const x=P.items[k], v=[x.cost,x.rc,x.ceiling,x.floor], lo=Math.min(...v), hi=Math.max(...v), X=n=>24+52*(n-lo)/(hi-lo);
+  const pt=(id,label,n)=>`<div class="pt ${id} ${st>2&&x.pickM===id?"mk":""} ${st>3&&(x.basis==="cost"?id==="cost":id===x.pickM)?"win":""}" style="left:${X(n)}%"><b></b><i></i><span>${label} ${money(n)}</span></div>`;
+  const b=$("bench");
+  b.innerHTML=`<h2>${x.name}<small>Product ${k+1} of ${P.items.length} &middot; Selling price <span class="amt">${money(x.price)}</span></small></h2>
+    <div class="line" aria-hidden="true"><div class="axis"></div>${st>1?`<div class="band" style="left:${X(x.floor)}%;width:${X(x.ceiling)-X(x.floor)}%"></div>`:""}
+    ${pt("cost","Cost",x.cost)}${pt("rc","Replacement",x.rc)}${st>0?pt("ceiling","Ceiling",x.ceiling):""}${st>1?pt("floor","Floor",x.floor):""}</div>`;
+  const ask=el("div","ask"); b.append(ask);
+  const next=good=>{ if(good) first++; st++; draw(); };
+  let go;
+  if(st===0){ const f=field({label:"Ceiling (net realizable value)",answer:x.ceiling,done:next,
+      hint:`Selling price &minus; commission &minus; shipping. The commission is ${P.comm}% of ${money(x.price)}, and shipping is ${P.ship}% of ${money(x.cost)}.`,
+      formula:`${money(x.price)} &minus; ${money(x.commission)} commission &minus; ${money(x.shipping)} shipping. Market can't be higher than this.`,
+      diag:g=>x.commission===x.shipping&&g===x.price-x.commission?"You took off only one of the two selling costs. Subtract both the commission and the shipping.":g===x.price-x.commission?"You took off the commission but not the shipping.":g===x.price-x.shipping?"You took off the shipping but not the commission.":
+        g===x.price*(100-P.comm-P.ship)/100?"Shipping is a percentage of cost, not of selling price.":g===x.floor?"That is the floor. Don't subtract the normal profit yet.":""}); ask.append(f); go=f.go; }
+  else if(st===1){ const f=field({label:"Floor",answer:x.floor,done:next,
+      hint:`Ceiling &minus; normal profit. Normal profit is ${P.profit}% of the ${money(x.price)} selling price.`,
+      formula:`${money(x.ceiling)} ceiling &minus; ${money(x.profit)} normal profit. Market can't be lower than this.`,
+      diag:g=>g===x.price-x.profit?"You started from the selling price. Start from the ceiling.":Math.abs(g-x.ceiling*(100-P.profit)/100)<1?"Normal profit is a percentage of selling price, not of the ceiling.":
+        g===x.profit?"That is the normal profit. Subtract it from the ceiling.":""}); ask.append(f); go=f.go; }
+  else if(st===2){
+    const why=x.pickM==="rc"?`Replacement cost of ${money(x.rc)} is between the floor and the ceiling, so it is market.`
+      :x.pickM==="ceiling"?`Replacement cost of ${money(x.rc)} is above the ceiling, so market stops at ${money(x.ceiling)}.`
+      :`Replacement cost of ${money(x.rc)} is below the floor, so market stops at ${money(x.floor)}.`;
+    choices(ask,"Which one is market?",["floor","rc","ceiling"].map(id=>({id,t:`${NAME[id][0].toUpperCase()+NAME[id].slice(1)} ${money(x[id])}`})),x.pickM,`<b>Market is ${money(x.market)}.</b> ${why}`,
+      id=>id==="rc"?`Look at the shaded band. Replacement cost is ${x.rc>x.ceiling?"above the ceiling":"below the floor"}, so it can't be market.`
+        :x.pickM==="rc"?"Start with replacement cost. The ceiling or floor only takes over when replacement cost is outside the band."
+        :`Replacement cost is ${x.pickM==="ceiling"?"above":"below"} the band, so market is the ${x.pickM}, the limit it went past.`,next); }
+  else if(st===3){
+    choices(ask,"Which one goes on the balance sheet?",[{id:"cost",t:`Cost ${money(x.cost)}`},{id:"market",t:`Market ${money(x.market)}`}],x.basis,
+      x.basis==="cost"?`<b>Report ${money(x.cost)}.</b> Cost is lower than market, so there is no write-down.`:`<b>Report ${money(x.market)}.</b> Market is lower than cost, so each unit is written down by ${money(x.cost-x.market)}.`,
+      ()=>`Use the lower one. Cost is ${money(x.cost)} and market is ${money(x.market)}.`,next); }
+  else { ask.append(el("span","q",`${x.name}: report ${money(x.value)} per unit`));
+    if(k<P.items.length-1){ const n=btn("btn",`Next: ${P.items[k+1].name}`,()=>{ k++; st=0; coach("info","New product. Start with the ceiling again."); draw(); }); ask.append(n); go=()=>Ch9.focus(n); } }
+  if(go&&!noFocus) go();
+  table();
+}
+function choices(ask,q,list,right,okText,errText,next){
+  ask.append(el("span","q",q)); const box=el("div","ch"); ask.append(box); let miss=0;
+  list.forEach(c=>{ const b=btn("",c.t,()=>{ if(c.id===right){ coach("ok",okText); next(!miss); } else { miss++; b.disabled=true; coach("err",`<b>Not that one.</b> ${errText(c.id)}`); } }); box.append(b); });
+}
+function table(){
+  const at=(i,s)=>i<k||(i===k&&st>s);
+  $("tb").innerHTML=`<thead><tr><th>Product</th><th>Cost</th><th>Replace&shy;ment cost</th><th>Selling price</th><th>Ceiling</th><th>Floor</th><th>Market</th><th>Unit value (LCM)</th></tr></thead><tbody>`+
+    P.items.map((x,i)=>`<tr class="${i===k&&!(k===P.items.length-1&&st>3)?"now":""}"><td>${x.name}</td><td>${money(x.cost)}</td><td>${money(x.rc)}</td><td>${money(x.price)}</td><td>${at(i,0)?money(x.ceiling):""}</td><td>${at(i,1)?money(x.floor):""}</td>
+      <td>${at(i,2)?`${money(x.market)}<small>${NAME[x.pickM]}</small>`:""}</td><td class="v">${at(i,3)?`${money(x.value)}<small>${x.basis}</small>`:""}</td></tr>`).join("")+"</tbody>";
+  const done=k*4+st, fin=done===total, t=$("tie"); Ch9.progress(done,total); t.className="tie"+(fin?" done":"");
+  const w=P.items.filter(x=>x.basis==="market").length, n=k+(st>3?1:0);
+  t.innerHTML=fin?`<span class="badge">&#10003; All 5 products valued</span><div class="score">${w} of the 5 need a write-down. The total write-down would also need the number of units on hand.<br>You got <b>${first} of ${total}</b> right on the first try.</div>`
+    :`<div><div class="lbl">Products valued</div><div class="val">${n} / ${P.items.length}</div></div><span class="badge">In progress</span>`;
+}
+Ch9.header("Between the Floor and the Ceiling",start); start();
+</script>
+</body></html>
