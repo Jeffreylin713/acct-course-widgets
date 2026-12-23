@@ -66,15 +66,23 @@
         : "The perpetual Inventory account was updated all year. Compare its balance with the count.");
     }
     if (x.none) return no(step.id === "cost" ? "The perpetual system records cost with every sale. Goods just left the shelf."
+      : ans.close ? "Look at the periodic ledger. The temporary accounts still hold balances, and Inventory still shows the beginning amount."
       : "Something changed here, so this system does need an entry.");
     if (!x.dr || !x.cr || x.amt === null) return { ok: false, blank: true, msg: !x.dr ? "Pick the account to debit." : !x.cr ? "Pick the account to credit." : "Enter the amount as a number, like 12,000." };
     const used = [x.dr, x.cr];
     if (x.dr === x.cr) return no("The debit and the credit are the same account, so nothing would change.");
-    if (used.includes("Delivery Expense")) return no("Delivery Expense is for shipping goods out to customers. These goods were coming in.");
+    if (step.id === "sale" && used.some(n => n === "Inventory" || n === "Cost of Goods Sold")) return no("That's the cost side of the sale, which is the next event. Here, record only what customers owe and the revenue earned.");
+    if (step.id === "sale" && used.includes("Delivery Expense")) return no("Nothing was shipped or paid for in this event. Record what customers owe and the revenue earned.");
+    if (used.includes("Delivery Expense")) return no(step.id === "cost" ? "Delivery Expense is for shipping goods out. This event is about what the goods themselves cost."
+      : step.id === "return" ? "Delivery Expense is for shipping goods to customers. These goods went back to the supplier." : "Delivery Expense is for shipping goods out to customers. These goods were coming in.");
+    if (step.id === "sale" && used.some(n => PERIODIC_ONLY.includes(n))) return no(`${used.find(n => PERIODIC_ONLY.includes(n))} is about buying goods. This event is about selling them.`);
     if (sys === "perpetual" && used.some(n => PERIODIC_ONLY.includes(n))) return no(`${used.find(n => PERIODIC_ONLY.includes(n))} is a periodic-system account. A perpetual system updates Inventory directly.`);
     if (sys === "periodic" && used.includes("Inventory")) return no("The periodic system leaves Inventory alone until the year-end count. Use a temporary account.");
     if (x.dr === ans.cr && x.cr === ans.dr) return no("Right accounts, wrong sides. Swap the debit and the credit.");
     if (x.dr !== ans.dr && x.cr !== ans.cr) return no("Neither account fits this event yet. Ask what went up and what went down.");
+    if (x.dr === ans.dr && ans.cr === "Accounts Payable" && x.cr === "Cash") return no("The goods were bought on account, so no cash has been paid yet.");
+    if (x.dr === ans.dr && ans.cr === "Cash" && x.cr === "Accounts Payable") return no("The freight was paid in cash, so nothing is owed for it.");
+    if (x.cr === ans.cr && ans.dr === "Accounts Receivable" && x.dr === "Cash") return no("The sales were on account, so the cash hasn't come in yet.");
     if (x.dr !== ans.dr) return no(`The credit to ${x.cr} is right. Look again at the debit.`);
     if (x.cr !== ans.cr) return no(`The debit to ${x.dr} is right. Look again at the credit.`);
     if (Math.abs(x.amt - ans.amt) > 0.005) return no("Right accounts. Check the amount against the description.");
@@ -104,6 +112,7 @@
     const c = get("Cost of Goods Sold");
     if (!near(c[0], a.cogs) || c[1]) fail("Cost of Goods Sold", near(c[1], a.cogs) && !c[0] ? "Cost of Goods Sold is an expense. It belongs on the debit side."
       : near(c[0], a.cogs - a.freight) ? "Cost of Goods Sold is missing the freight in."
+      : near(c[0], a.purchases + a.freight - a.returns) ? "That's the net cost of this year's purchases. Cost of Goods Sold also depends on beginning and ending inventory."
       : near(c[0], a.cogs + a.returns) ? "Cost of Goods Sold hasn't been reduced for the returns."
       : "Cost of Goods Sold is the amount that makes debits equal credits once the other lines are right.");
     if (!bad.length) return { ok: true, msg: WHY.yearend.periodic, bad };
