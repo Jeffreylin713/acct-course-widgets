@@ -50,6 +50,17 @@ window.SITE = {
             desc: "Prepare the operating activities section with the indirect method. T-accounts show why each line is added or subtracted.",
             href: "../widgets/intermediate-1/ch4-operating-cash-flows.html", status: "live" }
         ]},
+        { name: "Chapter 5: Time value of money", widgets: [
+          { title: "Present value of uneven payments",
+            desc: "Bring several payments back to today, one at a time, and add them up. (Like E5-4)",
+            href: "../widgets/intermediate-1/ch5-uneven-payments.html", status: "live" },
+          { title: "Deferred annuity: what is the note worth?",
+            desc: "Value a note whose payments start years from now. Two routes should meet at one answer. (Like E5-11)",
+            href: "../widgets/intermediate-1/ch5-deferred-annuity.html", status: "live" },
+          { title: "Bond issue: price it, then record it",
+            desc: "Predict discount or premium, price the bonds, and post the entry. (Like E5-16)",
+            href: "../widgets/intermediate-1/ch5-bond-issue.html", status: "live" }
+        ]},
         { name: "Chapter 6", widgets: [
           { title: "Will we get the bonus?",
             desc: "Decide when a likely bonus belongs in revenue, using the most likely amount, and record each entry through payment.",

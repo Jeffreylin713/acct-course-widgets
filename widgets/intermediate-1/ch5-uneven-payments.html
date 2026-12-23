@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Present value of uneven payments | Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/ch5.css">
+<style>
+.pay{display:grid;grid-template-columns:1.2fr .9fr 1.3fr 1.4fr;gap:4px 12px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.pay .who{font-family:var(--mono);border-left:5px solid;padding-left:9px}.pay .who small{display:block;font:14px Georgia,serif;color:var(--muted)}
+.pay label,.pay .lab{display:block;font-size:13px;color:var(--muted)}
+.pay .msg{grid-column:1/-1}
+.sum{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-top:2px solid var(--ink);padding-top:12px;font-weight:bold}
+@media (max-width:560px){.pay{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body class="ch5" data-active="intermediate-1">
+<header class="site"></header>
+<div class="topbar"><div class="wrap">
+  <div><h1>Present value of uneven payments</h1><p class="sub">Intermediate Accounting I, Chapter 5</p></div>
+  <div class="meter"><span id="roundNo"></span><div class="track"><div id="progressFill"></div></div><span id="progressText"></span>
+  <button type="button" class="gold" id="newRound">New round</button></div>
+</div></div>
+<main><div class="wrap">
+  <section class="story" id="story"></section>
+  <div class="desk"><div id="work"></div><aside class="tbl" id="table"></aside></div>
+</div></main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/ch5-logic.js"></script><script src="../../assets/ch5.js"></script>
+<script>
+const L = Ch5Logic, { el, numberBox } = Ch5, $ = id => document.getElementById(id);
+const COLORS = [["#1d4ed8", "#dbe7ff"], ["#7c3aed", "#e9e2ff"], ["#0f766e", "#ccf0eb"], ["#be185d", "#fbdcea"], ["#92400e", "#fbe5c0"]];
+
+Ch5.start(seed => {
+  const P = L.uneven(seed), solved = new Set(), day = "December 31";
+  const work = $("work");
+  $("story").innerHTML = `<h2>${P.company}, ${day}, ${P.base}</h2>
+    <p>${P.company} ${P.deal} today. The buyer will pay in ${P.payments.length} amounts, each at the end of the year shown on the timeline. The interest rate is <b>${P.rate}%</b>, compounded annually.</p>
+    <p class="task">You are the accountant. What are these payments worth today, all together?</p>`;
+  const game = new Ch5.Game(P.payments.length * 3 + 1, g => {
+    end.hidden = false;
+    end.replaceChildren(el("h2", null, "All payments are back to today"), el("p", null,
+      `${L.money(P.nominal)} of future cash is worth ${L.money(P.total.show)} today. The other ${L.money(P.nominal - P.total.show)} is interest.`), el("p", null, g.summary()));
+  });
+  const table = new Ch5.FactorTable($("table"), game, { kinds: ["PV1", "FV1", "PVOA"], rates: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], rows: 12 });
+
+  const line = el("div", { class: "tl" });
+  function draw() {
+    const last = P.payments[P.payments.length - 1].n, top = Math.max(P.nominal * .55, ...P.payments.map(p => p.amount)), h = v => Math.max(5, v / top * 150);
+    const cols = [];
+    for (let t = 0; t <= last; t++) {
+      const c = el("div", { class: "col" }), k = P.payments.findIndex(p => p.n === t);
+      if (t === 0) {
+        const got = P.payments.reduce((s, p, j) => s + (solved.has(j) ? p.pv.show : 0), 0);
+        if (got) c.append(el("span", { class: "tag2" }, L.money(got)));
+        P.payments.forEach((p, j) => { if (solved.has(j)) c.append(el("div", { class: "bar", style: `height:${h(p.pv.show)}px;border-color:${COLORS[j][0]};background:${COLORS[j][1]}` })); });
+      } else if (k >= 0) {
+        const gone = solved.has(k) ? " gone" : "";
+        c.append(el("span", { class: "tag2" + gone }, L.money(P.payments[k].amount)),
+          el("div", { class: "bar" + gone, style: `height:${h(P.payments[k].amount)}px;border-color:${COLORS[k][0]};background:${COLORS[k][1]}` }));
+      }
+      c.append(el("div", { class: "axis" }, String(P.base + t), el("small", null, t === 0 ? "today" : k >= 0 ? "payment" : "no payment")));
+      cols.push(c);
+    }
+    line.replaceChildren(...cols);
+  }
+
+  const rows = P.payments.map((p, k) => {
+    const box = Ch5.messageBox(), when = `${day}, ${p.year}`;
+    const nBox = numberBox(game, { id: "n" + k, label: `Number of periods, payment ${k + 1}`, box, answer: p.n,
+      answerMsg: `From ${P.base} to ${p.year} is ${p.n} year${p.n > 1 ? "s" : ""}.`,
+      check: v => L.checkCount(v, p.n, `Right. From ${P.base} to ${p.year} is ${p.n} year${p.n > 1 ? "s" : ""}.`,
+        [[p.n + 1, `One too many. Count the gaps between dates, so ${P.base} itself is year 0.`],
+         [k + 1, `${k + 1} is this payment's place in line. What matters is how many years pass before it arrives.`],
+         [p.n - 1, "One short. Count each full year between today and the payment."]],
+        `Count the years from ${day}, ${P.base} to ${when}.`) });
+    nBox.querySelector("input").classList.add("short");
+    const f = table.slot({ id: "f" + k, name: `payment ${k + 1}, ${L.money(p.amount)} in ${p.year}`, box, want: { kind: "PV1", n: p.n, pct: P.rate, why: {
+      kind: "Wrong table. This is one payment, and you are moving it back in time, so use the PV of $1 table.",
+      pct: `Right table, wrong column. The rate is ${P.rate}%.`,
+      n: g => `Right column, wrong row. n = ${g} would mean the cash arrives in ${P.base + g}. This one arrives in ${p.year}.` } } });
+    const pv = numberBox(game, { id: "p" + k, money: true, label: `Present value, payment ${k + 1}`, box, answer: L.money(p.pv.show),
+      answerMsg: `${L.money(p.amount)} x ${p.factor.toFixed(5)} = ${L.money(p.pv.show)}.`,
+      onOk: () => { solved.add(k); draw(); },
+      check: v => L.checkAmount(v, p.pv, `Right. ${L.money(p.amount)} in ${p.year} is worth ${L.money(p.pv.show)} today.`,
+        [[p.amount, "That is the full payment. It has not been discounted yet."],
+         [p.amount * L.exactFactor("FV1", p.n, P.rate), "You moved the cash forward in time. Today's value has to be smaller than the payment."],
+         [p.amount * L.exactFactor("PVOA", p.n, P.rate), "That uses an annuity factor. This payment arrives only once."]],
+        "Multiply the payment by its PV of $1 factor.") });
+    return el("div", { class: "pay" }, el("div", { class: "who", style: `border-color:${COLORS[k][0]}` }, L.money(p.amount), el("small", null, `end of ${p.year}`)),
+      el("div", null, el("span", { class: "lab" }, "n"), nBox), el("div", null, el("span", { class: "lab" }, "Factor"), f), el("div", null, el("span", { class: "lab" }, "Present value"), pv), box);
+  });
+  const sumBox = Ch5.messageBox();
+  const sum = numberBox(game, { id: "sum", money: true, label: "Combined present value", box: sumBox, answer: L.money(P.total.show),
+    answerMsg: `The present values add up to ${L.money(P.total.show)}.`,
+    check: v => L.checkAmount(v, P.total, `Right. Combined present value: ${L.money(P.total.show)}.`,
+      [[P.nominal, "That adds the payments before discounting. Add the present values."]], "Add the present values, one for each payment.") });
+  const end = el("section", { class: "finish", "aria-live": "polite", hidden: true });
+  work.replaceChildren(
+    el("section", { class: "sheet" }, el("h2", null, "Timeline"), el("p", { class: "how" }, "Each present value you get right moves back to today. Watch how much it shrinks."), el("div", { class: "line-scroll" }, line)),
+    el("section", { class: "sheet" }, el("h2", null, "Discount each payment"), el("p", { class: "how" }, "Find n, pick the factor from the table, then multiply. Round to the nearest dollar."), ...rows,
+      el("div", { class: "sum" }, "Combined present value", sum), sumBox), end);
+  draw();
+});
+</script>
+</body></html>
