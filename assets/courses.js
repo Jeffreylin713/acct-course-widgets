@@ -18,6 +18,17 @@ window.SITE = {
           { title: "Example widget: Present value of a lump sum",
             desc: "Template showing the pattern: explain, try it with fresh numbers, check your answer.",
             href: "../widgets/intermediate-1/example-present-value.html", status: "live" }
+        ]},
+        { name: "Chapter 5: Time value of money", widgets: [
+          { title: "Present value of uneven payments",
+            desc: "Bring several payments back to today, one at a time, and add them up. (Like E5-4)",
+            href: "../widgets/intermediate-1/ch5-uneven-payments.html", status: "live" },
+          { title: "Deferred annuity: what is the note worth?",
+            desc: "Value a note whose payments start years from now. Two routes should meet at one answer. (Like E5-11)",
+            href: "../widgets/intermediate-1/ch5-deferred-annuity.html", status: "live" },
+          { title: "Bond issue: price it, then record it",
+            desc: "Predict discount or premium, price the bonds, and post the entry. (Like E5-16)",
+            href: "../widgets/intermediate-1/ch5-bond-issue.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]
