@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compute and read the ratios · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/ch3.css">
+<style>
+.fs{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin-top:20px}
+.fs button.ln{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #f0ebe3;background:#fff;padding:8px 14px;font-size:15px;cursor:pointer;min-height:40px;align-items:center}
+.fs button.ln.tot{font-weight:700;background:#faf7f2}.fs button.ln:hover{background:var(--gold-bg)}.fs button.ln.on{background:var(--blue-bg);box-shadow:inset 4px 0 var(--blue)}
+.fs .head{padding:8px 14px 2px;color:var(--gold-ink);font-weight:700}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.tabs div{border:1.5px solid var(--rule);background:#fff;border-radius:8px;padding:8px 10px;font-size:14px;color:var(--soft)}
+.tabs .now{border-color:var(--gold);color:var(--dark);font-weight:700;background:var(--gold-bg)}.tabs .ok{border-color:var(--good);background:var(--good-bg);color:#14532d}.tabs b{display:block;font-family:var(--mono)}
+.build{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.fr{flex:1 1 320px;min-width:0}
+.slot{display:block;width:100%;text-align:left;border:2px dashed #a8a29e;background:#fff;border-radius:8px;padding:9px 12px;min-height:58px;font-size:15px;cursor:pointer}
+.slot.on{border:2px solid var(--blue);background:var(--blue-bg)}.slot.right{border:2px solid var(--good);background:var(--good-bg)}.slot.wrong{border:2px solid var(--bad);background:var(--bad-bg)}
+.slot small{display:block;color:var(--soft);font-size:13px}
+.fr hr{border:0;border-top:3px solid var(--dark);margin:8px 0}
+.act{flex:0 1 330px}
+@media(min-height:700px){.work{position:sticky;top:0;z-index:2;box-shadow:0 3px 12px rgba(0,0,0,.12)}}
+@media(max-width:760px){.fs{grid-template-columns:minmax(0,1fr)}.tabs{grid-template-columns:1fr 1fr}.act{flex:1 1 100%}}
+</style></head>
+<body data-active="intermediate-1">
+<header class="site"></header>
+<main>
+<div class="c3-bar" id="bar"></div>
+<div class="story"><div class="wrap" id="story"></div></div>
+<div class="wrap">
+<div class="tabs" id="tabs"></div>
+<div class="box work" id="work"><h2 id="rn"></h2><div class="in">
+  <div class="build"><div class="fr"><button class="slot" id="num"></button><hr><button class="slot" id="den"></button></div><div class="act" id="act"></div></div>
+  <div class="say" id="fb" role="status"></div>
+</div></div>
+<div class="fs"><div class="box"><h2>Balance sheet</h2><div id="bs"></div></div><div class="box"><h2>Income statement</h2><div id="is"></div></div></div>
+</div></main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script>
+(function(){
+const {$,bar,progress,num,say,frac}=C3, K=["cr","at","de","tie"];
+const NAME={cr:"Current ratio",at:"Acid-test ratio",de:"Debt to equity ratio",tie:"Times interest earned"};
+const TIP={cr:{num:"The top is everything current that the company owns.",den:"The bottom is what the company owes within a year."},
+  at:{num:"The top is quick assets only: cash, short-term investments, and receivables. Leave out inventory and prepaids.",den:"The bottom is the same as in the current ratio."},
+  de:{num:"The top is all liabilities, current and long-term.",den:"The bottom is what belongs to shareholders."},
+  tie:{num:"The top is income before interest and before taxes. Start with income before income taxes and add interest back.",den:"The bottom is the interest itself."}};
+let p, r, stage, side, pickd, res, miss, clean;
+const f=n=>n<0?`(${Math.abs(n).toLocaleString("en-US")})`:n.toLocaleString("en-US"), two=x=>x.toFixed(2);
+function start(){
+  p=Ch3Problems.ratios(); r=0; res={}; clean=0;
+  $("#story").innerHTML=`<h2>${p.company} · fiscal year ${p.year}</h2><p>You are the credit analyst at a bank. ${p.company} wants a loan. Compute four ratios and compare each one with the industry average. Amounts are in millions.</p>
+    <p class="task">Tap lines in the statements to build the top and the bottom of each ratio. Then compute it and say how the company compares.</p>`;
+  const B=ids=>ids.filter(i=>p.lines[i]).map(i=>`<button class="ln ${/^(tca|ta|tcl|tle|op|pre|ni)$/.test(i)?"tot":""}" data-id="${i}" aria-pressed="false"><span>${p.lines[i].label}</span><span class="m">${f(p.lines[i].amt)}</span></button>`).join("");
+  $("#bs").innerHTML=`<div class="head">Assets</div>`+B(["cash","sti","ar","inv","oca","tca","lta","ta"])+`<div class="head">Liabilities and equity</div>`+B(["ap","ocl","tcl","ltl","eq","tle"]);
+  $("#is").innerHTML=B(["rev","costs","op","oth","pre","tax","ni","int"]);
+  document.querySelectorAll(".fs button").forEach(b=>b.onclick=()=>tap(b.dataset.id));
+  say($("#fb"),"",""); begin();
+}
+function begin(){ stage="build"; side="num"; pickd={num:[],den:[]}; miss=false; draw(); }
+const total=s=>pickd[s].reduce((t,i)=>t+p.lines[i].amt,0);
+function tap(id){ if(stage!=="build"||r>3) return; const a=pickd[side], i=a.indexOf(id); i<0?a.push(id):a.splice(i,1); $("#"+side).classList.remove("wrong"); draw(); }
+["num","den"].forEach(s=>$("#"+s).onclick=()=>{ if(stage==="build"){ side=s; draw(); } });
+function draw(){
+  const k=K[r], end=r>3;
+  $("#tabs").innerHTML=K.map((x,i)=>`<div class="${i<r?"ok":i===r?"now":""}">${NAME[x]}<b>${i<r?two(p.val[x]):"?"}</b>Industry ${two(p.ind[x])}</div>`).join("");
+  progress(r,4,`${clean} with no misses`);
+  if(!end) $("#rn").textContent=NAME[k];
+  ["num","den"].forEach(s=>{ const el=$("#"+s), a=pickd[s]; el.hidden=end; el.className="slot"+(stage!=="build"?" right":side===s?" on":"");
+    el.innerHTML=`<small>${s==="num"?"Top":"Bottom"}${stage==="build"?side===s?": tap lines below to add or remove":": tap here to fill this part":""}</small>`+(a.length?a.map(i=>`${p.lines[i].label.replace("*","").replace(" included above","")} <span class="m">${f(p.lines[i].amt)}</span>`).join(" + ")+(a.length>1?` = <span class="m">${f(total(s))}</span>`:""):""); });
+  document.querySelector(".fr hr").hidden=end;
+  document.querySelectorAll(".fs button").forEach(b=>{ const on=!end&&pickd[side].includes(b.dataset.id)&&stage==="build"; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); });
+  const A=$("#act");
+  if(end) return finish();
+  if(stage==="build"){ A.innerHTML=`<button class="b main" id="cb">Check the setup</button> <button class="b link" id="sh">Show me</button>`; $("#cb").onclick=setup; $("#sh").onclick=()=>{ miss=true; pickd={cr:{num:["tca"],den:["tcl"]},at:{num:["cash","sti","ar"].filter(i=>p.lines[i]),den:["tcl"]},de:{num:["tcl","ltl"],den:["eq"]},tie:{num:["pre","int"],den:["int"]}}[k]; stage="value"; draw(); say($("#fb"),"tip",TIP[k].num+" "+TIP[k].den); }; }
+  if(stage==="value"){ A.innerHTML=`<label for="v">${NAME[k]} (two decimals)</label><br><input class="amt" id="v" inputmode="decimal" autocomplete="off"> <button class="b main" id="cv">Check</button>`; $("#cv").onclick=value; $("#v").onkeydown=e=>{if(e.key==="Enter")value();}; }
+  if(stage==="read"){ A.innerHTML=`<p style="margin:0 0 8px">${p.company}: <b class="m">${two(p.val[k])}</b><br>Industry: <b class="m">${two(p.ind[k])}</b></p><p style="margin:0 0 8px">Compared with the industry, is the company in a stronger or weaker position?</p><button class="b" data-s="1">Stronger</button> <button class="b" data-s="0">Weaker</button>`;
+    A.querySelectorAll("button").forEach(b=>b.onclick=()=>read(b.dataset.s==="1")); }
+}
+function setup(){
+  const k=K[r], bad=["num","den"].filter(s=>!Ch3Problems.samePieces(pickd[s],p.lines,p.target[k][s]));
+  if(!bad.length){ stage="value"; draw(); return say($("#fb"),"ok","The setup is right. Now divide."); }
+  miss=true; side=bad[0]; draw(); bad.forEach(s=>$("#"+s).classList.add("wrong"));
+  let m=pickd[side].length?TIP[k][side]:`Nothing is on the ${side==="num"?"top":"bottom"} yet. ${TIP[k][side]}`;
+  if(k==="tie"&&side==="num"&&pickd.num.includes("op")) m="Careful: operating income leaves out other income, which belongs in the top number here. "+TIP.tie.num;
+  if(k==="tie"&&side==="num"&&pickd.num.join()==="ni") m="Net income is after interest and taxes. Add both back, or start from income before income taxes.";
+  if(k==="de"&&side==="num"&&pickd.num.includes("tle")) m="That total includes equity. Use liabilities only.";
+  say($("#fb"),"no",m);
+}
+function value(){
+  const k=K[r], v=num($("#v").value); if(isNaN(v)) return say($("#fb"),"no","Enter a number, such as 1.25.");
+  if(Math.abs(v-p.val[k])<=0.0101){ stage="read"; draw(); return say($("#fb"),"ok",`Correct: ${f(total("num"))} ÷ ${f(total("den"))} = ${two(p.val[k])}.`); }
+  miss=true; $("#v").classList.add("wrong");
+  say($("#fb"),"no",Math.abs(v-1/p.val[k])<=0.0101?"That is upside down. Divide the top by the bottom.":`Divide ${f(total("num"))} by ${f(total("den"))} and round to two decimals.`);
+}
+const why=k=>{ const hi=p.val[k]>p.ind[k], w=hi?"higher":"lower"; return {cr:`The current ratio is ${w} than the industry's, so the company has ${hi?"more":"fewer"} current assets behind each dollar due within a year.`,
+  at:`The acid-test ratio is ${w}, so the company has ${hi?"more":"fewer"} quick assets behind each dollar due within a year.`,
+  de:`Debt to equity is ${w}, so the company leans ${hi?"more":"less"} on creditors. That means ${hi?"more":"less"} default risk.`,
+  tie:`Times interest earned is ${w}, so income covers interest with ${hi?"more":"less"} room.`}[k]; };
+function read(s){
+  const k=K[r], ok=s===p.stronger[k]; if(!ok) miss=true; if(!miss) clean++;
+  res[k]=ok; r++; const m=`<b>${ok?"Correct.":"The other way."}</b> ${why(k)}`; if(r<4) begin(); else draw(); say($("#fb"),ok?"ok":"no",m);
+}
+function finish(){
+  $("#work").classList.remove("work"); $("#rn").textContent="Your analyst report";
+  const s=p.stronger, both=(a,b,x)=>s[a]&&s[b]?`${x} looks stronger than the industry on both ratios.`:!s[a]&&!s[b]?`${x} looks weaker than the industry on both ratios.`:`${x} is mixed.`;
+  const inv=(p.lines.inv.amt/p.lines.tca.amt*100).toFixed(0);
+  $("#act").style.flex="1 1 100%";
+  $("#act").innerHTML=`<p style="margin-top:0"><b>${both("cr","at","Liquidity")}</b> ${why("cr")} ${why("at")} Inventory is ${inv}% of current assets, which is a large part of the gap between the two ratios.</p>
+    <p style="margin-bottom:0"><b>${both("de","tie","Solvency")}</b> ${why("de")} ${why("tie")}</p>`;
+}
+const again=()=>{ $("#act").style.flex=""; $("#work").classList.add("work"); start(); };
+bar("E3-17","Compute and read the ratios",again); start();
+})();
+</script>
+</body></html>

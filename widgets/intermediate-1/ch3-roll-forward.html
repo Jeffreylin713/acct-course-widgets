@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roll the balance sheet forward · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/ch3.css">
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.ev{font-size:18px;font-weight:700;line-height:1.4;margin:0 0 12px}
+.ln{display:grid;grid-template-columns:62px minmax(0,1fr) 124px;gap:8px;align-items:center;margin-bottom:8px}
+.ln.cr{padding-left:22px}.ln .d{font-weight:700;font-size:15px}.ln .m{text-align:right}.ln input.amt{width:100%}.ln select{width:100%}
+.ts{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.t{background:#fff;border:1.5px solid var(--rule);border-radius:8px;overflow:hidden;font-size:13px}
+.t h3{margin:0;font-size:14px;text-align:center;padding:5px 4px;border-bottom:2px solid var(--dark)}
+.t .c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:46px}.t .c div{padding:4px 7px;text-align:right}.t .c div+div{border-left:2px solid var(--dark)}
+.t .m{display:block;font-size:13px}.t.hit{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-bg)}
+.t .o{color:var(--soft)}.t small{display:block;color:var(--soft);font-size:12px;line-height:1.1;margin-top:2px}
+h2.sec{font-size:18px;margin:26px 0 10px}
+.sheet .row{flex-wrap:wrap}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.ln{grid-template-columns:48px minmax(0,1fr) 88px}.ln select.sel,.ln input.amt{font-size:14.5px;padding-left:5px}.ln.cr{padding-left:8px}.ts{grid-template-columns:repeat(2,minmax(0,1fr))}.t .c div{padding:4px}.t .m{font-size:12px}}
+</style></head>
+<body data-active="intermediate-1">
+<header class="site"></header>
+<main>
+<div class="c3-bar" id="bar"></div>
+<div class="story"><div class="wrap" id="story"></div></div>
+<div class="wrap">
+<div class="two">
+  <div>
+    <div id="part1" class="box"><h2 id="evn"></h2><div class="in"><p class="ev" id="evt"></p><div id="lines"></div>
+      <button class="b main" id="post">Post entry</button> <button class="b link" id="auto">Post it for me</button></div></div>
+    <div id="part2" class="box sheet" hidden></div>
+    <div class="say" id="fb" role="status"></div>
+    <p id="p2btn" hidden><button class="b main" id="chk">Check balances</button> <button class="b link" id="showall">Show the answers</button></p>
+    <p class="badge" id="badge" hidden></p>
+  </div>
+  <div><h2 class="sec" style="margin-top:0">T-accounts</h2><div class="ts" id="ts"></div></div>
+</div>
+</div></main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script>
+(function(){
+const {$,money,bar,progress,num,say}=C3;
+const N={cash:"Cash",ar:"Accounts receivable",inv:"Inventory",cost:"Furniture and fixtures",ad:"Accumulated depreciation",ap:"Accounts payable",ip:"Interest payable",note:"Notes payable",cs:"Common stock",re:"Retained earnings",
+  sales:"Sales revenue",cogs:"Cost of goods sold",opex:"Operating expenses",depexp:"Depreciation expense",intexp:"Interest expense"};
+const DEBIT=["cash","ar","inv","cost","cogs","opex","depexp","intexp"];
+let p, at, T, helped, solved;
+function start(){
+  p=Ch3Problems.rollforward(); at=0; helped=0; solved=false; T={}; Object.keys(N).forEach(k=>T[k]={Dr:[],Cr:[]});
+  for(const k in p.open) T[k][DEBIT.includes(k)?"Dr":"Cr"].push([p.open[k],1]);
+  $("#story").innerHTML=`<h2>${p.company} · fiscal year ${p.y2}</h2>
+    <p>The T-accounts start with the balances at December 31, ${p.y1}. The <b class="m">${money(p.principal)}</b> note is dated ${p.date}, ${p.y1}, and is due ${p.due}. It pays <b>${p.rate}%</b> interest once a year on ${p.date}. Furniture and fixtures cost <b class="m">${money(p.cost)}</b>, and depreciation for ${p.y2} is <b class="m">${money(p.dep)}</b>.</p>
+    <p class="task">Part 1: post the ${p.y2} entries. Part 2: use the T-accounts to build the classified balance sheet at December 31, ${p.y2}.</p>`;
+  $("#part1").hidden=false; $("#part2").hidden=true; $("#p2btn").hidden=true; $("#badge").hidden=true; say($("#fb"),"",""); ask(); draw([]);
+}
+function ask(){
+  const e=p.events[at]; prog(); if(!e) return part2();
+  const opts=`<option value="">Choose account</option>`+Object.keys(N).map(k=>`<option value="${k}">${N[k]}</option>`).join("");
+  $("#evn").textContent=`Part 1 · Entry ${at+1} of ${p.events.length}`;
+  $("#evt").innerHTML=e.text+(e.calc&&e.lines.length===2?"":`: <span class="m">${money(e.lines.filter(l=>l.side==="Cr")[0].amt)}</span>`);
+  $("#lines").innerHTML=e.lines.map((l,i)=>`<div class="ln ${l.side==="Cr"?"cr":""}"><span class="d">${l.side==="Dr"?"Debit":"Credit"}</span><select class="sel" data-i="${i}" aria-label="${l.side==="Dr"?"Debit":"Credit"} account">${opts}</select>${
+    e.calc&&!(l.side==="Cr"&&e.lines.length===3)?`<input class="amt" data-i="${i}" inputmode="numeric" autocomplete="off" placeholder="amount" aria-label="Amount">`:`<span class="m">${money(l.amt)}</span>`}</div>`).join("");
+}
+function prog(){ progress(at+(solved?1:0),p.events.length+1,helped?`${helped} shown`:""); }
+function post(msg,kind){
+  const e=p.events[at]; e.lines.forEach(l=>T[l.acct][l.side].push([l.amt])); at++; draw(e.lines.map(l=>l.acct)); say($("#fb"),kind,msg); ask();
+}
+const entry=e=>e.lines.map(l=>`${l.side} ${N[l.acct]} ${money(l.amt)}`).join("; ");
+$("#post").onclick=()=>{
+  const e=p.events[at], g=e.lines.map((l,i)=>{ const s=$(`#lines select[data-i="${i}"]`), a=$(`#lines input[data-i="${i}"]`); return {side:l.side,acct:s.value,amt:a?num(a.value):null,s,a}; });
+  g.forEach(x=>{x.s.className="sel";if(x.a)x.a.className="amt";});
+  if(g.some(x=>!x.acct)) return say($("#fb"),"no","Choose an account on every line first.");
+  const used=new Set(); let bad=[];
+  g.forEach(x=>{ const m=e.lines.find(l=>l.side===x.side&&l.acct===x.acct&&!used.has(l)); if(m) used.add(m); else { bad.push(x); } x.m=m; });
+  if(bad.length){
+    bad.forEach(x=>x.s.classList.add("wrong")); g.filter(x=>x.m).forEach(x=>x.s.classList.add("right"));
+    const x=bad[0], flip=e.lines.some(l=>l.acct===x.acct&&l.side!==x.side);
+    return say($("#fb"),"no",flip?`${N[x.acct]} is part of this entry, but on the other side. Does it go up or down here?`:`${N[x.acct]} doesn't change here. ${e.why}`);
+  }
+  const off=g.filter(x=>x.a&&x.amt!==x.m.amt);
+  if(off.length){
+    g.forEach(x=>{ x.s.classList.add("right"); if(x.a) x.a.classList.add(off.includes(x)?"wrong":"right"); });
+    return say($("#fb"),"no",isNaN(off[0].amt)?"The accounts are right. Now enter the amounts.":e.lines.length===3
+      ?`The accounts are right. Split the payment: how many months were already accrued at December 31, ${p.y1}? Look at interest payable.`
+      :`The accounts are right. Interest = principal × rate × months ÷ 12. Count the months from ${p.date} to December 31.`);
+  }
+  post(`<b>Correct.</b> ${e.why}`,"ok");
+};
+$("#auto").onclick=()=>{ helped++; const e=p.events[at]; post(`<b>${entry(e)}.</b> ${e.why}`,"tip"); };
+function draw(hit){
+  $("#ts").innerHTML=Object.keys(N).map(k=>{ const col=s=>T[k][s].map(x=>`${x[1]?"<small>Beginning</small>":""}<span class="m ${x[1]?"o":""}">${x[0].toLocaleString("en-US")}</span>`).join("");
+    return `<div class="t ${hit.includes(k)?"hit":""}"><h3>${N[k]}</h3><div class="c"><div><span class="sr">Debits</span>${col("Dr")}</div><div><span class="sr">Credits</span>${col("Cr")}</div></div></div>`; }).join("");
+}
+function part2(){
+  $("#part1").hidden=true; $("#part2").hidden=false; $("#p2btn").hidden=false; $("#badge").hidden=false; $("#chk").disabled=$("#showall").disabled=false;
+  const I=(k,n)=>`<div class="row"><label class="name" for="b-${k}">${n||N[k]}</label><input class="amt" id="b-${k}" data-k="${k}" inputmode="numeric" autocomplete="off" placeholder="?"></div>`;
+  const S=(k,n)=>`<div class="row total"><span class="name">${n}</span><span class="m" id="t-${k}"></span></div>`, H=t=>`<div class="row head">${t}</div>`;
+  $("#part2").innerHTML=`<h2>Part 2 · Balance sheet at December 31, ${p.y2}</h2>`+H("Current assets")+I("cash")+I("ar")+I("inv")+S("ca","Total current assets")
+    +H("Property, plant, and equipment")+I("cost")+I("ad","Less: accumulated depreciation")+S("ppe","Net property, plant, and equipment")+S("ta","Total assets")
+    +H("Liabilities")+I("ap")+I("ip")+I("note",`Notes payable (due ${p.due})`)
+    +`<div class="row"><label class="name" for="cls">The note is a</label><select class="sel" id="cls"><option value="">Choose</option><option value="c">current liability</option><option value="l">long-term liability</option></select></div>`
+    +S("cl","Total current liabilities")+S("tl","Total liabilities")+H("Shareholders' equity")+I("cs")+I("re")+S("tle","Total liabilities and equity");
+  document.querySelectorAll("#part2 input").forEach(i=>i.oninput=()=>{i.classList.remove("wrong","right");totals();}); $("#cls").onchange=()=>{$("#cls").className="sel";totals();};
+  totals();
+}
+function totals(){
+  const v={}; document.querySelectorAll("#part2 input").forEach(i=>v[i.dataset.k]=Math.abs(num(i.value))), c=$("#cls").value;
+  const put=(k,x)=>$("#t-"+k).textContent=isNaN(x)?"":money(x);
+  const ca=v.cash+v.ar+v.inv, ppe=v.cost-v.ad, tl=v.ap+v.ip+v.note, tle=tl+v.cs+v.re;
+  put("ca",ca); put("ppe",ppe); put("ta",ca+ppe); put("cl",c?v.ap+v.ip+(c==="c"?v.note:0):NaN); put("tl",tl); put("tle",tle);
+  const b=$("#badge"); b.className="badge"+(solved?" done":"");
+  b.textContent=solved?`In balance: ${money(ca+ppe)} = ${money(tle)}`:isNaN(ca+ppe+tle)?"Fill in every balance":ca+ppe===tle?"The sides agree. Now check it.":`Off by ${money(Math.abs(ca+ppe-tle))}`;
+}
+const HOW=()=>({cash:"Beginning cash plus debits minus credits.",ar:"Beginning balance plus sales minus collections.",inv:"Beginning balance plus purchases minus cost of goods sold.",cost:"Cost doesn't change. Depreciation goes to accumulated depreciation.",
+  ad:`Beginning balance plus ${p.y2} depreciation.`,ap:"Beginning balance plus purchases minus payments.",ip:"Beginning balance minus what was paid off plus the December 31 accrual.",note:"No principal was paid this year.",cs:"No shares were issued.",
+  re:"Beginning balance plus net income. Net income is sales minus all four expenses, and no dividends were paid."});
+const CLS=()=>`The note is due ${p.due}. On December 31, ${p.y2}, that is ${p.noteCurrent?"within a year, so it has become current":"more than a year away, so it is long-term"}.`;
+$("#chk").onclick=()=>{
+  const bad=[]; document.querySelectorAll("#part2 input").forEach(i=>{ const ok=Math.abs(num(i.value))===p.end[i.dataset.k]; i.classList.remove("wrong","right"); i.classList.add(ok?"right":"wrong"); if(!ok) bad.push(i.dataset.k); });
+  const c=$("#cls"), cok=c.value===(p.noteCurrent?"c":"l"); c.className="sel "+(cok?"right":"wrong");
+  if(!bad.length&&cok) return finish(`<b>Correct, it balances.</b> Net income was ${money(p.ni)}, so retained earnings went from ${money(p.open.re)} to ${money(p.end.re)}. ${CLS()}`,"ok");
+  say($("#fb"),"no",bad.length?`<b>${bad.length} to fix.</b> ${N[bad[0]]}: ${HOW()[bad[0]]}`:`Balances are right. Look at the note again: it is due ${p.due}, and this balance sheet is dated December 31, ${p.y2}.`);
+};
+$("#showall").onclick=()=>{ helped++; document.querySelectorAll("#part2 input").forEach(i=>{i.value=p.end[i.dataset.k].toLocaleString("en-US");i.className="amt right";}); $("#cls").value=p.noteCurrent?"c":"l"; $("#cls").className="sel right";
+  finish(`Net income was ${money(p.ni)}: retained earnings went from ${money(p.open.re)} to ${money(p.end.re)}. ${CLS()}`,"tip"); };
+function finish(m,k){ solved=true; totals(); prog(); say($("#fb"),k,m); $("#chk").disabled=$("#showall").disabled=true; document.querySelectorAll("#part2 input").forEach(i=>i.readOnly=true); $("#cls").disabled=true; }
+bar("E3-9","Roll the balance sheet forward",start); start();
+})();
+</script>
+</body></html>
