@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Where Does It Go? Cash Flow Categories · Chapter 4</title>
-<link rel="stylesheet" href="../../assets/ch4.css">
+<link rel="stylesheet" href="../../assets/ch4.css?v=2">
 <style>
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
 .slip{background:#fff;border:2px solid var(--rule);border-top:4px solid var(--gold);border-radius:10px;padding:18px 20px;min-height:128px}
@@ -32,17 +32,21 @@
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
-<script src="../../assets/ch4.js"></script>
+<script src="../../assets/ch4.js?v=2"></script>
 <script>
 const {el,money,coach,cashEffect}=Ch4, $=id=>document.getElementById(id);
 const CATS={1:"Operating: add to net income",2:"Operating: deduct from net income",3:"Investing activity",4:"Financing activity",5:"Significant noncash activity"};
 let P,i,tried,answered,first,missed;
 function hint(x,c){
+  if(x.cat===5 && c<=2) return "This deal did not affect net income, so there is nothing to adjust. Now ask whether any cash changed hands.";
   if(x.cat===5) return "Look for the cash. Did any change hands?";
   if(c===5) return x.cat<=2 ? "This one is an adjustment to net income. The noncash section is only for investing and financing deals made without cash." : "Cash did move here.";
   if(x.cat<=2 && c<=2) return x.id.startsWith("gain")||x.id.startsWith("loss") ? "Right section, wrong direction. Did this item raise or lower net income? Now reverse it." : "Right section, wrong direction. Is cash higher or lower than net income because of this?";
-  if(x.cat<=2) return x.sale ? "The cash from the sale goes there. This item is only the gain or loss, which is already inside net income." : "This isn't a deal with investors, lenders or long-term assets. It explains why net income and cash differ.";
+  if(x.id==="dep"||x.id==="amort") return "Nothing was bought, sold or borrowed here. This is only an expense that is already inside net income.";
+  if(x.cat<=2) return x.sale ? (c===3?"The cash from the sale goes there. ":"No owner or lender is involved. ")+"This item is only the gain or loss, which is already inside net income." : "This comes from day-to-day operations, not from long-term assets, owners or lenders. It explains why net income and cash differ.";
   if(c<=2) return "This is not part of net income, so there is nothing to adjust. Is it about long-term assets, or about owners and lenders?";
+  if(x.sign===1 && x.cat===3) return "Cash came in, but not from owners or lenders. It came from selling something the company owned.";
+  if(x.id==="lend") return "The company is the lender here, not the borrower.";
   return x.cat===4 ? "Who is on the other side? This is about the company's own owners or lenders." : "Is the company raising money here, or putting its money to work?";
 }
 function answer(c){

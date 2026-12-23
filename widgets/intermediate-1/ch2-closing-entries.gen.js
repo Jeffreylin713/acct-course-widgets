@@ -23,14 +23,31 @@
     return { rows, revenue: sum("revenue"), expense: sum("expense") };
   }
 
+  // Balance sheet accounts have to make sense next to this year's revenues and expenses.
+  // Returns 0 when the account wouldn't belong in this company's books.
+  function balance(r, rows, name) {
+    const of = n => (rows.find(x => x.name === n) || { amt: 0 }).amt;
+    const part = (n, lo, hi) => of(n) && Math.max(500, Math.round(of(n) * r.int(lo, hi) / 100 / 500) * 500);
+    switch (name) {
+      case "Accumulated depreciation": return of("Depreciation expense") * r.int(2, 6);   // at least this year's expense
+      case "Interest payable": return part("Interest expense", 15, 60);
+      case "Salaries payable": return part("Salaries expense", 2, 8);
+      case "Prepaid insurance": return part("Insurance expense", 25, 200);
+      case "Deferred rent revenue": return part("Rent revenue", 10, 80);
+      case "Inventory": return part("Cost of goods sold", 8, 25);
+      case "Accounts receivable": return part("Sales revenue", 4, 12);
+      default: return r.step(10000, 90000, 500);
+    }
+  }
+
   function build(round) {
     const r = X.rng(round), loss = r.chance(0.25);
     let p;
     do { p = attempt(r, loss); p.income = p.revenue - p.expense; } while (loss ? p.income > -3000 : p.income < 5000);
     // Beginning retained earnings always stays positive after a loss.
     const beginning = r.step(40000, 200000, 1000) + (loss ? Math.ceil(-p.income / 1000) * 1000 : 0);
-    const permanent = r.shuffle(PERMANENT).slice(0, 3)
-      .map(([name, side, what]) => ({ name, side, what, type: "permanent", amt: r.step(4000, 60000, 500) }));
+    const permanent = r.shuffle(PERMANENT).map(([name, side, what]) => ({ name, side, what, type: "permanent", amt: balance(r, p.rows, name) }))
+      .filter(x => x.amt > 0).slice(0, 3);
     const pos = r.int(0, 1) ? permanent : permanent.slice().reverse();
     return {
       company: r.pick(COMPANIES), year: r.int(2026, 2030), beginning,

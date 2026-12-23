@@ -14,6 +14,8 @@ p = L.solvePpe({ year: 2026, land: 120000, building: { cost: 840000, residual: 4
   machines: [{ cost: 70000, residual: 7000, life: 10, buy: { m: 1, y: 2024 } }, { cost: 80000, residual: 8000, life: 8, buy: { m: 7, y: 2025 } }, { cost: 30000, residual: 3000, life: 9, buy: { m: 9, y: 2026 } }] });
 assert.deepEqual([p.accum, p.upd, p.bAccum, p.gain, p.depA, p.depEquip, p.bldDep, p.depTotal, p.bldLife, p.net], [33400, 2250, 15750, -11750, 12775, 15775, 40000, 55775, 20, 906600]);
 
+eq(L.endOf(2, 2028), "February 29, 2028"); eq(L.endOf(2, 2027), "February 28, 2027"); eq(L.endOf(9, 2026), "September 30, 2026");
+
 /* 2. Random rounds, recomputed a slower way: one month (or one year) at a time */
 const walk = (m, untilY, untilM) => { // depreciation through the end of month untilM
   let acc = 0; for (let y = m.buy.y, k = m.buy.m; y < untilY || (y === untilY && k <= untilM); k === 12 ? (y++, k = 1) : k++) acc += (m.cost - m.residual) / (m.life * 12);
@@ -31,7 +33,7 @@ for (let s = 1; s <= N; s++) {
   p = L.estimate(s);
   let b = p.cost; for (let k = 0; k < p.used; k++) b -= p.oldDep; near(b, p.book);
   for (let k = 0; k < p.left; k++) b -= p.newDep; near(b, p.newResidual);           // the new plan lands on the new residual value
-  assert(p.used < p.newLife && Number.isInteger(p.newDep) && p.newDep > 0 && p.newDep !== p.oldDep); tally(p.newLife > p.life ? "longer" : "shorter");
+  assert(p.used < p.newLife && Number.isInteger(p.newDep) && p.newDep > 0 && p.newDep !== p.oldDep && (p.newLife > p.life) === (p.newResidual < p.residual)); tally(p.newLife > p.life ? "longer" : "shorter");
 
   p = L.impair(s); eq(p.cases.length, 4);
   for (const c of p.cases) {

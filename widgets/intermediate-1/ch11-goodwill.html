@@ -35,7 +35,7 @@
   Ch11.head("Goodwill: buy it, then test it");
   Ch11.rounds(round => {
     const P = L.goodwill(round), see = { net: false, gw: false, done: false }, none = P.loss === 0;
-    $("story").innerHTML = `<p>On ${L.MONTHS[P.month - 1]} ${P.day}, ${P.year}, ${P.buyer} buys all of the stock of ${P.target} for <b>${M(P.price)}</b> in cash. ${P.target}'s identifiable assets have a fair value of <b>${M(P.assets)}</b>, and the liabilities taken on have a fair value of <b>${M(P.liabilities)}</b>.</p>
+    $("story").innerHTML = `<p>On ${L.MONTHS[P.month - 1]} ${P.day}, ${P.year}, ${P.buyer} buys all of the stock of ${P.target} for <b>${M(P.price)}</b> in cash. The identifiable assets of ${P.target} have a fair value of <b>${M(P.assets)}</b>, and the liabilities taken on have a fair value of <b>${M(P.liabilities)}</b>.</p>
       <p class="task">Find the goodwill and record the purchase. Then test the goodwill at year-end. Enter every amount in millions.</p>`;
     $("work").replaceChildren(); $("end").hidden = $("test").hidden = true;
 
@@ -65,7 +65,7 @@
         btns.forEach((b, i) => { b.disabled = true; if (on.has(figs[i][0])) b.className = "ok"; }); go.hidden = true;
         say("Right. Compare what the whole company is worth with what it's carried at, goodwill included.", "ok"); test(); rec.hit(false); next();
       } }, "Compare these two");
-      return el("div", { class: "stp" }, el("div", { class: "lab" }, `At year-end, management gives you three figures. Which two does the impairment test compare?`), el("div", { class: "figs" }, btns), el("div", { class: "row" }, go), box);
+      return el("div", { class: "stp" }, el("div", { class: "lab" }, `At year-end, management gives you three figures. The other assets have already been tested and are fine. Which two does the impairment test compare?`), el("div", { class: "figs" }, btns), el("div", { class: "row" }, go), box);
     }
     flow($("work"), [
       next => number(game, { label: "Fair value of identifiable net assets", want: P.net, tol: 0, millions: true, unit: "million", hint: "Assets minus liabilities.", traps: [[P.assets, "Subtract the liabilities."], [P.assets + P.liabilities, "Subtract the liabilities. Don't add them."]],
