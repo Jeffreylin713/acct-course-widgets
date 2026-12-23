@@ -73,7 +73,7 @@ function draw(){
   if(end) return finish();
   if(stage==="build"){ A.innerHTML=`<button class="b main" id="cb">Check the setup</button> <button class="b link" id="sh">Show me</button>`; $("#cb").onclick=setup; $("#sh").onclick=()=>{ miss=true; pickd={cr:{num:["tca"],den:["tcl"]},at:{num:["cash","sti","ar"].filter(i=>p.lines[i]),den:["tcl"]},de:{num:["tcl","ltl"],den:["eq"]},tie:{num:["pre","int"],den:["int"]}}[k]; stage="value"; draw(); say($("#fb"),"tip",TIP[k].num+" "+TIP[k].den); }; }
   if(stage==="value"){ A.innerHTML=`<label for="v">${NAME[k]} (two decimals)</label><br><input class="amt" id="v" inputmode="decimal" autocomplete="off"> <button class="b main" id="cv">Check</button>`; $("#cv").onclick=value; $("#v").onkeydown=e=>{if(e.key==="Enter")value();}; }
-  if(stage==="read"){ A.innerHTML=`<p style="margin:0 0 8px">${p.company}: <b class="m">${two(p.val[k])}</b><br>Industry: <b class="m">${two(p.ind[k])}</b></p><p style="margin:0 0 8px">Compared with the industry, is the company in a stronger or weaker position?</p><button class="b" data-s="1">Stronger</button> <button class="b" data-s="0">Weaker</button>`;
+  if(stage==="read"){ A.innerHTML=`<p style="margin:0 0 8px">${p.company}: <b class="m">${two(p.val[k])}</b><br>Industry: <b class="m">${two(p.ind[k])}</b></p><p style="margin:0 0 8px">As a lender, does this ratio make the company look stronger or weaker than its industry?</p><button class="b" data-s="1">Stronger</button> <button class="b" data-s="0">Weaker</button>`;
     A.querySelectorAll("button").forEach(b=>b.onclick=()=>read(b.dataset.s==="1")); }
 }
 function setup(){
@@ -81,16 +81,16 @@ function setup(){
   if(!bad.length){ stage="value"; draw(); return say($("#fb"),"ok","The setup is right. Now divide."); }
   miss=true; side=bad[0]; draw(); bad.forEach(s=>$("#"+s).classList.add("wrong"));
   let m=pickd[side].length?TIP[k][side]:`Nothing is on the ${side==="num"?"top":"bottom"} yet. ${TIP[k][side]}`;
-  if(k==="tie"&&side==="num"&&pickd.num.includes("op")) m="Careful: operating income leaves out other income, which belongs in the top number here. "+TIP.tie.num;
+  if(k==="tie"&&side==="num"&&pickd.num.includes("op")) m=pickd.num.includes("int")?"Operating income is already before interest, so adding interest counts it twice. It also leaves out other income. Start with income before income taxes and add interest back.":"Close, but operating income leaves out other income. Start with income before income taxes and add interest back.";
   if(k==="tie"&&side==="num"&&pickd.num.join()==="ni") m="Net income is after interest and taxes. Add both back, or start from income before income taxes.";
   if(k==="de"&&side==="num"&&pickd.num.includes("tle")) m="That total includes equity. Use liabilities only.";
   say($("#fb"),"no",m);
 }
 function value(){
   const k=K[r], v=num($("#v").value); if(isNaN(v)) return say($("#fb"),"no","Enter a number, such as 1.25.");
-  if(Math.abs(v-p.val[k])<=0.0101){ stage="read"; draw(); return say($("#fb"),"ok",`Correct: ${f(total("num"))} ÷ ${f(total("den"))} = ${two(p.val[k])}.`); }
+  if(two(v)===two(p.val[k])){ stage="read"; draw(); return say($("#fb"),"ok",`Correct: ${f(total("num"))} ÷ ${f(total("den"))} = ${two(p.val[k])}.`); }
   miss=true; $("#v").classList.add("wrong");
-  say($("#fb"),"no",Math.abs(v-1/p.val[k])<=0.0101?"That is upside down. Divide the top by the bottom.":`Divide ${f(total("num"))} by ${f(total("den"))} and round to two decimals.`);
+  say($("#fb"),"no",Math.abs(v-p.val[k])<0.016?"Very close. Check your rounding: look at the third decimal.":Math.abs(v-1/p.val[k])<=0.0101?"That is upside down. Divide the top by the bottom.":`Divide ${f(total("num"))} by ${f(total("den"))} and round to two decimals.`);
 }
 const why=k=>{ const hi=p.val[k]>p.ind[k], w=hi?"higher":"lower"; return {cr:`The current ratio is ${w} than the industry's, so the company has ${hi?"more":"fewer"} current assets behind each dollar due within a year.`,
   at:`The acid-test ratio is ${w}, so the company has ${hi?"more":"fewer"} quick assets behind each dollar due within a year.`,
