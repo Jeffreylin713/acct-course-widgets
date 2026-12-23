@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How actions move the ratios · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/ch3.css">
+<style>
+.base{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:20px}
+.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}.nums section{display:flex;flex-direction:column}.nums .s{margin-top:auto}.nums div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f0ebe3;font-size:15px}
+.nums .s{font-weight:700}
+.starts p{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:7px 0;border-bottom:1px solid #f0ebe3}.starts p:last-child{border:0}
+.card3{margin-bottom:16px}
+.card3>h2{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cell{padding:12px 14px;border-left:1px solid #f0ebe3}.cell:first-child{border-left:0}
+.cell.ok{background:#f0fdf4}.cell.no{background:#fff5f5}
+.cell h3{margin:0 0 8px;font-size:15px}
+.calc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:46px}
+.calc .q{border:0;background:none;padding:0;margin:0;color:var(--soft);font:700 15px var(--mono)}
+.then{margin-top:6px}.then .up{color:var(--blue)}.then .down{color:var(--gold-ink)}
+.idn{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.idn button{border:1.5px solid #a8a29e;background:#fff;border-radius:7px;min-height:44px;font-size:14px;cursor:pointer;padding:4px 2px}
+.idn button b{display:block;font:700 16px var(--mono)}
+.idn button:hover:not(:disabled){background:var(--gold-bg)}.idn button:disabled{cursor:default;color:#57534e;opacity:.6}
+.idn button.right{background:var(--good-bg);border-color:var(--good);color:#14532d;opacity:1}.idn button.wrong{background:var(--bad-bg);border-color:var(--bad);color:#7f1d1d;opacity:1}
+.v{margin:8px 0 0;font-size:14.5px;line-height:1.45}.v b.r{color:var(--good)}.v b.w{color:var(--bad)}
+.foot{padding:0 16px 14px}.foot:empty{display:none}
+.ex{border-color:var(--gold)}.ex>h2{background:var(--gold-bg)}
+@media(max-width:760px){.base{grid-template-columns:minmax(0,1fr)}.g{grid-template-columns:minmax(0,1fr)}.cell{border-left:0;border-top:1px solid #f0ebe3}.cell:first-child{border-top:0}}
+@media(max-width:420px){.nums{grid-template-columns:minmax(0,1fr)}}
+</style></head>
+<body data-active="intermediate-1">
+<header class="site"></header>
+<main>
+<div class="c3-bar" id="bar"></div>
+<div class="story"><div class="wrap" id="story"></div></div>
+<div class="wrap">
+<div class="base">
+  <div class="box"><h2>Starting balance sheet (in thousands)</h2><div class="in nums" id="nums"></div></div>
+  <div class="box"><h2>Starting ratios</h2><div class="in starts" id="starts"></div></div>
+</div>
+<div id="ex"></div><div id="list"></div>
+<p class="badge" id="badge" role="status"></p>
+</div></main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script>
+(function(){
+const {$,money,bar,progress,frac}=C3, RN={cr:"Current ratio",at:"Acid-test ratio",de:"Debt to equity"}, PARTS={cr:["Current assets","current liabilities"],at:["Quick assets","current liabilities"],de:["Total liabilities","equity"]};
+const WORD={I:"Increase",D:"Decrease",N:"No effect"}, ARROW={I:"↑",D:"↓",N:"="};
+const n=x=>x.toLocaleString("en-US"), two=f=>(f[0]/f[1]).toFixed(2);
+let p, done, right;
+// Explains one ratio from what happened to its top and bottom.
+function why(k,s){
+  const [T,B]=PARTS[k], a=s.after[0]-s.before[0], b=s.after[1]-s.before[1], mv=x=>x>0?`rise by ${n(x)}`:`fall by ${n(-x)}`, one=x=>x>0?`rises by ${n(x)}`:`falls by ${n(-x)}`, bot=x=>k==="de"?one(x):mv(x);
+  if(!a&&!b) return "Neither the top nor the bottom changes.";
+  if(a&&!b) return `${T} ${mv(a)}. The bottom stays the same.`;
+  if(!a) return `The top stays the same. ${B[0].toUpperCase()+B.slice(1)} ${bot(b)}, so the ratio ${b>0?"falls":"rises"}.`;
+  if(a===b) return `Top and bottom both ${mv(a)}. The top is the smaller number, so its percentage change is bigger. The ratio ${a>0?"rises":"falls"}. (Above 1.0 it would go the other way.)`;
+  return `${T} ${mv(a)} and ${B} ${bot(b)}. Both push the ratio ${a>0?"up":"down"}.`;
+}
+const calc=(s,open)=>`<div class="calc">${frac(n(s.before[0]),n(s.before[1]))}<span class="m">= ${two(s.before)}</span></div>
+  <div class="calc then">${open?`<span class="m">${ARROW[s.dir]}</span>${frac(n(s.after[0]),n(s.after[1]))}<span class="m">= ${two(s.after)}</span>`:`<span class="q">After: ?</span>`}</div>`;
+function start(){
+  p=Ch3Problems.effects(); done=0; right=0; const b=p.b, f=Ch3Problems.fracs(b);
+  $("#story").innerHTML=`<h2>${p.company}</h2><p>Managers' decisions move the ratios that lenders watch. For each action, decide whether each ratio will <b>increase (I)</b>, <b>decrease (D)</b>, or show <b>no effect (N)</b> right away. As soon as you answer, you see the new fraction and whether you were right.</p>
+    <p class="task">Every action starts from the balance sheet below, not from the action before it. All three ratios start below 1.0.</p>`;
+  $("#nums").innerHTML=[[["Cash",b.cash],["Accounts receivable",b.ar],["Inventory and prepaids",b.i],["Long-term assets",b.lta],["Total assets",b.cash+b.ar+b.i+b.lta,1]],
+    [["Current liabilities",b.cl],["Long-term debt",b.ltl],["Equity",b.eq],["Total liabilities and equity",b.cl+b.ltl+b.eq,1]]]
+    .map(c=>`<section>${c.map(x=>`<div class="${x[2]?"s":""}"><span>${x[0]}</span><span class="m">${n(x[1])}</span></div>`).join("")}</section>`).join("");
+  $("#starts").innerHTML=Object.keys(RN).map(k=>`<p><span><b>${RN[k]}</b><br><small>${PARTS[k][0]} ÷ ${PARTS[k][1]}</small></span><span style="white-space:nowrap">${frac(n(f[k][0]),n(f[k][1]))} <b class="m">= ${two(f[k])}</b></span></p>`).join("");
+  const e=p.example;
+  $("#ex").innerHTML=`<div class="box card3 ex"><h2><span>Worked example: ${e.name}</span><span class="m">$${n(e.amt)} thousand</span></h2><div class="g">${Object.keys(RN).map(k=>`<div class="cell"><h3>${RN[k]}</h3>${calc(e.s[k],true)}<p class="v"><b>${WORD[e.s[k].dir]} (${e.s[k].dir}).</b> ${why(k,e.s[k])}</p></div>`).join("")}</div><div class="foot">${e.say}</div></div>`;
+  $("#list").innerHTML=p.actions.map((a,i)=>`<section class="box card3" id="a${i}"><h2><span>${i+1}. ${a.name}</span><span class="m">$${n(a.amt)} thousand</span></h2><div class="g">${Object.keys(RN).map(k=>`<div class="cell" id="c${i}${k}"></div>`).join("")}</div><div class="foot" id="f${i}"></div></section>`).join("");
+  p.actions.forEach((a,i)=>{ a.left=3; Object.keys(RN).forEach(k=>cell(i,k)); }); tally();
+}
+function cell(i,k,g){
+  const s=p.actions[i].s[k], el=$(`#c${i}${k}`), ok=g===s.dir;
+  el.className="cell"+(g?ok?" ok":" no":"");
+  el.innerHTML=`<h3>${RN[k]}</h3>${calc(s,!!g)}<div class="idn" role="group" aria-label="${RN[k]}, action ${i+1}">${["I","D","N"].map(x=>`<button data-x="${x}" ${g?"disabled":""} class="${g?x===s.dir?"right":x===g?"wrong":"":""}"><b>${x}</b>${WORD[x]}</button>`).join("")}</div>`
+    +(g?`<p class="v" role="status" tabindex="-1"><b class="${ok?"r":"w"}">${ok?"Correct.":`Not quite. The answer is ${s.dir}.`}</b> ${why(k,s)}</p>`:"");
+  if(g) el.querySelector(".v").focus({preventScroll:true});
+  else el.querySelectorAll("button").forEach(b=>b.onclick=()=>{ done++; if(b.dataset.x===s.dir) right++; if(!--p.actions[i].left) $("#f"+i).textContent=p.actions[i].say; cell(i,k,b.dataset.x); tally(); });
+}
+function tally(){ const t=p.actions.length*3, end=done===t; progress(done,t,`${right} right`); $("#badge").className="badge"+(end?" done":""); $("#badge").textContent=end?`Finished: ${right} of ${t} right`:`${right} right, ${t-done} left`; }
+bar("E3-20","How actions move the ratios",start); start();
+})();
+</script>
+</body></html>

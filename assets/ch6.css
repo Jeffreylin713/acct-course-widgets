@@ -1,0 +1,28 @@
+/* Chapter 6 widgets: stepped journal entries and revenue schedules. Loads after exercise.css. */
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:18px}
+.steps{display:grid;gap:14px}
+.side{display:grid;gap:16px}
+@media(min-width:901px) and (min-height:840px){.side{position:sticky;top:12px}}
+.step{scroll-margin-top:12px}
+.step h2{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.step h2 .when{font-size:14px;font-weight:normal;color:var(--gold-ink)}
+.step.wait{opacity:.6;padding:12px 20px}.step.wait h2{margin:0}
+.step.done{border-color:var(--good)}.step.shown{border-color:var(--gold)}
+.step p{margin:0 0 12px}
+.step .facts{font-size:16.5px}
+.phase{border-top:1.5px solid var(--line);padding-top:14px;margin-top:14px}
+.phase h3{font-size:16px;margin:0 0 8px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;font-size:15px;cursor:pointer;min-height:44px;color:var(--ink);text-align:left}
+.choices button:hover{border-color:var(--gold)}
+.lines{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:15px;margin:0}
+.lines .mono{text-align:right;padding-right:8px}
+.lines small{display:block;color:var(--muted);font-size:13px}
+.tick{color:var(--good);font-weight:bold}
+.accts{display:grid;gap:10px}
+.small{font-size:14px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.finish{border-color:var(--good)}
+.finish p{margin:0 0 10px}
+.finish table{margin-bottom:6px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.step.wait{padding:10px 12px}}
