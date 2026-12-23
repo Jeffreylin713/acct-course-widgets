@@ -12,12 +12,17 @@
   const LAST = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const FIRMS = ["Harlow Ridge", "Pinecrest", "Delmont", "Bluff City", "Ozark Vale", "Kestrel", "Marlowe", "Quarry Lane", "Tidewell", "Ashgrove", "Norwood", "Summit Fork"];
 
+  // Typed text to a number: 12000, 12,000, $12,000, 7.6%, .5. Anything else, negatives included, is null.
+  const read = s => X.parse(String(s).trim().replace(/%$/, "").replace(/^\$?\s*\./, "0."));
+  const blankMsg = s => /^[-\u2212(]/.test(String(s).trim().replace(/^\$/, "")) ? "Enter it as a positive number, with no minus sign." : "Enter a number.";
+
   /* A blank is { id, label, ans, unit, how, wrongs: [[value, message], ...] }. */
   function check(b, v) {
     if (v === null) return { ok: false, blank: true, msg: "Enter a number." };
     if (Math.abs(v - b.ans) <= (b.unit === "$" && b.ans ? 1 : 0.005)) return { ok: true, msg: b.how };
-    const w = b.wrongs.find(([x]) => Math.abs(v - x) <= (b.unit === "$" ? 1 : 0.005));
-    return { ok: false, msg: w ? w[1] : b.tip };
+    // If two different mistakes give this same number, the page can't tell which one it was: use the general tip.
+    const hits = new Set(b.wrongs.filter(([x]) => Math.abs(v - x) <= (b.unit === "$" ? 1 : 0.005)).map(w => w[1]));
+    return { ok: false, msg: hits.size === 1 ? [...hits][0] : b.tip };
   }
 
   /* Compare a posted entry with the answer. Lines may come in any order. */
@@ -25,14 +30,14 @@
     const used = new Set();
     const notes = lines.map(l => {
       if (!l.account) return { blank: true, msg: "Choose an account." };
-      if (l.dr === null && l.cr === null) return { blank: true, msg: `Enter an amount for ${l.account}.` };
+      if (l.dr === null && l.cr === null) return { blank: true, msg: `Enter a positive amount for ${l.account}.` };
       if (l.dr && l.cr) return { msg: `${l.account} can't have a debit and a credit on the same line.` };
       const w = want.find(x => x.account === l.account);
       if (!w) return { msg: `${l.account} isn't part of this entry.` };
       if (used.has(w.account)) return { msg: `${l.account} is already on another line.` };
       used.add(w.account);
       const side = l.dr ? "dr" : "cr";
-      if (side !== w.side) return { msg: `${l.account} goes on the other side. ${w.why}` };
+      if (side !== w.side) return { msg: `Move ${l.account} to the other side. ${w.why}` };
       if (Math.abs(l[side] - w.amount) > 1) return { msg: `The amount for ${l.account} is off. ${w.why}` };
       return { ok: true };
     });
@@ -67,6 +72,7 @@
       let id = 0; const item = (d, group, amount) => ({ id: "i" + id++, name: d[0], why: d[1], group, amount });
       const closing = picked.map(d => item(d, "acquire", r.int(3, 24) * 1000));
       // Total cost must split into whole dollars at a 5% step.
+      const fee = closing.find(c => /commission/.test(c.name)); if (fee) fee.amount = P.price * r.int(2, 5) / 100;
       closing[0].amount += k;
       const out = r.shuffle(OUT).slice(0, r.int(1, 2)).map(d => item(d, "out", r.int(12, 45) * 1000));
       const imp = r.shuffle(IMPROVE).slice(0, r.int(2, 3)).map(d => item(d, "improve", r.int(18, 95) * 1000));
@@ -105,13 +111,14 @@
       if (group === item.group) return { ok: true, msg: item.group === "improve" ? "Correct. It's added after the purchase and wears out over time, so it's a land improvement." : "Correct. " + item.why };
       if (item.group === "improve") return { ok: false, msg: group === "acquire" ? "This wasn't needed to buy the property. It was added afterward and it wears out over time." : "This has a future benefit, so it is an asset. Which one?" };
       if (item.group === "out") return { ok: false, msg: "Ask if this cost was needed to acquire the property, or comes from owning it afterward." };
-      return { ok: false, msg: group === "improve" ? "Land improvements are things added to the site later. This was paid to acquire the property." : "Without this cost, the company couldn't have acquired the property. Keep it in." };
+      return { ok: false, msg: group === "improve" ? "Land improvements are things added to the site later. This was paid to acquire the property." : "This was paid as part of buying the property, so it belongs in the cost." };
     },
     grade2(item, sign) {
       if (sign === item.sign) return { ok: true, msg: "Correct. " + item.why };
       if (item.sign === 0) return { ok: false, msg: "Tearing down the building doesn't change this one. It's still a cost of owning the property." };
       if (item.sign === -1) return { ok: false, msg: sign === 1 ? "This is cash coming in, not going out." : "This cash came from clearing the site, so it does affect the land's cost." };
-      return { ok: false, msg: sign === -1 ? "This is money spent, so it can't reduce the cost." : "This was paid to get the land ready for its intended use." };
+      if (sign === -1) return { ok: false, msg: "This is money spent, so it can't reduce the cost." };
+      return { ok: false, msg: item.id === "p2" || item.id === "c2" ? "This was paid to buy the property. Tearing down the building doesn't take it out of the cost." : "This was paid to get the land ready for its intended use." };
     }
   };
 
@@ -182,12 +189,14 @@
     },
     ACCOUNTS: ["Equipment (new)", "Equipment (old)", "Accumulated depreciation", "Cash", "Gain on exchange", "Loss on exchange", "Depreciation expense", "Notes payable"],
     make(round) {
-      const r = X.rng(round), P = { round, company: r.pick(FIRMS) + " Company", thing: r.pick(["packaging machine", "delivery truck", "printing press", "forklift fleet", "CNC lathe", "bottling line"]) };
+      const r = X.rng(round), P = { round, company: r.pick(FIRMS) + " Company", };
+      const [thing, low, high] = r.pick([["packaging machine", 200, 800], ["delivery truck", 80, 200], ["printing press", 200, 800], ["excavator", 150, 500], ["CNC lathe", 120, 500], ["bottling line", 300, 800]]);
+      P.thing = thing;
       const T = 1000;
-      P.cost = r.step(200, 800, 10) * T;
+      P.cost = r.step(low, high, 10) * T;
       P.accum = r.step(Math.ceil(P.cost / T * 0.35), Math.floor(P.cost / T * 0.7), 5) * T;
       const book = P.cost - P.accum, d1 = r.step(5, Math.max(10, Math.floor(book / T * 0.3)), 5) * T, d2 = r.step(5, Math.max(10, Math.floor(book / T * 0.3)), 5) * T;
-      P.cash = r.step(20, 150, 5) * T;
+      P.cash = r.step(20, Math.min(150, P.cost / T * 0.4), 5) * T;
       const kinds = r.chance(0.5) ? [1, -1] : [-1, 1];
       P.cases = kinds.map((k, i) => {
         const f = { cost: P.cost, accum: P.accum, cash: P.cash, fair: book + k * (i ? d2 : d1) }, S = Exchange.solve(f), n = "ab"[i];
@@ -216,7 +225,7 @@
     const diff = guess - right;
     if (e.date.end && diff === 1) return { ok: false, msg: `${t} is the last day of ${MONTHS[e.date.m - 1]}, so that month doesn't count.` };
     if (!e.date.end && diff === -1) return { ok: false, msg: `${t} is the first day of ${MONTHS[e.date.m - 1]}, so the whole month counts.` };
-    return { ok: false, msg: diff > 0 ? `Too many. The money wasn't spent until ${t}.` : `Too few. Count every month from ${t} to the end.` };
+    return { ok: false, msg: diff > 0 ? `Too many. The money wasn't spent until ${t}.` : `Too few. Count every month ${e.date.end ? `after ${MONTHS[e.date.m - 1]}` : `from ${MONTHS[e.date.m - 1]}`} to the end.` };
   }
 
   /* ================= E10-23: one rate ================= */
@@ -227,7 +236,7 @@
       return { total: sum(f.spend.map(e => e.amount)), average, computed, actual, capitalized: Math.min(computed, actual) };
     },
     make(round) {
-      const r = X.rng(round), P = { round, company: r.pick(FIRMS) + " Company", project: r.pick(["a new plant", "a new warehouse", "a new distribution center", "a new headquarters building"]), year: r.int(2025, 2030) };
+      const r = X.rng(round), P = { round, company: r.pick(FIRMS) + " Company", project: r.pick(["a new plant", "a new warehouse", "a new distribution center", "a new headquarters"]), year: r.int(2025, 2030) };
       const mids = r.shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).slice(0, 3).sort((a, b) => a - b).map(m => ({ m, end: m !== 2 && r.chance(0.5) }));
       const dates = [{ m: 1, end: false }, ...mids, { m: 12, end: true }];
       P.spend = dates.map((date, i) => {
@@ -239,11 +248,11 @@
       P.debt = (Math.ceil(avg * 1.5 / 1e6) + r.int(1, 7)) * 1e6;
       const S = P.S = Interest.solve(P);
       P.blanks = {
-        average: { id: "average", label: "Average accumulated expenditures", ans: S.average, unit: "$", how: `The project had the equivalent of ${money(S.average)} tied up all year.`, tip: "Add the weighted amounts in the last column.",
-          wrongs: [[S.total, "That's total spending. Add the weighted amounts instead."], [S.total / 12, "Add the weighted amounts from the timeline."]] },
+        average: { id: "average", label: "Average accumulated expenditures", ans: S.average, unit: "$", how: `The project had the equivalent of ${money(S.average)} tied up all year.`, tip: "Add the weighted amounts from the month bars.",
+          wrongs: [[S.total, "That's total spending. Add the weighted amounts instead."], [S.total / 12, "Dividing by 12 treats every payment the same. Add the weighted amounts from the month bars."]] },
         interest: { id: "interest", label: "Interest from the average", ans: S.computed, unit: "$", how: `${money(S.average)} × ${P.rate}% = ${money(S.computed)}.`, tip: `Multiply average accumulated expenditures by ${P.rate}%.`,
           wrongs: [[S.total * P.rate / 100, "You used total spending. Use the weighted average."], [S.actual, "That's all the interest on the bonds. Only part of it relates to construction."]] },
-        actual: { id: "actual", label: "Interest actually incurred on the bonds", ans: S.actual, unit: "$", how: `${money(P.debt)} × ${P.rate}% = ${money(S.actual)}. That's more than ${money(S.computed)}, so the limit doesn't bind.`, tip: `Multiply the bonds' book value by ${P.rate}%.`,
+        actual: { id: "actual", label: "Interest actually incurred on the bonds", ans: S.actual, unit: "$", how: `${money(P.debt)} × ${P.rate}% = ${money(S.actual)}. That's more than ${money(S.computed)}, so the full ${money(S.computed)} can be capitalized.`, tip: `Multiply the bonds' book value by ${P.rate}%.`,
           wrongs: [[S.computed, "That's the interest on the construction spending. Use the full amount of the bonds."]] }
       };
       return P;
@@ -299,7 +308,7 @@
       const pc = x => x / 10 + "%", L = P.loan, y1 = P.year, y2 = P.year + 1, frac = P.n === 12 ? "" : ` × ${P.n}/12`;
       const simple = (P.notes[0].rate + P.notes[1].rate) / 20;
       const noteSum = sum(P.notes.map(n => n.amount)), noteInt = sum(P.notes.map(n => n.amount * n.rate / 1000));
-      const loanMsg = (avg, s) => s.other ? `The average is above the loan, so the loan covers only its full ${money(L)}.` : `The average is below the ${money(L)} loan, so the loan covers all of it.`;
+      const loanMsg = (avg, s) => s.other ? `The average is above the loan, so the loan covers only its full ${money(L)}.` : `The average is below the ${money(L)} loan, so the loan covers the whole average.`;
       const yr = (id, avg, s, cap, n) => ({
         onLoan: { id: "onLoan" + id, label: `Covered by the construction loan at ${pc(P.loanRate)}`, ans: s.onLoan, unit: "$", how: loanMsg(avg, s), tip: "Fill the construction loan first, up to its full amount.",
           wrongs: [[avg, `That's more than the loan. It can cover only ${money(L)}.`], [L, "The project didn't use the whole loan amount on average. Use the smaller number."]] },
@@ -312,11 +321,11 @@
       P.blanks = {
         otherRate: { id: "otherRate", label: "Weighted-average rate on the two notes", ans: S.otherRate / 10, unit: "%", how: `${money(noteInt)} interest ÷ ${money(noteSum)} of notes = ${pc(S.otherRate)}.`, tip: "Divide total interest on the two notes by their total amount. Leave the construction loan out.",
           wrongs: [...(P.notes[0].amount === P.notes[1].amount ? [] : [[simple, "That's a simple average. The notes are different sizes, so weight each rate by its amount."]]), [Math.round(S.actual / (noteSum + L) * 1e4) / 100, "You included the construction loan. It has its own rate, so leave it out."], [S.otherRate / 1000, "Enter it as a percent, such as 7.5 for 7.5%."]] },
-        avg1: { id: "avg1", label: "Average accumulated expenditures", ans: S.avg1, unit: "$", how: `${y1} average: ${money(S.avg1)}.`, tip: "Add the weighted amounts.", wrongs: [[S.spent1, "That's total spending. Add the weighted amounts instead."]] },
+        avg1: { id: "avg1", label: "Average accumulated expenditures", ans: S.avg1, unit: "$", how: `It's as if ${money(S.avg1)} was tied up for all of ${y1}.`, tip: "Add the weighted amounts.", wrongs: [[S.spent1, "That's total spending. Add the weighted amounts instead."]] },
         onLoan1: a.onLoan, other1: a.other, cap1: a.cap,
         opening: { id: "opening", label: `Accumulated cost on January 1, ${y2}`, ans: S.opening, unit: "$", how: `${money(S.spent1)} spent + ${money(S.cap1)} capitalized interest = ${money(S.opening)}.`, tip: `Add everything in the building account at the end of ${y1}: spending plus capitalized interest.`,
           wrongs: [[S.spent1, `Capitalized interest is part of the building's cost now. Add the ${money(S.cap1)}.`], [S.avg1, `That's the average for ${y1}. By January 1, all of the spending is in.`], [S.avg1 + S.cap1, `Use total ${y1} spending, not the average.`]] },
-        avg2: { id: "avg2", label: "Average accumulated expenditures", ans: S.avg2, unit: "$", how: `${y2} average over ${P.n} months: ${money(S.avg2)}.`, tip: "Add the opening amount and the weighted amounts.", wrongs: [[S.opening + S.spent2, "That's total cost so far. Add the weighted amounts instead."], [S.avg2 - S.opening, "Include the opening amount. It was outstanding the whole time."]] },
+        avg2: { id: "avg2", label: "Average accumulated expenditures", ans: S.avg2, unit: "$", how: `It's as if ${money(S.avg2)} was tied up for all ${P.n} months.`, tip: "Add the opening amount and the weighted amounts.", wrongs: [[S.opening + S.spent2, "That's total cost so far. Add the weighted amounts instead."], [S.avg2 - S.opening, "Include the opening amount. It was outstanding the whole time."]] },
         onLoan2: b.onLoan, other2: b.other, cap2: b.cap,
         cost: { id: "cost", label: "Total cost of the building", ans: S.cost, unit: "$", how: `${money(S.spent1 + S.spent2)} spent + ${money(S.cap1)} + ${money(S.cap2)} capitalized interest = ${money(S.cost)}.`, tip: "Add all spending in both years and the interest capitalized in both years.",
           wrongs: [[S.spent1 + S.spent2, "That's spending only. Add the interest capitalized in both years."], [S.cost - S.cap1, `Add the interest capitalized in ${y1} too.`], [S.cost - S.cap2, `Add the interest capitalized in ${y2} too.`]] },
@@ -331,6 +340,6 @@
     }
   };
 
-  const api = { MONTHS, LAST, check, checkEntry, dateText, monthsLeft, gradeMonths, Property, Goodwill, Exchange, Interest, Project };
+  const api = { read, blankMsg, MONTHS, LAST, check, checkEntry, dateText, monthsLeft, gradeMonths, Property, Goodwill, Exchange, Interest, Project };
   if (typeof module !== "undefined") module.exports = api; else root.Ch10 = api;
 })(typeof window !== "undefined" ? window : globalThis);

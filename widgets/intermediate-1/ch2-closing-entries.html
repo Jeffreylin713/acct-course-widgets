@@ -67,11 +67,11 @@
   </div></div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
-<script src="ch2-closing-entries.gen.js"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=2"></script>
+<script src="ch2-closing-entries.gen.js?v=2"></script>
 <script>
 (() => {
-  const { num, money, parse, same, rounds } = Exercise, { build, gradeRow, rightAction } = Closing, $ = id => document.getElementById(id);
+  const { num, money, parseSigned: parse, same, rounds } = Exercise, { build, gradeRow, rightAction } = Closing, $ = id => document.getElementById(id);
   const LABEL = { dr: "Debit it", cr: "Credit it", open: "Leave open" };
   let P, rows, route, done2, done3, misses, shown;
 
@@ -156,6 +156,7 @@
     const okA = same(a, P.revenue), okB = same(b, P.expense); mark("a1", okA); mark("a2", okB);
     const fail = m => { misses++; note("fb2", "no", m); };
     if (!okA || !okB) {
+      if (a < 0 || b < 0) return fail("Enter amounts without a minus sign. In a journal entry, debit and credit already show the direction.");
       if (same(a, P.expense) && same(b, P.revenue)) return fail("Those two are swapped. Entry 1 needs the revenue total and entry 2 needs the expense total.");
       if (same(a, net) || same(b, net)) return fail(`${money(net)} is the net amount. Each entry has to balance by itself, so use the full total of that entry's accounts.`);
       return fail(`${!okA ? "Entry 1" : "Entry 2"} doesn't balance yet. Add up the ${!okA ? "revenue debits" : "expense credits"} in that entry; the ${T} line has to equal that total.`);
@@ -167,6 +168,7 @@
         ? "Entry 3 is flipped. Income Summary has a credit balance after entries 1 and 2, because revenues are larger. Debit it to bring it to zero."
         : "Entry 3 is flipped. Income Summary has a debit balance after entries 1 and 2, because expenses are larger. Credit it to bring it to zero.");
       mark("a3", same(c, net));
+      if (c < 0) return fail("Entry 3 has the right direction. Enter its amount without a minus sign.");
       if (!same(c, net)) return fail("Entry 3 has the right direction. The amount should be what's left in Income Summary: total revenues compared with total expenses.");
     }
     finish2("ok", "All entries balance. ");
@@ -185,6 +187,7 @@
     note("fb3", "no", same(v, P.beginning - P.income) ? (profit ? "You subtracted net income. Income adds to retained earnings." : "Expenses were larger than revenues this year. A net loss reduces retained earnings.")
       : same(v, net) ? `${money(net)} is this year's net ${profit ? "income" : "loss"}. Combine it with the beginning balance.`
       : same(v, P.beginning + P.revenue) ? "You added the revenues but didn't take out the expenses."
+      : v < 0 ? "Retained earnings is still positive this year. Start with the beginning balance, add the revenues, and subtract the expenses."
       : "Not yet. Start with the beginning balance, add the revenues, and subtract the expenses.");
   };
   function finish3(cls) {

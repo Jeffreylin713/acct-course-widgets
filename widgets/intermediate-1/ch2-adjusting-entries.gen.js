@@ -9,7 +9,7 @@
   const months = n => n + (n === 1 ? " month" : " months");
 
   const ACCOUNTS = {
-    "Cash": "asset", "Interest Receivable": "asset", "Prepaid Insurance": "asset", "Prepaid Rent": "asset", "Accumulated Depreciation": "asset",
+    "Cash": "asset", "Notes Receivable": "asset", "Interest Receivable": "asset", "Prepaid Insurance": "asset", "Prepaid Rent": "asset", "Accumulated Depreciation": "asset",
     "Salaries Payable": "liability", "Interest Payable": "liability", "Notes Payable": "liability", "Deferred Rent Revenue": "liability", "Deferred Service Revenue": "liability",
     "Rent Revenue": "revenue", "Service Revenue": "revenue", "Interest Revenue": "revenue",
     "Insurance Expense": "expense", "Rent Expense": "expense", "Depreciation Expense": "expense", "Salaries Expense": "expense", "Interest Expense": "expense"
@@ -74,7 +74,7 @@
       hint = "The amount is given. Think about where the credit goes: the Equipment account itself keeps showing original cost.";
     } else {
       const life = r.pick([4, 5, 8, 10]), residual = r.step(2000, 12000, 1000), cost = annual * life + residual;
-      text = `The company owned equipment all year that cost ${$(cost)}. It has a residual value of ${$(residual)} and a ${life}-year useful life, and the company uses straight-line depreciation. Nothing has been recorded for ${y}.`;
+      text = `The company owned equipment all year that cost ${$(cost)}. It has a residual value of ${$(residual)} and ${life === 8 ? "an" : "a"} ${life}-year useful life, and the company uses straight-line depreciation. Nothing has been recorded for ${y}.`;
       why = `(${$(cost)} − ${$(residual)}) ÷ ${life} years = ${$(annual)} a year. The credit goes to Accumulated Depreciation, so the equipment's original cost stays visible.`;
       hint = "Straight-line: (cost − residual value) ÷ useful life.";
       mistakes = clean([
@@ -84,7 +84,7 @@
       ], annual);
     }
     return {
-      kind: "depreciation", title: "Depreciation on equipment", text, original: null, given,
+      kind: "depreciation", title: "Depreciation on equipment", text, original: null, stated: given,
       ans: { dr: "Depreciation Expense", cr: "Accumulated Depreciation", amt: annual }, why, hint, mistakes,
       reversed: "Right accounts, but flipped. Expenses go up with a debit, and Accumulated Depreciation goes up with a credit."
     };
@@ -93,10 +93,11 @@
   function salaries(r, y) {
     const total = r.step(12000, 60000, 500), split = r.chance(0.5);
     let paid = 0;
-    if (split) do { paid = r.step(4000, total - 3000, 500); } while (paid * 2 === total);
+    // A mid-month payday covers up to about half the month's work, never more.
+    if (split) paid = r.step(total * 0.35, total * 0.48, 500);
     const amt = total - paid;
     return {
-      kind: "salaries", title: "Salaries owed at year-end", split,
+      kind: "salaries", title: "Salaries owed at year-end", stated: !split,
       text: split
         ? `Employees earned ${$(total)} in December. The company paid and recorded ${$(paid)} of it on December 15. The rest will be paid in early January ${y + 1} and has not been recorded.`
         : `Employees earned salaries of ${$(total)} for December. The company will pay them in early January ${y + 1}, and nothing has been recorded.`,
@@ -123,7 +124,7 @@
       text: lend
         ? `On ${date}, the company lent ${$(P)} to a supplier. The note charges ${rate}% annual interest, and the supplier will pay all principal and interest on ${due}. No interest has been recorded.`
         : `On ${date}, the company borrowed ${$(P)} from a bank. The note charges ${rate}% annual interest, and the company will pay all principal and interest on ${due}. No interest has been recorded.`,
-      original: null,
+      original: lend ? { date, dr: "Notes Receivable", cr: "Cash", amt: P } : { date, dr: "Cash", cr: "Notes Payable", amt: P },
       ans: lend ? { dr: "Interest Receivable", cr: "Interest Revenue", amt } : { dr: "Interest Expense", cr: "Interest Payable", amt },
       hint: `Interest builds up with time, not when ${who} pays it. Principal × annual rate × months so far ÷ 12.`,
       why: `${$(P)} × ${rate}% × ${n}/12 = ${$(amt)}. ${months(n)[0].toUpperCase() + months(n).slice(1)} passed from ${M[m - 1]} 1 to December 31, so that much interest was ${lend ? "earned" : "owed"} by year-end, even though no cash moves until ${due}.`,
@@ -206,6 +207,8 @@
     if (dr === "Cash" || cr === "Cash") return { ok: false, msg: "No cash moves on December 31. Adjusting entries update what was earned, used, or owed, so they don't touch Cash." };
     if (dr === a.cr && cr === a.dr) return { ok: false, msg: it.reversed };
     if (dr !== a.dr && cr !== a.cr) {
+      if (dr === a.cr) return { ok: false, msg: `${dr} belongs in this entry, but on the credit side. ${cr} isn't part of it.` };
+      if (cr === a.dr) return { ok: false, msg: `${cr} belongs in this entry, but on the debit side. ${dr} isn't part of it.` };
       const is = t => ["asset", "liability"].includes(ACCOUNTS[t]);
       if (is(dr) === is(cr)) return { ok: false, msg: "Neither account fits yet. An adjusting entry always pairs one balance sheet account with one revenue or expense." };
       return { ok: false, msg: "Neither account fits yet. Reread what happened and what the bookkeeper already recorded, if anything." };
@@ -213,9 +216,10 @@
     if (dr !== a.dr) return { ok: false, msg: `The credit to ${cr} is right. ${dr} isn't the right debit for this situation.` };
     if (cr !== a.cr) return { ok: false, msg: `The debit to ${dr} is right. ${cr} isn't the right credit for this situation.` };
     if (amt === null) return { ok: false, blank: true, msg: "Both accounts are right. Now enter the amount as a number, like 12,000." };
+    if (amt < 0) return { ok: false, msg: "Both accounts are right. Enter the amount without a minus sign. In a journal entry, debit and credit already show the direction." };
     if (X.same(amt, a.amt)) return { ok: true, msg: it.why };
     const m = it.mistakes.find(k => Math.abs(k.amt - amt) < 0.51);
-    return { ok: false, msg: "Both accounts are right. The amount isn't. " + (m ? m.msg : "Open the hint if you want a starting point.") };
+    return { ok: false, msg: "Both accounts are right. The amount isn't. " + (m ? m.msg : it.stated ? "The situation states it, so no calculation is needed." : "Open the hint if you want a starting point.") };
   }
 
   const api = { build, grade, effect, ACCOUNTS };

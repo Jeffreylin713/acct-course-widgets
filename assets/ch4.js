@@ -15,7 +15,7 @@
     s = String(s).trim().replace(/[\u2212\u2013]/g,"-").replace(/[$,\s]/g,"");
     let neg = false;
     const m = s.match(/^\((.*)\)$/); if(m){ neg = true; s = m[1]; }
-    if(!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
+    if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
     return neg ? -Math.abs(+s) : +s;
   }
 
@@ -147,17 +147,24 @@
     const assets = shuffle(OPS.filter(o=>o.type==="asset")).slice(0,int(2,3));
     const liabs = shuffle(OPS.filter(o=>o.type==="liab")).slice(0,5-assets.length);
     const chosen = OPS.filter(o=>assets.includes(o)||liabs.includes(o));
+    // Flows are sized from net income so the T-accounts look like one real company.
+    const da = step(30000,120000,1000), ni = step(250000,800000,1000), r100 = x => Math.round(x/100)*100;
+    const sales = r100(ni/(int(10,16)/100)), cogs = r100(sales*int(50,55)/100);
+    const flow = {ar:sales, inv:cogs, pre:r100(sales*0.03), ap:cogs, sal:r100(sales*int(10,12)/100), tax:r100(ni/3), def:r100(sales*0.05)};
+    const base = {ar:[.06,.1,sales], inv:[.1,.15,cogs], ap:[.06,.1,cogs]};
+    let bought = cogs;
     let dirs; do { dirs = chosen.map(()=>pick([1,-1])); }
     while(new Set(dirs.map((d,i)=>chosen[i].type==="asset"?-d:d)).size<2 || new Set(dirs).size<2);
     const used = new Set();
     const lines = chosen.map((o,i)=>{
       let change; do { change = step(3000,30000,100); } while(used.has(change)); used.add(change);
-      const low = step(5000,30000,500), up = dirs[i]===1;
+      const b = base[o.id], low = b ? step(b[0]*b[2],b[1]*b[2],500) : step(5000,30000,500), up = dirs[i]===1;
       const begin = up ? low : low+change, end = up ? low+change : low;
-      return {...o,up,change,...tAccount(o,begin,end,change+step(10000,60000,500)),
+      const t = tAccount(o,begin,end,o.id==="ap"?bought:flow[o.id]);
+      if(o.id==="inv") bought = t.cash;   // the same purchases run through accounts payable
+      return {...o,up,change,...t,
               label:`${up?"Increase":"Decrease"} in ${o.name}`,sign:(o.type==="asset")===up?-1:1};
     });
-    const da = step(30000,120000,1000), ni = step(250000,800000,1000);
     const changes = sum(lines.map(l=>l.sign*l.change));
     if(changes===0) return genOps();
     return {company:pick(OPS_COMPANIES),year:YEAR,ni,da,lines,ans:{changes,total:ni+da+changes}};
@@ -195,24 +202,27 @@
     document.body.style.paddingBottom = (c.offsetHeight+24)+"px";
   };
   // One amount to calculate. After two misses the student can ask for the answer.
+  // either: accept the amount with or without a minus sign. show: how to display it if not as typed.
   api.field = function(o){
     const row = el("div","field"+(o.big?" big":""));
     const inp = el("input"); inp.type="text"; inp.autocomplete="off"; inp.setAttribute("aria-label",o.label); inp.placeholder="Your answer";
     const btn = el("button","check","Check"); btn.type="button";
     const ctl = el("span","ctl"); ctl.append(inp,btn);
     row.append(el("span","lab",o.label),ctl);
-    let miss = 0;
-    const finish = shown => { row.classList.remove("bad"); row.classList.add("good"); ctl.replaceChildren(el("span","amt",money(o.answer))); o.done(miss===0&&!shown); };
+    let miss = 0; const shownAmt = o.show==null ? o.answer : o.show;
+    const finish = shown => { row.classList.remove("bad"); row.classList.add("good"); ctl.replaceChildren(el("span","amt",money(shownAmt)));
+      const next = [...document.querySelectorAll(".field input:not(:disabled)")][0]; if(next) next.focus({preventScroll:true});
+      o.done(miss===0&&!shown); };
     const check = () => {
       const g = parse(inp.value);
       if(isNaN(g)) return api.coach("info","Type a number first. For a negative amount, use a minus sign or parentheses.");
-      if(g===o.answer){ api.coach("ok",`<b>${o.label}: ${money(o.answer)}.</b> ${o.formula}`); return finish(false); }
+      if(g===o.answer || (o.either && g===-o.answer)){ api.coach("ok",`<b>${o.label}: ${money(shownAmt)}.</b> ${o.formula}`); return finish(false); }
       miss++; row.classList.add("bad");
       const special = o.diag && o.diag(g);
       const why = g===-o.answer ? "The size is right, but the sign is wrong." : special || o.formula;
       api.coach("err",`<b>${money(g)} isn't right.</b> ${why}`);
       if(miss===2){ const s=el("button","show","Show"); s.type="button"; ctl.append(s);
-        s.onclick=()=>{ api.coach("info",`<b>${o.label}: ${money(o.answer)}.</b> ${o.formula}`); finish(true); }; }
+        s.onclick=()=>{ api.coach("info",`<b>${o.label}: ${money(shownAmt)}.</b> ${o.formula}`); finish(true); }; }
     };
     btn.onclick = check;
     inp.onkeydown = e => { if(e.key==="Enter") check(); };

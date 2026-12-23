@@ -62,11 +62,11 @@
   </div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
-<script src="ch2-adjusting-entries.gen.js"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=2"></script>
+<script src="ch2-adjusting-entries.gen.js?v=2"></script>
 <script>
 (() => {
-  const { num, money, parse, rounds } = Exercise, { build, grade, effect, ACCOUNTS } = Adjusting, $ = id => document.getElementById(id);
+  const { num, money, parseSigned: parse, rounds } = Exercise, { build, grade, effect, ACCOUNTS } = Adjusting, $ = id => document.getElementById(id);
   const GROUPS = [["Assets", "asset"], ["Liabilities", "liability"], ["Revenues", "revenue"], ["Expenses", "expense"]];
   let P, S, cur, line, showT;
 
@@ -83,7 +83,7 @@
     const add = n => { if (n && n !== "Cash" && !names.includes(n)) names.push(n); };
     if (it.original) { add(it.original.dr); add(it.original.cr); }
     add(s.dr); add(s.cr);
-    const amt = parse(s.raw);
+    const amt = Math.max(0, parse(s.raw));
     return names.map(n => {
       const L = [], R = [];
       if (it.original) { if (it.original.dr === n) L.push([it.original.amt, 0]); if (it.original.cr === n) R.push([it.original.amt, 0]); }
@@ -118,10 +118,10 @@
   }
   function live() {
     const it = P.items[cur], s = S[cur], v = parse(s.raw);
-    $("amt2").textContent = v ? num(v) : "";
+    $("amt2").textContent = v > 0 ? num(v) : "";
     if (!showT && !s.done) { $("ts").innerHTML = `<p class="small" style="margin:0">See where the original entry left the balances, and watch your entry change them.</p><button class="b quiet" id="openT">Show T-accounts</button>`; return; }
-    $("ts").innerHTML = (tAccounts(it, s) || `<p class="small" style="margin:0">Nothing is recorded for this situation yet. Pick accounts and an amount to see your entry here.</p>`) +
-      `<p class="small" style="margin:0">Only this situation is shown. Your entry is in gold.${it.original ? "" : " Nothing was recorded before it."}</p>`;
+    $("ts").innerHTML = (tAccounts(it, s) || `<p class="small" style="margin:0">No year-end entry is recorded for this situation yet. Pick accounts and an amount to see your entry here.</p>`) +
+      `<p class="small" style="margin:0">Only this situation is shown. Your entry is in gold.</p>`;
   }
   function totals() {
     const t = { assets: 0, liabilities: 0, income: 0 }; let n = 0;

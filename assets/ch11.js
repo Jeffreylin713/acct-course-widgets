@@ -1,7 +1,9 @@
 /* Chapter 11 widgets: number boxes, choices, journal entries, and steps that open one after another. */
 (function () {
   "use strict";
-  const { num, money, parse, rounds } = window.Exercise, L = window.Ch11Logic;
+  const { num, money, rounds } = window.Exercise, L = window.Ch11Logic;
+
+  const parse = s => window.Exercise.parse(String(s).trim().replace(/^\$?\s*\./, "0.")); // .6 means 0.6
 
   function el(tag, attrs, ...kids) {
     const n = document.createElement(tag);
@@ -84,7 +86,7 @@
      o: {title, date, want, accounts, ok, traps: {account: [[value, message]]}, tol, none, noneMsg, onOk}
      none: true shows a "No entry" button. An empty want means "No entry" is the answer; rows sets how many lines to draw. */
   function entry(game, o) {
-    const rec = game.step(), box = message(), notes = el("ul"), read = i => i.value.trim() ? parse(i.value) : null;
+    const rec = game.step(), box = message(), notes = el("ul"), read = i => parse(i.value) || null; // a 0 in the unused column counts as empty
     const rows = Array.from({ length: o.rows || o.want.length }, (_, k) => {
       const sel = el("select", { "aria-label": `Line ${k + 1} account` }, el("option", { value: "" }, "Choose account"), o.accounts.map(a => el("option", { value: a }, a)));
       const mk = s => el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": `Line ${k + 1} ${s}` });
@@ -108,6 +110,7 @@
     const post = el("button", { type: "button", class: "b", onclick: () => {
       const got = lines(), e = L.checkEntry(got, o.want, o.tol);
       if (e.ok) return lock(false);
+      if (o.tol === 0 && got.some(l => Math.max(l.dr, l.cr) >= 1e6)) return say(box, "Enter the amounts in millions, like the numbers in the problem.", "tip");
       if (e.lines.every(x => x.blank)) return say(box, "Pick the accounts and amounts first.", "tip");
       if (!o.want.length) { rec.miss(); show.hidden = rec.misses < 2; return say(box, o.noneMsg, "no"); }
       rows.forEach((r, k) => r.node.className = e.lines[k].ok ? "ok" : "no");

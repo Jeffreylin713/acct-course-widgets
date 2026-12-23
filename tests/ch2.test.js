@@ -32,6 +32,12 @@ function solve(it, text5) {
   return booked.startsWith("Deferred") ? [`Deferred ${what} Revenue`, `${what} Revenue`, d[0] * used / n] : [`${what} Revenue`, `Deferred ${what} Revenue`, d[0] * (n - used) / n];
 }
 
+const X = require("../assets/exercise.js");
+[["12,000", 12000], ["$12,000.00", 12000], ["12000.", 12000], [".5", 0.5], ["-500", -500], ["\u2212500", -500], ["($500)", -500], ["12k", null], ["", null], ["-", null], [".", null], ["()", null]]
+  .forEach(([s, v]) => assert.strictEqual(X.parseSigned(s), v, s));
+["-500", "(500)", "abc", ""].forEach(s => assert.strictEqual(X.parse(s), null, s));
+assert.strictEqual(X.parse(".6"), 0.6);
+
 const seen = {};
 for (let k = 0; k < N; k++) {
   const p = G.build(k), tot = { assets: 0, liabilities: 0, income: 0 };
@@ -43,6 +49,8 @@ for (let k = 0; k < N; k++) {
     assert(Number.isInteger(a.amt) && a.amt > 0, at);
     assert(a.dr in G.ACCOUNTS && a.cr in G.ACCOUNTS, at);
     assert(!/undefined|NaN|\u2212\$/.test(JSON.stringify(it)), at);
+    if (it.kind === "salaries" && it.original) assert(it.original.amt * 2 < a.amt + it.original.amt, at);  // mid-month pay is under half
+    assert(!/\ba (8|11|18)-year/.test(it.text), at);
     if (it.kind === "interest") {             // maturity must fall after year-end
       assert(Number(/on \w+ \d+, (\d{4})\./.exec(it.text)[1]) > p.year, at);
     }
@@ -73,6 +81,12 @@ for (let k = 0; k < N; k++) {
     if (want === "cr") exp += x.amt;
     ["dr", "cr", "open"].forEach(a => assert.equal(C.gradeRow(x, a).ok, a === want, x.name));
   });
+  const amt = n => (p.rows.find(x => x.name === n) || { amt: 0 }).amt, has = n => amt(n) > 0;
+  assert.equal(p.rows.filter(x => x.type === "permanent").length, 3);
+  if (has("Accumulated depreciation")) assert(has("Depreciation expense") && amt("Accumulated depreciation") >= amt("Depreciation expense"));
+  if (has("Interest payable")) assert(has("Interest expense") && amt("Interest payable") <= amt("Interest expense"));
+  if (has("Prepaid insurance")) assert(has("Insurance expense"));
+  if (has("Deferred rent revenue")) assert(has("Rent revenue"));
   assert.equal(p.revenue, rev); assert.equal(p.expense, exp);
   assert.equal(p.income, rev - exp); assert.equal(p.ending, p.beginning + rev - exp);
   assert(p.beginning > 0 && p.ending > 0 && p.income !== 0);
