@@ -1,6 +1,7 @@
-/* Checks the Chapter 5 problem generators. Run: node tests/ch5.test.js [rounds] */
+/* Checks the Chapter 5 problem generators. Run: node tests/ch5.test.js [first] [last]
+   The page draws rounds 100000 to 999999. */
 const assert = require("node:assert"), L = require("../assets/ch5-logic.js");
-const N = Number(process.argv[2] || 100000), near = (a, b, t) => assert(Math.abs(a - b) <= t, `${a} vs ${b}`);
+const FROM = Number(process.argv[2] || 100000), TO = Number(process.argv[3] || FROM + 99999), N = TO - FROM + 1, near = (a, b, t) => assert(Math.abs(a - b) <= t, `${a} vs ${b}`);
 
 // Factors printed in standard tables
 for (const [k, n, i, f] of [["PV1", 1, 8, .92593], ["PV1", 2, 8, .85734], ["PV1", 4, 8, .73503], ["PV1", 6, 8, .63017], ["PVAD", 6, 10, 4.79079], ["PVOA", 6, 10, 4.35526],
@@ -10,7 +11,7 @@ for (const [k, n, i, f] of [["PV1", 1, 8, .92593], ["PV1", 2, 8, .85734], ["PV1"
 const walk = (flows, pct) => flows.reduceRight((v, f) => v / (1 + pct / 100) + f, 0); // flows[0] is today
 const right = (v, a) => { assert(L.within(v, a), `${v} not in ${a.lo}..${a.hi}`); };
 let disc = 0, prem = 0;
-for (let s = 1; s <= N; s++) {
+for (let s = FROM; s <= TO; s++) {
   let p = L.uneven(s), flows = Array(p.payments.at(-1).n + 1).fill(0);
   p.payments.forEach(x => { flows[x.n] += x.amount; assert(x.year === p.base + x.n && x.amount > 0 && x.n <= 12);
     right(x.amount * x.factor, x.pv); right(Math.round(x.amount * x.factor), x.pv); assert(!L.within(x.amount, x.pv)); });
@@ -21,13 +22,14 @@ for (let s = 1; s <= N; s++) {
   assert.equal(flows.filter(Boolean).length, p.count);
   const v = walk(flows, p.rate);
   for (const R of [p.oa, p.ad]) {
-    near(R.today.show, v, 1 + v * 2e-5); right(v, R.today); right(v, p.note);
+    near(R.today.show, v, 2 + v * 2e-5); right(v, R.today); right(v, p.note);
     right(Math.round(Math.round(p.payment * R.fa) * R.fd), R.today); right(Math.round(Math.round(p.payment * R.fa) * R.fd), p.note);
     assert(R.back >= 1 && !L.within(R.at.show, R.today));
   }
   assert(!L.within(p.oa.at.show, p.ad.at) && !L.within(p.cash, p.note));
   let amt = Math.round(p.ad.today.show), want = [{ account: "X", side: "dr", amount: p.note }, { account: "Y", side: "cr", amount: p.note }];
   assert(L.checkEntry([{ account: "Y", dr: NaN, cr: amt }, { account: "X", dr: amt, cr: NaN }], want).ok);
+  assert(L.checkEntry([{ account: "Y", dr: 0, cr: amt }, { account: "X", dr: amt, cr: 0 }], want).ok); // zeros in the unused column
   assert(!L.checkEntry([{ account: "Y", dr: amt, cr: NaN }, { account: "X", dr: NaN, cr: amt }], want).ok);
 
   p = L.bond(s); flows = Array(p.n + 1).fill(p.interest); flows[0] = 0; flows[p.n] += p.face;

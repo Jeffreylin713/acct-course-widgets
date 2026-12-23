@@ -98,7 +98,7 @@ body.ch5{--paper:#f7f3ed;--ink:#1c1917;--muted:#6b645d;--line:#d6cfc4;--gold:#d9
   .meter{width:100%}.meter .track{flex:1}
   .je tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;padding:6px 0;border-top:1px solid var(--line)}
   .je tbody td:first-child{grid-column:1/-1}
-  .je tbody td{width:auto!important}
+  .je tbody td,.je tfoot td{width:auto!important}
   .je thead tr,.je tfoot tr{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
   .je thead th:first-child{display:none}
   .je tfoot td:first-child{grid-column:1/-1}

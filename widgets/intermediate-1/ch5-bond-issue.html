@@ -18,6 +18,7 @@
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:8px 0 0}
 .key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
 .price{font-weight:bold;border-top:2px solid var(--ink)}
+.stp .msg{grid-column:1/-1;margin:0}
 @media (max-width:560px){.stp{grid-template-columns:1fr}}
 </style>
 </head>
@@ -44,10 +45,11 @@ Ch5.start(seed => {
   $("story").innerHTML = `<h2>${P.issuer}, ${P.issueDay}, ${P.year}</h2>
     <p>${P.issuer} issues bonds today with a face amount of <b>${L.money(P.face)}</b> and a stated rate of <b>${P.stated}%</b>. The bonds mature in <b>${P.years} years</b>, on ${P.issueDay}, ${P.matureYear}. Interest is paid twice a year, on ${P.otherDay} and ${P.issueDay}. Similar bonds pay a market rate of <b>${P.market}%</b>.</p>
     <p class="task">You are on the treasury team. How much cash comes in today, and what is the entry?</p>`;
+  let paid;
   const game = new Ch5.Game(10, g => {
     end.hidden = false;
     end.replaceChildren(el("h2", null, "Bonds issued, books balanced"), el("p", null,
-      `The bonds pay ${P.stated}% while the market wants ${P.market}%, so investors paid ${L.money(P.price.show)}, which is ${L.money(P.adj.show)} ${disc ? "less" : "more"} than face.`), el("p", null, g.summary()));
+      `The bonds pay ${P.stated}% while the market wants ${P.market}%, so investors paid ${L.money(paid)}, which is ${L.money(Math.abs(P.face - paid))} ${disc ? "less" : "more"} than face.`), el("p", null, g.summary()));
   });
   const rates = Array.from({ length: 21 }, (_, k) => 2 + k / 2); // annual rates show up here too, as a trap
   const table = new Ch5.FactorTable($("table"), game, { kinds: ["PV1", "PVOA", "PVAD"], rates, rows: 40 });
@@ -56,18 +58,20 @@ Ch5.start(seed => {
   const top = Math.max(P.face, P.price.show) * 1.06, w = v => `width:${v / top * 100}%`;
   const scale = el("div", { class: "scale", role: "img" }), key = el("p", { class: "key" });
   function draw() {
-    const i = got.i ? P.pvInterest.show : 0, p = got.p ? P.pvFace.show : 0;
+    const i = got.i || 0, p = got.p || 0, gap = got.i && got.p && got.price ? Math.abs(P.face - got.price) : 0;
     scale.replaceChildren(el("div", { class: "i", style: w(i) }), el("div", { class: "p", style: w(p) }));
-    if (got.price && disc) scale.append(el("div", { class: "gap", style: w(P.adj.show) }));
+    if (gap && disc) scale.append(el("div", { class: "gap", style: w(gap) }));
     scale.append(el("div", { class: "face", style: `left:${P.face / top * 100}%` }));
     scale.setAttribute("aria-label", `Present value found so far ${L.money(i + p)}, face amount ${L.money(P.face)}`);
     const k = (bg, t) => el("span", null, el("i", { style: "background:" + bg }), t);
     key.replaceChildren(k("var(--a)", "PV of interest" + (i ? " " + L.money(i) : "")), k("var(--b)", "PV of face" + (p ? " " + L.money(p) : "")), el("span", null, `Dashed line: face ${L.money(P.face)}`));
-    if (got.price) key.append(el("span", null, `${disc ? "Discount" : "Premium"} ${L.money(P.adj.show)}`));
+    if (gap) key.append(el("span", null, `${disc ? "Discount" : "Premium"} ${L.money(gap)}`));
   }
 
-  const step = (title, hint, node) => el("div", { class: "stp" }, el("div", null, title, el("small", null, hint)), node);
+  // Each step has its own message line.
+  const step = (title, hint, make) => { const box = Ch5.messageBox(); return el("div", { class: "stp" }, el("div", null, title, el("small", null, hint)), make(box), box); };
   const num = (box, id, o) => numberBox(game, { id, box, ...o });
+  const ownPrice = () => (got.i || Math.round(P.pvInterest.show)) + (got.p || Math.round(P.pvFace.show));
 
   /* 1. predict */
   const b0 = Ch5.messageBox();
@@ -79,45 +83,45 @@ Ch5.start(seed => {
   } }, t)));
 
   /* 2. inputs */
-  const b1 = Ch5.messageBox();
   const inputs = [
-    step("Each interest payment", "Set by the bond contract", num(b1, "int", { money: true, label: "Each interest payment", answer: L.money(P.interest),
+    step("Each interest payment", "Set by the bond contract", box => num(box, "int", { money: true, label: "Each interest payment", answer: L.money(P.interest),
       answerMsg: `${L.money(P.face)} x ${P.stated}% x 6/12 = ${L.money(P.interest)}.`,
-      check: v => L.checkAmount(v, L.accept([P.interest]), `Right. ${L.money(P.face)} x ${P.stated}% x 6/12.`,
-        [[P.interest * 2, "That is a full year of interest. It is paid twice a year."], [P.face * P.market / 200, "That uses the market rate. The cash paid depends on the stated rate."], [P.face * P.market / 100, "That uses the market rate and a full year. Use the stated rate, for six months."]], "Face amount x stated rate x half a year.") })),
-    step("Number of periods, n", "One period per interest payment", num(b1, "n", { label: "Number of periods", answer: P.n, answerMsg: `${P.years} years x 2 = ${P.n} periods.`,
+      check: v => L.checkAmount(v, L.exactly(P.interest), `Right. ${L.money(P.face)} x ${P.stated}% x 6/12.`,
+        [[P.interest * 2, "That is a full year of interest. It is paid twice a year."], [P.face * P.market / 200, "That uses the market rate. The cash paid depends on the stated rate."], [P.face * P.market / 100, "That uses the market rate and a full year. Use the stated rate, for six months."]], "Face amount x stated rate x half a year.", "Close, but this one is exact: face amount x stated rate x half a year.") })),
+    step("Number of periods, n", "One period per interest payment", box => num(box, "n", { label: "Number of periods", answer: P.n, answerMsg: `${P.years} years x 2 = ${P.n} periods.`,
       check: v => L.checkCount(v, P.n, `Right. ${P.years} years x 2 payments a year.`, [[P.years, "That is the number of years. Interest is paid twice a year."]], "Count the interest payments over the life of the bonds.") })),
-    step("Market rate per period, %", "Used for discounting", num(b1, "pct", { label: "Market rate per period in percent", answer: P.pct + "%", answerMsg: `${P.market}% / 2 = ${P.pct}% per period.`,
-      check: v => L.checkCount(v < .2 ? v * 100 : v, P.pct, `Right. ${P.market}% / 2.`, [[P.market, "That is the annual rate. Each period is six months."], [P.stated / 2, "That is half the stated rate. Investors discount at the market rate."], [P.stated, "That is the stated rate for a full year. Use the market rate, per six months."]], "Take the annual market rate and convert it to six months.") }))
+    step("Market rate per period, %", "Used for discounting", box => num(box, "pct", { label: "Market rate per period in percent", answer: P.pct + "%", answerMsg: `${P.market}% / 2 = ${P.pct}% per period.`,
+      check: v => L.checkCount(v < .2 ? Number((v * 100).toFixed(6)) : v, P.pct, `Right. ${P.market}% / 2.`, [[P.market, "That is the annual rate. Each period is six months."], [P.stated / 2, "That is half the stated rate. Investors discount at the market rate."], [P.stated, "That is the stated rate for a full year. Use the market rate, per six months."]], "Take the annual market rate and convert it to six months.") }))
   ];
 
   /* 3. price */
-  const b2 = Ch5.messageBox();
   const rateWhy = "Wrong column. Discount at the market rate per six months, not at the stated rate or the annual rate.";
   const nWhy = g => g === P.years ? "That row counts years. Count six-month periods." : "Wrong row. n is the number of six-month periods.";
   const priceRows = [
-    step("Factor for the interest payments", "A series of equal payments, the first in six months", table.slot({ id: "fi", name: "interest payments", box: b2, want: { kind: "PVOA", n: P.n, pct: P.pct, why: {
+    step("Factor for the interest payments", "A series of equal payments, the first in six months", box => table.slot({ id: "fi", name: "interest payments", box, want: { kind: "PVOA", n: P.n, pct: P.pct, why: {
       kind: "Wrong table. The interest is a series of equal payments and the first comes at the end of the period, so it is an ordinary annuity.", pct: rateWhy, n: nWhy } } })),
-    step("PV of the interest payments", "Payment x factor", num(b2, "pi", { money: true, label: "Present value of the interest payments", answer: L.money(P.pvInterest.show), onOk: () => { got.i = 1; draw(); },
+    step("PV of the interest payments", "Payment x factor", box => num(box, "pi", { money: true, label: "Present value of the interest payments", answer: L.money(P.pvInterest.show), onOk: v => { got.i = v; draw(); },
       answerMsg: `${L.money(P.interest)} x ${P.fi.toFixed(5)} = ${L.money(P.pvInterest.show)}.`,
       check: v => L.checkAmount(v, P.pvInterest, `Right. ${L.money(P.interest)} x ${P.fi.toFixed(5)}.`, [[P.interest * P.n, "That is the total interest paid, with no discounting."], [P.face * P.fi, "You used the face amount. Use one interest payment."]], "Multiply one interest payment by its annuity factor.") })),
-    step("Factor for the face amount", "One payment, at maturity", table.slot({ id: "fp", name: "face amount", box: b2, want: { kind: "PV1", n: P.n, pct: P.pct, why: {
+    step("Factor for the face amount", "One payment, at maturity", box => table.slot({ id: "fp", name: "face amount", box, want: { kind: "PV1", n: P.n, pct: P.pct, why: {
       kind: "Wrong table. The face amount is paid once, at maturity, so use the PV of $1.", pct: rateWhy, n: nWhy } } })),
-    step("PV of the face amount", "Face x factor", num(b2, "pp", { money: true, label: "Present value of the face amount", answer: L.money(P.pvFace.show), onOk: () => { got.p = 1; draw(); },
+    step("PV of the face amount", "Face x factor", box => num(box, "pp", { money: true, label: "Present value of the face amount", answer: L.money(P.pvFace.show), onOk: v => { got.p = v; draw(); },
       answerMsg: `${L.money(P.face)} x ${P.fp.toFixed(5)} = ${L.money(P.pvFace.show)}.`,
       check: v => L.checkAmount(v, P.pvFace, `Right. ${L.money(P.face)} x ${P.fp.toFixed(5)}.`, [[P.face, "That is the face amount before discounting."]], "Multiply the face amount by its PV of $1 factor.") })),
-    step("Price of the bonds", "Cash received today", num(b2, "price", { money: true, label: "Price of the bonds", answer: L.money(P.price.show), onOk: () => { got.price = got.i = got.p = 1; draw(); },
-      answerMsg: `${L.money(P.pvInterest.show)} + ${L.money(P.pvFace.show)} = ${L.money(P.price.show)}.`,
-      check: v => L.checkAmount(v, P.price, `Right. The price is ${L.money(P.price.show)}, ${disc ? "below" : "above"} face as the rates suggest.`, [[P.face, "That is the face amount. The price is what investors pay today."], [P.pvInterest.show, "That is only the interest. Add the present value of the face amount."], [P.pvFace.show, "That is only the face amount. Add the present value of the interest."]], "Add the two present values.") }))
+    step("Price of the bonds", "Cash received today", box => num(box, "price", { money: true, label: "Price of the bonds", answer: () => L.money(ownPrice()), onOk: v => { got.price = v; draw(); },
+      answerMsg: () => `${L.money(got.i || P.pvInterest.show)} + ${L.money(got.p || P.pvFace.show)} = ${L.money(ownPrice())}.`,
+      check: v => L.checkAmount(v, L.accept([P.price.lo + 2, P.price.hi - 2, ownPrice()]), x => `Right. The price is ${L.money(x)}, ${disc ? "below" : "above"} face as the rates suggest.`, [[P.face, "That is the face amount. The price is what investors pay today."], [P.pvInterest.show, "That is only the interest. Add the present value of the face amount."], [P.pvFace.show, "That is only the face amount. Add the present value of the interest."]], "Add the two present values.", "Close. Check that you added the two present values above.") }))
   ];
   priceRows[4].classList.add("price");
 
   /* 4. entry */
-  const faceA = { lo: P.face - 1, hi: P.face + 1, show: P.face };
+  const faceA = L.exactly(P.face), cash = () => got.price || P.price.show;
   const faceLine = { account: "Bonds payable", side: "cr", amount: faceA, traps: [[P.price.show, "Bonds payable is recorded at face. The difference goes to its own account."]], amountWhy: "Bonds payable is recorded at face.", sideWhy: "Bonds payable is a liability and it goes up, so credit it." };
-  const cashLine = { account: "Cash", side: "dr", amount: P.price, traps: [[P.face, "The company did not receive the face amount. Use the price."]], amountWhy: "Use the price you found.", sideWhy: "Cash comes in, so debit it." };
-  const adjLine = { account: adjName, side: disc ? "dr" : "cr", amount: P.adj, traps: [], amountWhy: "It is the difference between face and price.", sideWhy: disc ? "A discount reduces the bond liability, so debit it." : "A premium adds to the bond liability, so credit it." };
-  const je = Ch5.journal(game, { id: "je", date: `${P.issueDay}, ${P.year}`, box: Ch5.messageBox(),
+  const cashLine = { account: "Cash", side: "dr", amount: P.price, show: cash, traps: [[P.face, "The company did not receive the face amount. Use the price."]], amountWhy: "Use the price you found.", sideWhy: "Cash comes in, so debit it." };
+  const adjLine = { account: adjName, side: disc ? "dr" : "cr", amount: P.adj, show: () => Math.abs(P.face - cash()), traps: [], amountWhy: "It is the difference between face and price.", sideWhy: disc ? "A discount reduces the bond liability, so debit it." : "A premium adds to the bond liability, so credit it." };
+  const wrongKind = `These bonds sell at a ${P.kind}, because the stated rate is ${disc ? "below" : "above"} the market rate.`;
+  const je = Ch5.journal(game, { id: "je", onOk: ls => { paid = ls.find(l => l.account === "Cash").dr; },
+    notes: { [disc ? "Premium on bonds payable" : "Discount on bonds payable"]: wrongKind, "Interest expense": "The bonds were issued today, so there is no interest to record yet.", "Interest payable": "The bonds were issued today, so no interest is owed yet." }, date: `${P.issueDay}, ${P.year}`, box: Ch5.messageBox(),
     accounts: ["Bonds payable", "Cash", "Discount on bonds payable", "Interest expense", "Interest payable", "Premium on bonds payable"],
     want: disc ? [cashLine, adjLine, faceLine] : [cashLine, faceLine, adjLine],
     doneMsg: "Posted. Debits equal credits." });
@@ -128,8 +132,8 @@ Ch5.start(seed => {
     el("section", { class: "sheet" }, el("h2", null, "2. Set up the cash flows"),
       el("div", { class: "flow" }, el("div", null, el("b", null, String(P.year)), P.issueDay, el("br"), "issue"),
         el("div", { class: "mid" }, `Interest every six months, first on ${P.otherDay}, ${P.firstYear}`), el("div", null, el("b", null, String(P.matureYear)), P.issueDay, el("br"), "last interest and face")),
-      ...inputs, b1),
-    el("section", { class: "sheet" }, el("h2", null, "3. Price the bonds"), scale, key, el("p", { class: "how", style: "margin-top:8px" }, "Write full dollars, rounded to the nearest dollar."), ...priceRows, b2),
+      ...inputs),
+    el("section", { class: "sheet" }, el("h2", null, "3. Price the bonds"), scale, key, el("p", { class: "how", style: "margin-top:8px" }, "Write full dollars, rounded to the nearest dollar."), ...priceRows),
     el("section", { class: "sheet" }, el("h2", null, "4. Record the sale"), je), end);
   draw();
 });
