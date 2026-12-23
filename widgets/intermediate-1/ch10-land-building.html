@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Land and building: what goes in the cost? · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch10.css">
+<style>.split{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1.5px solid var(--line);margin-bottom:12px;font-size:13px}
+.split div{display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+.split .l{background:#d9f2e0}.split .g{background:#dbe7ff}</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 10</p><h1>Land and building: what goes in the cost?</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span class="bar"><i id="fill"></i></span><span id="prog"></span><button type="button" class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><div id="story"></div><p class="task">You keep the property records. Decide where each cost goes, then record the assets.</p></div></div>
+  <div class="wrap desk"><div class="steps" id="steps"></div><aside class="box watch" id="watch"></aside></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="../../assets/ch10-logic.js"></script><script src="../../assets/ch10.js"></script>
+<script>
+const { el, money, num, Lesson, rounds } = Ch10UI, $ = id => document.getElementById(id);
+rounds(round => {
+  const P = Ch10.Property.make(round), B = P.blanks, S = P.S, placed = [], rec = {}, short = P.company;
+  let second = false;
+  $("story").innerHTML = `<p>${short} buys land with a building on it for a single price of <b>${money(P.price)}</b>. An appraiser says the land would sell for <b>${money(P.fvLand)}</b> and the building for <b>${money(P.fvBuilding)}</b> if they were sold separately.</p>`;
+  const ledger = (name, items, amount) => el("div", { class: "led" }, el("h3", null, name, el("span", { class: "mono" }, amount == null ? "?" : money(amount))),
+    items.length ? items.map(i => el("p", null, el("span", null, i.name), el("span", { class: "mono" }, (i.sign === -1 ? "−" : "") + num(i.amount)))) : null);
+  function watch() {
+    const g = k => placed.filter(i => i.group === k);
+    if (second) {
+      $("watch").replaceChildren(el("h2", null, "If the building is torn down"),
+        ledger("Land", placed.filter(i => i.sign), rec.land2), ledger("Building", [], rec.building2), ledger("Left out", placed.filter(i => i.sign === 0), placed.filter(i => i.sign === 0).reduce((t, i) => t + i.amount, 0)));
+      return;
+    }
+    $("watch").replaceChildren(el("h2", null, "Property records"),
+      ledger("Cost pool: land and building", g("acquire"), rec.total),
+      rec.share == null ? "" : el("div", { class: "split", role: "img", "aria-label": `Land ${S.share}%, building ${100 - S.share}%` }, el("div", { class: "l", style: `width:${S.share}%` }, `Land ${S.share}%`), el("div", { class: "g", style: `width:${100 - S.share}%` }, `Building ${100 - S.share}%`)),
+      rec.share == null ? "" : ledger("Land", [], rec.land), rec.share == null ? "" : ledger("Building", [], rec.building),
+      ledger("Land improvements", g("improve"), rec.improvements), ledger("Left out of these assets", g("out"), g("out").reduce((t, i) => t + i.amount, 0)));
+  }
+  const T = new Lesson($("steps"), P.items1.length + P.items2.length + 7, box => box.append(el("h2", null, "Both versions recorded"),
+    el("p", null, `Same property, different plan. Keeping the building puts ${money(S.land)} in land and ${money(S.building)} in the building. Tearing it down puts all ${money(S.landOnly)} in land.`)));
+  const ask = (k, ok) => T.ask(B[k], () => { rec[k] = B[k].ans; watch(); ok(); });
+  const cards = (box, items, opts, grade, done) => {
+    const ok = T.after(items.length, done);
+    items.forEach(i => { const c = el("div", { class: "card10" }, el("span", null, i.name), el("span", { class: "mono" }, money(i.amount)));
+      c.append(...T.choose(i.id, i.name, opts, v => grade(i, v), () => { c.classList.add("ok"); placed.push(i); watch(); ok(); })); box.append(c); });
+  };
+  watch();
+  T.run([
+    ["1. Sort the costs", "These were all paid around the time of the purchase. Where does each one go?", (b, d) => cards(b, P.items1, [["acquire", "Cost pool"], ["improve", "Land improvements"], ["out", "Leave out"]], Ch10.Property.grade1, d)],
+    ["2. Split one price between two assets", "Use the appraisal to divide the total cost.", (b, d) => {
+      b.append(ask("total", () => b.append(ask("share", () => { const ok = T.after(2, d); b.append(ask("land", ok), ask("building", ok)); }))));
+    }],
+    ["3. Record the improvements", null, (b, d) => b.append(ask("improvements", d))],
+    ["4. What if the building is torn down?", "Now suppose the company demolished the building right after buying the property, to make room for a new one. Rebuild the cost of the land. The land improvements don't change.", (b, d) => { second = true; placed.length = 0; watch(); cards(b, P.items2, [[1, "Add to land"], [-1, "Subtract from land"], [0, "Leave out"]], Ch10.Property.grade2, d); }],
+    ["5. Record the land", null, (b, d) => { const ok = T.after(2, d); b.append(ask("land2", ok), ask("building2", ok)); }]
+  ]);
+});
+</script>
+</body></html>

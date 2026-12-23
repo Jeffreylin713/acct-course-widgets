@@ -79,6 +79,23 @@ window.SITE = {
           { title: "Cost flow lab: FIFO, LIFO, average",
             desc: "Each round draws periodic or perpetual with FIFO, LIFO or average cost. Find ending inventory and cost of goods sold. Practice for E8-13 and E8-14.",
             href: "../widgets/intermediate-1/ch8-cost-flow.html", status: "live" }
+        ]},
+        { name: "Chapter 10: Property, plant, and equipment", widgets: [
+          { title: "Land and building: what goes in the cost?",
+            desc: "Sort the costs, split one price between two assets, then see what changes if the building is torn down. (Like E10-3)",
+            href: "../widgets/intermediate-1/ch10-land-building.html", status: "live" },
+          { title: "Goodwill: what did the buyer really pay for?",
+            desc: "Choose book or fair value, find the gap between price and net assets, and record the purchase. (Like E10-6)",
+            href: "../widgets/intermediate-1/ch10-goodwill.html", status: "live" },
+          { title: "Trading in old equipment: gain or loss?",
+            desc: "Record the same trade with a gain and with a loss, then slide the fair value and watch the entry change. (Like E10-14 and E10-15)",
+            href: "../widgets/intermediate-1/ch10-equipment-exchange.html", status: "live" },
+          { title: "Capitalizing interest: one rate",
+            desc: "Weight each payment on a month bar, then find the interest to capitalize. (Like E10-23)",
+            href: "../widgets/intermediate-1/ch10-interest-capitalization.html", status: "live" },
+          { title: "Capitalizing interest: a construction loan and other debt",
+            desc: "A two-year project with the specific interest method, through building cost and interest expense. (Like P10-9)",
+            href: "../widgets/intermediate-1/ch10-interest-specific.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]

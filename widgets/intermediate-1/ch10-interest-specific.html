@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capitalizing interest: a construction loan and other debt · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch10.css">
+<style>.tank{border:2px solid var(--ink);border-top:0;border-radius:0 0 8px 8px;height:150px;position:relative;background:#faf8f4;overflow:hidden}
+.tank div{position:absolute;left:0;right:0;bottom:0;transition:height .5s;background:var(--gold)}
+.tanks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.tanks p{margin:0;font-size:14px;line-height:1.35;text-align:center}
+.tanks p.mono{white-space:normal}.tanks>div:last-child .tank div{background:var(--cr)}</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 10</p><h1>Capitalizing interest: a construction loan and other debt</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span class="bar"><i id="fill"></i></span><span id="prog"></span><button type="button" class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><div id="story"></div><p class="task">You keep the project file. Work through both years, then report the building's cost and interest expense.</p></div></div>
+  <div class="wrap desk"><div class="steps" id="steps"></div><aside class="box watch" id="watch"></aside></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="../../assets/ch10-logic.js"></script><script src="../../assets/ch10.js"></script>
+<script>
+const { el, money, num, Lesson, rounds } = Ch10UI, $ = id => document.getElementById(id);
+rounds(round => {
+  const P = Ch10.Project.make(round), B = P.blanks, S = P.S, pc = x => x / 10 + "%", y1 = P.year, y2 = y1 + 1, got = {};
+  const done = Ch10.dateText({ m: P.n, end: true }), notes = P.notes.reduce((t, n) => t + n.amount, 0);
+  $("story").innerHTML = `<p>${P.company} builds ${P.project}. Work starts January 1, ${y1}, and ends ${done}, ${y2}. All of this debt was outstanding for both full years:</p>
+    <ul><li>Construction loan: <b>${money(P.loan)}</b> at <b>${pc(P.loanRate)}</b></li>${P.notes.map((n, i) => `<li>Long-term note ${i + 1}: <b>${money(n.amount)}</b> at <b>${pc(n.rate)}</b></li>`).join("")}</ul><p>The company uses the specific interest method.</p>`;
+  let yr = 1;
+  const row = (a, b) => el("p", null, el("span", null, a), el("span", { class: "mono" }, b));
+  function watch() {
+    const s = S["s" + yr], a = got["onLoan" + yr], o = got["other" + yr];
+    const tank = (name, v, full) => el("div", null, el("div", { class: "tank" }, el("div", { style: `height:${v == null ? 0 : v / full * 100}%` })), el("p", null, name), el("p", { class: "mono" }, v == null ? "?" : money(v)), el("p", null, `of ${money(full)}`));
+    $("watch").replaceChildren(el("h2", null, `Which debt paid for it? ${yr === 1 ? y1 : y2}`),
+      el("div", { class: "tanks" }, tank("Construction loan", a ? s.onLoan : null, P.loan), tank("Other debt", o ? s.other : null, notes)),
+      el("p", { class: "how" }, "Average spending fills the construction loan first. Anything extra spills into the other debt."),
+      el("div", { class: "led" }, el("h3", null, "Results so far"), row(`Capitalized ${y1}`, got.cap1 ? money(S.cap1) : "?"), row(`Capitalized ${y2}`, got.cap2 ? money(S.cap2) : "?"), row("Building cost", got.cost ? money(S.cost) : "?"), row(`${y1} expense`, got.exp1 ? money(S.exp1) : "?"), row(`${y2} expense`, got.exp2 ? money(S.exp2) : "?")));
+  }
+  const T = new Lesson($("steps"), P.y1.length + P.y2.length + 14, box => box.append(el("h2", null, "Project file closed"),
+    el("p", null, `Interest incurred over two years was ${money(2 * S.actual)}. Of that, ${money(S.cap1 + S.cap2)} is in the building and ${money(S.exp1 + S.exp2)} is expense. The two parts add back to the total.`)));
+  const ask = (k, ok) => T.ask(B[k], () => { got[k] = true; watch(); ok(); });
+  const line = (b, keys, d) => { const go = i => i === keys.length ? d() : b.append(ask(keys[i], () => go(i + 1))); go(0); };
+  watch();
+  T.run([
+    ["1. One rate for the other debt", "Some spending may go beyond the construction loan. That part uses the weighted-average rate on the two notes.", (b, d) => line(b, ["otherRate"], d)],
+    [`2. ${y1}: how long was each payment outstanding?`, "Click the first month that counts. The bar fills from there to December.", (b, d) => { const ok = T.after(P.y1.length, d); b.append(...P.y1.map(e => T.months(e, 12, ok))); }],
+    [`3. ${y1}: interest to capitalize`, "Match the average to the construction loan first. Enter 0 if nothing is left for the other debt.", (b, d) => line(b, ["avg1", "onLoan1", "other1", "cap1"], d)],
+    [`4. Carry the building into ${y2}`, null, (b, d) => line(b, ["opening"], d)],
+    [`5. ${y2}: ${P.n} months of construction`, `The building is finished on ${done}, so weight each payment by the months left until then, out of ${P.n}.`, (b, d) => {
+      yr = 2; watch(); const ok = T.after(P.y2.length, d);
+      b.append(el("div", { class: "mrow" }, el("div", { class: "top" }, `January 1, carried forward (${P.n}/${P.n})`, el("span", { class: "mono" }, money(S.opening)))), ...P.y2.map(e => T.months(e, P.n, ok)));
+    }],
+    [`6. ${y2}: interest to capitalize`, "Same steps. This time, watch how much of the year construction lasted.", (b, d) => line(b, ["avg2", "onLoan2", "other2", "cap2"], d)],
+    ["7. What goes in the financial statements", null, (b, d) => line(b, ["cost", "actual", "exp1", "exp2"], d)]
+  ]);
+});
+</script>
+</body></html>

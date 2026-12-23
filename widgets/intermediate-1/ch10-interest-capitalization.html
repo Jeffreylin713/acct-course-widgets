@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capitalizing interest: one rate · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch10.css">
+<style>.led.sum h3{background:var(--gold-soft)}</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 10</p><h1>Capitalizing interest: one rate</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span class="bar"><i id="fill"></i></span><span id="prog"></span><button type="button" class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><div id="story"></div><p class="task">You close the books on December 31. How much interest becomes part of the building's cost this year?</p></div></div>
+  <div class="wrap desk"><div class="steps" id="steps"></div><aside class="box watch" id="watch"></aside></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="../../assets/ch10-logic.js"></script><script src="../../assets/ch10.js"></script>
+<script>
+const { el, money, num, Lesson, rounds } = Ch10UI, $ = id => document.getElementById(id);
+rounds(round => {
+  const P = Ch10.Interest.make(round), B = P.blanks, S = P.S, w = {}, got = {};
+  $("story").innerHTML = `<p>On January 1, ${P.year}, ${P.company} starts building ${P.project} for its own use. It will be finished in ${P.year + 1}. The only interest-bearing debt all year is long-term bonds with a book value of <b>${money(P.debt)}</b> and an effective interest rate of <b>${P.rate}%</b>.</p>`;
+  const row = (a, b) => el("p", null, el("span", null, a), el("span", { class: "mono" }, b));
+  function watch() {
+    $("watch").replaceChildren(el("h2", null, "Worksheet"),
+      el("div", { class: "led" }, el("h3", null, "Weighted amounts"), P.spend.map(e => row(e.label, w[e.id] == null ? "?" : num(w[e.id])))),
+      el("div", { class: "led sum" }, el("h3", null, "Average", el("span", { class: "mono" }, got.average ? money(S.average) : "?")), row(`Interest at ${P.rate}%`, got.interest ? money(S.computed) : "?"), row("Interest incurred", got.actual ? money(S.actual) : "?")));
+  }
+  const T = new Lesson($("steps"), 8, box => box.append(el("h2", null, `Capitalize ${money(S.capitalized)}`),
+    el("p", null, `Capitalize the smaller of ${money(S.computed)} and ${money(S.actual)}. The other ${money(S.actual - S.capitalized)} of interest is expense for ${P.year}.`)));
+  const ask = (k, ok) => T.ask(B[k], () => { got[k] = true; watch(); ok(); });
+  watch();
+  T.run([
+    ["1. How long was each payment outstanding?", `Click the first month that counts. The bar fills from there to December. Choose None if no month counts.`, (b, d) => { const ok = T.after(P.spend.length, d); b.append(...P.spend.map(e => T.months(e, 12, v => { w[e.id] = v; watch(); ok(); }))); }],
+    ["2. Average, then interest", null, (b, d) => b.append(ask("average", () => b.append(ask("interest", d))))],
+    ["3. Check the limit", "A company can't capitalize more interest than it actually incurred.", (b, d) => b.append(ask("actual", d))]
+  ]);
+});
+</script>
+</body></html>
