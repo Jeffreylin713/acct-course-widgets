@@ -16,7 +16,7 @@
   .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14.5px;min-height:25px}
   .ln.tot{border-top:1.5px solid var(--ink);margin-top:3px;font-weight:bold}
   .doc ol{margin:6px 0 0;padding-left:20px;font-size:14.5px;line-height:1.5}.doc li{margin-bottom:7px}
-  .pickable{font:bold 15px var(--mono);border:0;border-bottom:2px dotted var(--gold);background:none;padding:2px 3px;cursor:pointer;color:var(--ink)}
+  .pickable{font:bold 15px var(--mono)!important;border:0;border-bottom:2px dotted var(--gold);background:none;padding:2px 3px;cursor:pointer;color:var(--ink)}
   .pickable:hover{background:var(--gold-soft)}
   .tick{color:var(--good);font-weight:bold;margin-right:4px}
   .used{background:var(--good-soft);border-radius:4px;padding:1px 4px}
@@ -86,7 +86,7 @@
   let P, step, part, found, typed, placed, sel, miss, shown, tab;
 
   function start(round) {
-    P = build(round); step = 1; part = "find"; found = []; typed = {}; placed = []; sel = null; miss = 0; shown = false; tab = "rec";
+    P = build(round); step = 1; part = "find"; found = []; typed = {}; placed = []; sel = null; miss = 0; shown = false; tab = "note";
     $("story").innerHTML = `You keep the books for <strong>${P.company}</strong>. It's ${P.cur} ${P.dCur.split(" ")[1]}, ${P.year}, and the bank says you have <strong>${money(P.bank1)}</strong>. Your books say <strong>${money(P.book1)}</strong>.`;
     draw();
   }
@@ -104,8 +104,9 @@
       return live ? `<button class="pickable" data-id="${id}" aria-label="${label || name[id]}, ${num(n)}">${t}</button>` : `<span class="mono">${t}</span>`;
     };
     const list = rows => rows.map(([id, label, n, tot]) => `<div class="ln ${tot ? "tot" : ""}"><span>${label}</span>${amt(id, n, label)}</div>`).join("");
-    const D = [["rec", `${P.prev} rec.`, "", `${P.prev} bank reconciliation`, list(P.docs.rec)], ["led", "Books", "book", `Your books: Cash in ${P.cur}`, list(P.docs.led)], ["stm", "Bank", "bank", `Bank statement for ${P.cur}`, list(P.docs.stm)],
-      ["note", "Notes", "", "What you know", `<ol>${P.docs.notes.map(n => `<li>${n.map(x => typeof x === "string" ? x : amt(x.id, x.amt)).join("")}</li>`).join("")}</ol>`]];
+    const D = [["note", "Notes", "", "What you know", `<ol>${P.docs.notes.map(n => `<li>${n.map(x => typeof x === "string" ? x : amt(x.id, x.amt)).join("")}</li>`).join("")}</ol>`],
+      ["rec", `${P.prev} rec.`, "", `${P.prev} bank reconciliation`, list(P.docs.rec)], ["stm", "Bank", "bank", `Bank statement for ${P.cur}`, list(P.docs.stm)],
+      ["led", "Books", "book", `Your books: Cash in ${P.cur}`, list(P.docs.led)]];
     $("docs").innerHTML = `<div class="tabs" role="group" aria-label="Choose a document">${D.map(d => `<button data-tab="${d[0]}" aria-pressed="${d[0] === tab}">${d[1]}</button>`).join("")}</div>` +
       D.map(d => `<div class="doc ${d[2]} ${d[0] === tab ? "on" : ""}"><h2>${d[3]}</h2>${d[4]}</div>`).join("");
     $("docs").scrollTop = at; document.querySelectorAll(".doc").forEach((d, i) => { d.scrollTop = inner[i] || 0; });
@@ -153,7 +154,7 @@
       ${part === "calc" && !done ? `<div class="calcs">${F.map(([k, l]) => `<label for="i-${k}">${l}</label>${typed[k] ? `<span class="mono">${num(a[k])}</span>` : `<input class="amt" id="i-${k}" autocomplete="off">`}`).join("")}</div>
         <p class="hint" style="margin:10px 0 0">You can type arithmetic, like 5,000-1,200.</p>` : ""}
       <div class="fb" id="f${s}" role="status" aria-live="polite"></div>
-      ${done ? "" : `<div class="row">${part === "calc" ? `<button class="b" data-act="check">Check amounts</button>` : ""}<button class="b quiet" data-act="show">${part === "calc" ? "Show amounts" : `Show me ${need.length === 1 ? "it" : "them"}`}</button></div>`}`;
+      ${done ? "" : `<div class="row">${part === "calc" ? `<button class="b" data-act="check">Check amounts</button>` : ""}<button class="b quiet" data-act="show">${part === "calc" ? "Show amounts" : "Show me"}</button></div>`}`;
     el.querySelectorAll("[data-act]").forEach(b => b.onclick = () => b.dataset.act === "check" ? check(s) : show(s));
     el.onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); check(s); } };
   }

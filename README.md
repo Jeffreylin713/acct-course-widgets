@@ -17,6 +17,9 @@ widgets/<course>/*.html         One file per widget
 assets/courses.js               Registry: courses, chapters, widgets  <- edit this
 assets/site.js, style.css       Shared header/footer, helpers, styles
 assets/exercise.js, exercise.css  Class-exercise widgets: numbered rounds, input parsing, look
+tests/ch2.test.js               Solves random Chapter 2 rounds independently: node tests/ch2.test.js
+assets/ch6.js, ch6.css           Chapter 6 widgets: step-by-step entries, answer grading
+tests/ch6.test.js               Same check for Chapter 6: node tests/ch6.test.js
 assets/ch7.js, ch7.css          Chapter 7: arithmetic in answer boxes, journal-entry form
 tests/ch7.test.js               Solves random Chapter 7 rounds independently: node tests/ch7.test.js
 ```

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Closing the books · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<style>
+  .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:18px}
+  .tb{width:100%;border-collapse:collapse;font-size:15px}
+  .tb th{font-size:13px;font-weight:normal;color:var(--muted);text-align:right;border-bottom:1.5px solid var(--line);padding:4px 6px}
+  .tb th:first-child,.tb th:last-child{text-align:left}
+  .tb td{padding:7px 6px;border-bottom:1px solid #eee7dc}
+  .tb td.n{text-align:right;width:86px}
+  .tb .zero td.n .mono{text-decoration:line-through;color:var(--muted)}
+  .tb .msg td{border-bottom:1px solid #eee7dc;padding-top:0}.tb .msg .fb{margin:0 0 4px;font-size:14px;padding:8px 11px}
+  .tb tr.has td{border-bottom:none}
+  .act{display:flex;gap:5px}
+  .act button{border:1.5px solid var(--line);background:#fff;border-radius:6px;padding:7px 9px;font-size:14px;cursor:pointer;min-height:40px;color:var(--ink);white-space:nowrap}
+  .act button:hover{border-color:var(--gold)}
+  .st{font-size:14px;color:var(--good);font-weight:bold}.st.open{color:var(--muted)}
+  .stack{display:grid;gap:16px}
+  .route{display:flex;flex-wrap:wrap;gap:6px 18px;border:0;padding:0;margin:0 0 4px;font-size:15px}
+  .route legend{padding:0;margin-bottom:4px;color:var(--muted);font-size:14px}
+  .route label{display:flex;gap:7px;align-items:center;min-height:32px;cursor:pointer}.route input{accent-color:var(--gold);width:18px;height:18px}
+  .je caption{text-align:left;font-weight:bold;padding:12px 8px 4px;font-size:15px}
+  .je .wait{color:var(--muted);font-style:italic}
+  .locked{opacity:.55}
+  .pick{font-size:15px;padding:8px;border:1.5px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+  .roll{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;font-size:15px;margin:0}
+  .roll .mono{text-align:right;padding-right:8px}
+  @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:560px){
+    .tb thead{display:none}.tb,.tb tbody{display:block}.tb tr.a{display:grid;grid-template-columns:1fr auto auto;padding:8px 0;border-bottom:1px solid #eee7dc}.tb tr.a.has{border-bottom:0}
+    .tb tr.a td{border:0;padding:2px 4px;width:auto}.tb tr.a td:last-child{grid-column:1/-1;padding-top:6px}
+    .tb td.n:not(:empty)::after{content:" " attr(data-s);font-size:13px;color:var(--muted)}
+    .tb .msg,.tb .msg td{display:block}.act button{flex:1;padding:7px 4px}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 2</p><h1>Closing the books</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Decide what happens to each account, finish the closing entries, then find ending retained earnings.</p></div></div>
+  <div class="wrap"><div class="cols">
+    <section class="box"><h2 id="h1">1. Sort the accounts</h2>
+      <p style="margin:0 0 10px;font-size:15px">For each account: do you debit it to close it, credit it to close it, or leave it open?</p>
+      <table class="tb"><thead><tr><th>Partial adjusted trial balance</th><th>Debit</th><th>Credit</th><th>To close it</th></tr></thead><tbody id="tb"></tbody></table>
+      <div class="row"><button class="b quiet" id="showRows">Show the rest</button></div>
+    </section>
+    <div class="stack">
+      <section class="box"><h2 id="h2" tabindex="-1">2. Finish the closing entries</h2>
+        <fieldset class="route"><legend>Close through</legend>
+          <label><input type="radio" name="route" value="re" checked>Retained Earnings directly</label>
+          <label><input type="radio" name="route" value="is">Income Summary first</label></fieldset>
+        <div id="jes"></div><div class="fb" id="fb2" role="status" aria-live="polite"></div>
+        <div class="row"><button class="b" id="check2">Check entries</button><button class="b quiet" id="show2">Show answer</button></div>
+      </section>
+      <section class="box" id="s3"><h2 id="h3" tabindex="-1">3. Ending retained earnings</h2>
+        <div class="roll" id="roll"></div><div class="fb" id="fb3" role="status" aria-live="polite"></div>
+        <div class="row"><button class="b" id="check3">Check balance</button><button class="b quiet" id="show3">Show answer</button></div>
+        <div class="row"><span class="badge" id="bal"></span></div>
+        <div class="row" id="again" hidden><button class="b gold">New round</button></div>
+      </section>
+    </div>
+  </div></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="ch2-closing-entries.gen.js"></script>
+<script>
+(() => {
+  const { num, money, parse, same, rounds } = Exercise, { build, gradeRow, rightAction } = Closing, $ = id => document.getElementById(id);
+  const LABEL = { dr: "Debit it", cr: "Credit it", open: "Leave open" };
+  let P, rows, route, done2, done3, misses, shown;
+
+  function start(round) {
+    P = build(round); rows = P.rows.map(() => ({ done: false, fb: null, miss: 0, shown: false }));
+    route = "re"; document.querySelector('input[value="re"]').checked = true;
+    done2 = done3 = shown = false; misses = 0;
+    $("story").innerHTML = `You are closing the books for <strong>${P.company}</strong> on December 31, ${P.year}. All adjusting entries are posted, and no dividends were declared this year.`;
+    note("fb2"); note("fb3"); table(); entries(); roll();
+  }
+  function note(id, cls, msg) { $(id).className = "fb " + (cls || ""); $(id).textContent = msg || ""; }
+  const sorted = () => rows.every(r => r.done);
+
+  function table() {
+    const n = c => c ? `<span class="mono">${num(c)}</span>` : "";
+    $("tb").innerHTML = `<tr class="a"><td>Retained earnings</td><td class="n"></td><td class="n" data-s="Cr">${n(P.beginning)}</td><td><span class="st open">Beginning balance</span></td></tr>` +
+      P.rows.map((x, i) => {
+        const r = rows[i], act = rightAction(x);
+        const cell = r.done ? `<span class="st ${act === "open" ? "open" : ""}">${act === "open" ? "Stays open" : "Closed to 0"}</span>`
+          : `<div class="act" role="group" aria-label="${x.name}">${["dr", "cr", "open"].map(a => `<button data-i="${i}" data-a="${a}">${LABEL[a]}</button>`).join("")}</div>`;
+        return `<tr class="a ${r.fb ? "has" : ""} ${r.done && act !== "open" ? "zero" : ""}"><td>${x.name}</td><td class="n" data-s="Dr">${x.side === "dr" ? n(x.amt) : ""}</td><td class="n" data-s="Cr">${x.side === "cr" ? n(x.amt) : ""}</td><td>${cell}</td></tr>` +
+          (r.fb ? `<tr class="msg"><td colspan="4"><div class="fb ${r.fb.cls}" role="status">${r.fb.msg}</div></td></tr>` : "");
+      }).join("");
+    $("showRows").hidden = sorted();
+    $("prog").textContent = `${rows.filter(r => r.done).length} of ${rows.length} accounts sorted`;
+  }
+
+  function entries() {
+    const T = route === "is" ? "Income Summary" : "Retained Earnings", ok = sorted();
+    const rev = P.rows.filter((x, i) => x.type === "revenue" && rows[i].done), exp = P.rows.filter((x, i) => x.type === "expense" && rows[i].done);
+    const inp = (id, v) => done2 ? `<span class="mono">${num(v)}</span>` : `<input class="amt" id="${id}" inputmode="decimal" autocomplete="off" placeholder="0" ${ok ? "" : "disabled"} aria-label="${{ a1: T + " credit", a2: T + " debit", a3: "Entry 3 amount" }[id]}">`;
+    const wait = t => `<tr><td class="wait" colspan="3">${t}</td></tr>`;
+    const head = c => `<table class="je"><caption>${c}</caption><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>`;
+    let h = head("Entry 1: close the revenues") + (rev.length ? rev.map(x => `<tr><td>${x.name}</td><td class="n mono">${num(x.amt)}</td><td></td></tr>`).join("") : wait("Revenues you close will appear here.")) +
+      `<tr><td class="in">${T}</td><td></td><td class="n">${inp("a1", P.revenue)}</td></tr></tbody></table>` +
+      head("Entry 2: close the expenses") + `<tr><td>${T}</td><td class="n">${inp("a2", P.expense)}</td><td></td></tr>` +
+      (exp.length ? exp.map(x => `<tr><td class="in">${x.name}</td><td></td><td class="n mono">${num(x.amt)}</td></tr>`).join("") : wait("Expenses you close will appear here.")) + `</tbody></table>`;
+    if (route === "is") {
+      const profit = P.income > 0;
+      h += head("Entry 3: close Income Summary") + (done2
+        ? `<tr><td>${profit ? "Income Summary" : "Retained Earnings"}</td><td class="n mono">${num(P.income)}</td><td></td></tr><tr><td class="in">${profit ? "Retained Earnings" : "Income Summary"}</td><td></td><td class="n mono">${num(P.income)}</td></tr>`
+        : `<tr><td colspan="2"><select class="pick" id="d3" aria-label="Entry 3 direction" ${ok ? "" : "disabled"}><option value="">Choose the entry</option><option value="profit">Debit Income Summary, credit Retained Earnings</option><option value="loss">Debit Retained Earnings, credit Income Summary</option></select></td><td class="n">${inp("a3", 0)}</td></tr>`) + `</tbody></table>`;
+    }
+    $("jes").innerHTML = h;
+    $("check2").hidden = $("show2").hidden = done2; $("check2").disabled = $("show2").disabled = !ok;
+    if (!ok) note("fb2", "tip", "Sort every account first. The entries fill in as you go.");
+    else if ($("fb2").textContent.startsWith("Sort every")) note("fb2");
+  }
+
+  function roll() {
+    const inc = P.income;
+    $("s3").classList.toggle("locked", !done2);
+    $("roll").innerHTML = `<span>Beginning balance</span><span class="mono">${num(P.beginning)}</span>` +
+      (done2 ? `<span>Closed from revenues</span><span class="mono">+${num(P.revenue)}</span><span>Closed from expenses</span><span class="mono">−${num(P.expense)}</span>` : `<span>Net income or loss</span><span class="mono">?</span>`) +
+      `<span><strong>Ending balance</strong></span>` + (done3 ? `<span class="mono">${num(P.ending)}</span>` : `<input class="amt" id="a4" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Ending retained earnings" ${done2 ? "" : "disabled"}>`);
+    $("check3").hidden = $("show3").hidden = done3; $("check3").disabled = $("show3").disabled = !done2;
+    $("bal").className = "badge" + (done3 ? " ok" : "");
+    $("bal").textContent = done3 ? `Books closed. Net ${inc > 0 ? "income" : "loss"} ${money(Math.abs(inc))}` : "Books still open";
+    $("again").hidden = !done3;
+    if (!done3 && $("a4")) $("a4").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("check3").click(); } };
+  }
+
+  $("tb").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const i = +b.dataset.i, g = gradeRow(P.rows[i], b.dataset.a), r = rows[i];
+    rows.forEach(x => { if (x.done) x.fb = null; });
+    r.fb = { cls: g.ok ? "ok" : "no", msg: g.msg }; if (g.ok) r.done = true; else r.miss++;
+    table(); entries(); focusAfter(i, b.dataset.a, g.ok);
+  };
+  function focusAfter(i, a, ok) {
+    const at = ok ? $("tb").querySelector(".act button") : $("tb").querySelector(`button[data-i="${i}"][data-a="${a}"]`);
+    (at || $("h2")).focus({ preventScroll: true });
+  }
+  $("showRows").onclick = () => { rows.forEach(r => { if (!r.done) { r.done = r.shown = true; } r.fb = null; }); shown = true; table(); entries(); };
+  document.querySelectorAll('input[name="route"]').forEach(x => x.onchange = () => { route = x.value; done2 = done3 = false; note("fb2"); note("fb3"); entries(); roll(); });
+
+  const mark = (id, ok) => { $(id).classList.toggle("ok", ok); $(id).classList.toggle("no", !ok); };
+  $("jes").onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); $("check2").click(); } };
+  $("check2").onclick = () => {
+    const T = route === "is" ? "Income Summary" : "Retained Earnings", a = parse($("a1").value), b = parse($("a2").value), net = Math.abs(P.income);
+    if (a === null || b === null) return note("fb2", "tip", `Enter both ${T} amounts as numbers, like 753,000.`);
+    const okA = same(a, P.revenue), okB = same(b, P.expense); mark("a1", okA); mark("a2", okB);
+    const fail = m => { misses++; note("fb2", "no", m); };
+    if (!okA || !okB) {
+      if (same(a, P.expense) && same(b, P.revenue)) return fail("Those two are swapped. Entry 1 needs the revenue total and entry 2 needs the expense total.");
+      if (same(a, net) || same(b, net)) return fail(`${money(net)} is the net amount. Each entry has to balance by itself, so use the full total of that entry's accounts.`);
+      return fail(`${!okA ? "Entry 1" : "Entry 2"} doesn't balance yet. Add up the ${!okA ? "revenue debits" : "expense credits"} in that entry; the ${T} line has to equal that total.`);
+    }
+    if (route === "is") {
+      const d = $("d3").value, c = parse($("a3").value);
+      if (!d || c === null) return note("fb2", "tip", "Entries 1 and 2 balance. Now choose entry 3 and enter its amount.");
+      if ((d === "profit") !== (P.income > 0)) return fail(P.income > 0
+        ? "Entry 3 is flipped. Income Summary has a credit balance after entries 1 and 2, because revenues are larger. Debit it to bring it to zero."
+        : "Entry 3 is flipped. Income Summary has a debit balance after entries 1 and 2, because expenses are larger. Credit it to bring it to zero.");
+      mark("a3", same(c, net));
+      if (!same(c, net)) return fail("Entry 3 has the right direction. The amount should be what's left in Income Summary: total revenues compared with total expenses.");
+    }
+    finish2("ok", "All entries balance. ");
+  };
+  function finish2(cls, pre) {
+    done2 = true; entries(); roll();
+    note("fb2", cls, pre + `Every revenue and expense is at zero, and ${route === "is" ? "Income Summary is empty too" : "the results are now in Retained Earnings"}.`);
+    $("h3").focus({ preventScroll: true });
+  }
+  $("show2").onclick = () => { shown = true; finish2("tip", ""); };
+  $("check3").onclick = () => {
+    const v = parse($("a4").value); if (v === null) return note("fb3", "tip", "Enter the ending balance as a number, like 257,000.");
+    if (same(v, P.ending)) return finish3("ok");
+    misses++; mark("a4", false);
+    const net = Math.abs(P.income), profit = P.income > 0;
+    note("fb3", "no", same(v, P.beginning - P.income) ? (profit ? "You subtracted net income. Income adds to retained earnings." : "Expenses were larger than revenues this year. A net loss reduces retained earnings.")
+      : same(v, net) ? `${money(net)} is this year's net ${profit ? "income" : "loss"}. Combine it with the beginning balance.`
+      : same(v, P.beginning + P.revenue) ? "You added the revenues but didn't take out the expenses."
+      : "Not yet. Start with the beginning balance, add the revenues, and subtract the expenses.");
+  };
+  function finish3(cls) {
+    done3 = true; roll();
+    const miss = misses + rows.reduce((t, r) => t + r.miss, 0);
+    note("fb3", cls, `${money(P.beginning)} ${P.income > 0 ? "+" : "−"} ${money(Math.abs(P.income))} net ${P.income > 0 ? "income" : "loss"} = ${money(P.ending)}. ${shown || cls === "tip" ? "You used a shown answer this round. Try a new one on your own." : miss === 0 ? "No mistakes this round." : `${miss} ${miss === 1 ? "mistake" : "mistakes"} along the way.`}`);
+  }
+  $("show3").onclick = () => finish3("tip");
+  $("again").onclick = () => document.querySelector("[data-new-round]").click();
+  rounds(start);
+})();
+</script>
+</body></html>

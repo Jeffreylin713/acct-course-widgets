@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Company, Two Income Statements · Chapter 4</title>
+<link rel="stylesheet" href="../../assets/ch4.css">
+<style>
+.cols{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:24px;align-items:start}
+.tb{position:sticky;top:12px}
+.tbhead,.acct{display:grid;grid-template-columns:1fr 92px 92px;gap:6px;align-items:center;width:100%}
+.tbhead{padding:8px 12px;font-size:13px;color:var(--muted);background:#fafaf9;border-bottom:1px solid var(--rule)}.tbhead span+span{text-align:right}
+.acct{text-align:left;border:0;border-bottom:1px solid var(--panel);background:#fff;padding:10px 12px;font-size:15px;line-height:1.3}
+.acct .amt{text-align:right;font-size:14px}.acct:hover:not(:disabled){background:var(--gold-l)}
+.acct.sel{background:var(--ink);color:#fff}.acct:disabled{color:#78716c;background:#fafaf9}.acct:disabled .nm::before{content:"\2713  ";color:var(--green)}
+.tabs{display:flex;gap:6px}.tabs button{border:2px solid var(--rule);border-bottom:0;background:var(--panel);padding:9px 18px;border-radius:10px 10px 0 0;font-weight:bold;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:inset 0 3px 0 var(--gold)}
+.tabs+.sheet{border-top-left-radius:0}
+.zone{padding:8px 16px 10px;border-top:1px solid var(--panel)}
+.zone>button{width:100%;text-align:left;border:0;background:none;font-weight:bold;padding:4px 0}
+.zone .slot{border:2px dashed var(--rule);border-radius:6px;padding:7px 12px;color:var(--muted);font-size:14px}
+.armed .zone{cursor:pointer}.armed .zone .slot{border-color:var(--gold)}.armed .zone:hover,.zone.over{background:var(--gold-l)}
+.line{display:flex;justify-content:space-between;gap:12px;padding:3px 0 3px 16px;font-size:15px}
+@media(max-width:820px){.cols{display:block}.tb{top:0;z-index:10;margin:0 -16px 16px;background:var(--bg);padding:8px 16px;border-bottom:2px solid var(--rule)}
+ .tb .sheet{border:0;border-radius:0;background:none}.tbhead{display:none}#accts{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 8px}
+ .acct{display:block;flex:0 0 150px;border:1.5px solid var(--rule);border-radius:8px;font-size:14px;padding:8px 10px}.acct .amt{display:block;text-align:left}.acct .amt:empty{display:none}
+ .acct .dr::after{content:" Dr"}.acct .cr::after{content:" Cr"}.acct:disabled{display:none}.tb.empty{display:none}.zone,.field{padding-left:12px;padding-right:12px}.tabs button{padding:9px 12px}}
+</style></head>
+<body>
+<header class="ch4"></header>
+<section class="story" id="story"></section>
+<main class="wrap">
+  <div class="cols">
+    <div class="tb"><p class="cap">Partial trial balance. Pick an account.</p>
+      <div class="sheet"><div class="tbhead"><span>Account</span><span>Debit</span><span>Credit</span></div><div id="accts"></div></div></div>
+    <div>
+      <div class="tabs"><button type="button" data-m="single">1. Single-step</button><button type="button" data-m="multi">2. Multiple-step</button></div>
+      <div class="sheet" id="stmt"></div>
+    </div>
+  </div>
+  <div class="tie" id="tie" aria-live="polite"></div>
+</main>
+<script src="../../assets/ch4.js"></script>
+<script>
+const {el,money,num,field,coach}=Ch4, $=id=>document.getElementById(id);
+const ZONES={
+  single:{rev:"Revenues and gains",exp:"Expenses and losses",tax:"Income tax expense"},
+  multi:{sales:"Sales revenue",cogs:"Cost of goods sold",opex:"Operating expenses",other:"Other income (expense)",tax:"Income tax expense"}
+};
+// Order of the statement: z = section to fill, s = amount to calculate
+const LAYOUT={
+  single:["z:rev","s:totRev","z:exp","s:totExp","s:pretax","z:tax","s:ni"],
+  multi:["z:sales","z:cogs","s:gp","z:opex","s:totOpex","s:opInc","z:other","s:totOther","s:pretax","z:tax","s:ni"]
+};
+const SUBS={
+  single:{
+    totRev:["Total revenues and gains","Add every revenue and gain."],
+    totExp:["Total expenses and losses","Add every expense and loss, except income tax."],
+    pretax:["Income before income taxes","Total revenues and gains minus total expenses and losses."],
+    ni:["Net income","Income before income taxes minus income tax expense."]},
+  multi:{
+    gp:["Gross profit","Sales revenue minus cost of goods sold."],
+    totOpex:["Total operating expenses","Add the operating expenses. Cost of goods sold was already deducted above."],
+    opInc:["Operating income","Gross profit minus total operating expenses."],
+    totOther:["Total other income (expense)","Revenues and gains in this section minus expenses and losses. It can be negative."],
+    pretax:["Income before income taxes","Operating income plus total other income (expense)."],
+    ni:["Net income","Income before income taxes minus income tax expense."]}
+};
+let P,S,mode,sel;
+function wrongZone(a,z){
+  if(mode==="single"){
+    if(a.id==="tax") return "Even a single-step statement shows income tax on its own line, after income before taxes.";
+    if(z==="tax") return "This line is only for income tax expense.";
+    return a.side==="cr" ? "It has a credit balance, so it raises income." : "It has a debit balance, so it lowers income.";
+  }
+  if(a.id==="tax") return "Income tax comes near the bottom, after income before taxes.";
+  if(z==="tax") return "This line is only for income tax expense.";
+  if(a.id==="sales") return "This is what the company earns from its main business. It starts the statement.";
+  if(a.id==="cogs") return "Cost of goods sold gets its own line right under sales, so readers can see gross profit.";
+  if(a.multi==="opex") return z==="cogs" ? "This is not the cost of the products themselves. It is a cost of running the business."
+    : z==="sales" ? "This is an expense, not revenue." : "This cost comes from running the main business, so it belongs above operating income.";
+  if(a.id==="intexp") return "Interest is the cost of borrowing money, not of running the main business.";
+  if(z==="sales") return `This is income, but not from the main business. ${P.company} ${P.business}.`;
+  return "It comes from holding investments, not from the main business.";
+}
+function rightZone(a){
+  if(mode==="single") return a.id==="tax"?"Income tax has its own line on both formats.":a.side==="cr"?"All revenues and gains go together in a single-step statement.":"All expenses and losses go together in a single-step statement.";
+  return {sales:"The statement starts with sales.",cogs:"Next step: sales minus this gives gross profit.",opex:"A cost of running the main business, so it is part of operating income.",
+    other:"Not part of the main business, so it goes below operating income.",tax:"Income tax comes after income before taxes."}[a.multi];
+}
+function place(z){
+  if(!sel) return coach("info","Pick an account from the trial balance first, then choose its section.");
+  const st=S[mode], a=sel;
+  if(a[mode]===z){
+    st.placed[a.id]=1; if(!st.missed[a.id]) st.first++;
+    sel=null;
+    const all=P.accounts.every(x=>st.placed[x.id]);
+    coach("ok",`<b>${a.name}: correct.</b> ${rightZone(a)}${all?" <b>All accounts are placed. Now fill in the totals.</b>":""}`);
+    render();
+  }else{ st.missed[a.id]=1; coach("err",`<b>${a.name} doesn't go in "${ZONES[mode][z]}".</b> ${wrongZone(a,z)}`); }
+}
+function diag(k,g){ const A=P.ans[mode];
+  if(k==="opInc"&&g===A.pretax) return "You included other income (expense). Operating income stops before that section.";
+  if(k==="pretax"&&mode==="multi"&&g===A.opInc) return "That is operating income. Now add the other income (expense) section.";
+  if(k==="ni"&&g===A.pretax) return "That is income before taxes. Subtract income tax expense.";
+  if(k==="totExp"&&g===A.totExp+A.pretax-A.ni) return "You included income tax. It has its own line below.";
+  if(k==="totOther"){ const o=P.accounts.filter(a=>a.multi==="other"); if(g===o.reduce((t,a)=>t+a.amt,0)) return "You added everything. Interest expense and losses must be subtracted."; }
+}
+function render(){
+  const st=S[mode], keep=$("accts").scrollLeft;
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+  $("accts").replaceChildren(...P.accounts.map(a=>{
+    const b=el("button","acct"+(sel===a?" sel":""),`<span class="nm">${a.name}</span><span class="amt dr">${a.side==="dr"?num(a.amt):""}</span><span class="amt cr">${a.side==="cr"?num(a.amt):""}</span>`);
+    b.type="button"; b.disabled=!!st.placed[a.id]; b.draggable=!b.disabled; b.setAttribute("aria-pressed",sel===a);
+    b.onclick=()=>{ sel=sel===a?null:a; if(sel) coach("info",`<b>${a.name}</b> selected. Choose its section on the income statement.`); render(); [...$("accts").children][P.accounts.indexOf(a)].focus({preventScroll:true}); };
+    b.ondragstart=e=>{ sel=a; e.dataTransfer.setData("text/plain",a.id); e.dataTransfer.effectAllowed="move"; $("stmt").classList.add("armed"); };
+    return b;
+  }));
+  $("accts").scrollLeft=keep;
+  const box=$("stmt"); box.classList.toggle("armed",!!sel);
+  const all=P.accounts.every(x=>st.placed[x.id]);
+  document.querySelector(".tb").classList.toggle("empty",all);
+  box.replaceChildren(el("div","sheet-head",`${P.company}<br>Income Statement<small>For the Year Ended December 31, ${P.year}</small>`),...LAYOUT[mode].map(s=>{
+    const [t,k]=s.split(":");
+    if(t==="s"){ const f=st.fields[k]; f.lock(!all); return f; }
+    const z=el("div","zone"), h=el("button","",ZONES[mode][k]); h.type="button"; z.append(h);
+    P.accounts.filter(a=>st.placed[a.id]&&a[mode]===k).forEach(a=>{ const minus=mode==="multi"&&a.side==="dr"; z.append(el("div","line",`<span>${a.name}</span><span class="amt ${minus?"neg":""}">${money(minus?-a.amt:a.amt)}</span>`)); });
+    if(!all) z.append(el("div","slot",sel?`Place ${sel.name} here`:"Place accounts here"));
+    z.onclick=()=>place(k);
+    z.ondragover=e=>{e.preventDefault();z.classList.add("over")}; z.ondragleave=()=>z.classList.remove("over"); z.ondrop=e=>{e.preventDefault();z.classList.remove("over");place(k)};
+    return z;
+  }));
+  tie();
+}
+function tie(){
+  const n=P.accounts.length, tot=2*n+10, done=["single","multi"].reduce((t,m)=>t+Object.keys(S[m].placed).length+S[m].solved,0);
+  Ch4.progress(done,tot);
+  const v=m=>S[m].ni?money(P.ans[m].ni):"?", fin=done===tot;
+  $("tie").className="tie"+(fin?" done":"");
+  $("tie").innerHTML=`<div><div class="lbl">Net income, single-step</div><div class="val">${v("single")}</div></div><div class="val">=</div><div><div class="lbl">Net income, multiple-step</div><div class="val">${v("multi")}</div></div>
+   <div class="badge">${fin?"&#10003; Same net income":"Finish both statements"}</div>${fin?`<div class="score">You got <b>${S.single.first+S.multi.first} of ${tot}</b> right on the first try. The format changes what readers can see, such as gross profit and operating income. It never changes net income.</div>`:""}`;
+}
+function go(m){ mode=m; sel=null; render(); }
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ go(b.dataset.m); coach("info",mode==="single"?"Single-step: put all revenues and gains together, and all expenses and losses together.":"Multiple-step: separate the main business from everything else."); });
+function start(){
+  P=Ch4.genIncomeStatement(); S={};
+  for(const m of ["single","multi"]){
+    const st=S[m]={placed:{},missed:{},first:0,solved:0,fields:{}};
+    for(const [k,[label,formula]] of Object.entries(SUBS[m])) st.fields[k]=field({label,formula,answer:P.ans[m][k],big:k==="ni",diag:g=>diag(k,g),
+      done:first=>{ st.solved++; if(first) st.first++; if(k==="ni") st.ni=true; tie(); }});
+  }
+  $("story").innerHTML=`<h2>${P.company}, December 31, ${P.year}</h2><p>You are the staff accountant. ${P.company} ${P.business}. The year is over, and the CFO wants to see the same results in two formats.</p><p class="task">Prepare a single-step and a multiple-step income statement. Click an account, then its section. You can also drag it.</p>`;
+  go("single"); coach("info","Start with the single-step statement. Pick any account from the trial balance.");
+}
+Ch4.header("One Company, Two Income Statements",start); start();
+</script>
+</body></html>
