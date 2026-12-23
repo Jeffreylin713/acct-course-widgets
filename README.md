@@ -16,6 +16,9 @@ acct-auditing/
 widgets/<course>/*.html         One file per widget
 assets/courses.js               Registry: courses, chapters, widgets  <- edit this
 assets/site.js, style.css       Shared header/footer, helpers, styles
+assets/exercise.js, exercise.css  Class-exercise widgets: numbered rounds, input parsing, look
+assets/ch7.js, ch7.css          Chapter 7: arithmetic in answer boxes, journal-entry form
+tests/ch7.test.js               Solves random Chapter 7 rounds independently: node tests/ch7.test.js
 ```
 
 ## Add a widget

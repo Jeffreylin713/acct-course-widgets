@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bank reconciliation from the documents · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<link rel="stylesheet" href="../../assets/ch7.css">
+<style>
+  body.ex main .wrap{max-width:1240px}
+  .cols{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+  .docs{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;display:grid;gap:12px}
+  .tabs{display:none}
+  .doc{background:#fff;border:2px solid var(--line);border-radius:8px;padding:10px 14px 12px}
+  .doc h2{font-size:15px;margin:0 0 4px;padding-bottom:6px;border-bottom:1.5px solid var(--line)}
+  .doc.bank h2{color:var(--dr)}.doc.book h2{color:var(--cr)}
+  .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14.5px;min-height:25px}
+  .ln.tot{border-top:1.5px solid var(--ink);margin-top:3px;font-weight:bold}
+  .doc ol{margin:6px 0 0;padding-left:20px;font-size:14.5px;line-height:1.5}.doc li{margin-bottom:7px}
+  .pickable{font:bold 15px var(--mono);border:0;border-bottom:2px dotted var(--gold);background:none;padding:2px 3px;cursor:pointer;color:var(--ink)}
+  .pickable:hover{background:var(--gold-soft)}
+  .tick{color:var(--good);font-weight:bold;margin-right:4px}
+  .used{background:var(--good-soft);border-radius:4px;padding:1px 4px}
+  .stack{display:grid;gap:16px}
+  .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0 0}
+  .flow>div{padding:9px 11px;font-size:14px;line-height:1.4}
+  .flow h4{margin:0 0 6px;font-size:14px;font-weight:bold}
+  .fb1{background:var(--dr-soft)}.fb2{background:#f1f0fe}.fb3{background:var(--cr-soft)}
+  .pc{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:4px 0;border-top:1px solid rgba(28,25,23,.12);animation:in .25s ease}
+  .pc.unk{color:var(--muted)}
+  @keyframes in{from{opacity:0;transform:translateY(-4px)}}
+  .span{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px;color:#fff;font-size:14px;padding:6px 11px}
+  .span.k{background:var(--dr);width:66.667%;border-radius:0 0 0 8px}.span.o{background:var(--cr);width:66.667%;margin-left:33.333%;border-radius:0 0 8px 0}
+  .also{margin-top:10px!important;font-size:14.5px!important}
+  .tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:10px 0 14px}
+  .it{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:9px 12px;cursor:pointer;font-size:14px;color:var(--muted);line-height:1.4}
+  .it b{display:block;color:var(--ink);font-size:15px}
+  .it[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft);box-shadow:0 0 0 1px var(--gold)}
+  .rec{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .side{border:2px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .side h3{margin:0;padding:10px 14px;font-size:15px}
+  .side.bank h3{background:var(--dr-soft);color:var(--dr)}.side.book h3{background:var(--cr-soft);color:var(--cr)}
+  .side .ln{padding:3px 14px;min-height:32px}
+  .zone{display:block;width:calc(100% - 20px);margin:6px 10px;border:2px dashed var(--line);background:#fcfaf7;border-radius:7px;padding:9px;font-size:14.5px;min-height:44px;cursor:pointer;color:var(--ink)}
+  .zone:hover:not(:disabled),.zone.over{border-color:var(--gold);background:var(--gold-soft)}.zone:disabled{color:var(--muted);cursor:default}
+  .side .ln.tot{margin:auto 0 0;padding:9px 14px;background:var(--bg);font-size:15px}
+  .side.bank .tot .mono{color:var(--dr)}.side.book .tot .mono{color:var(--cr)}
+  .meet{text-align:center;margin-top:14px}
+  .post{display:grid;grid-template-columns:1fr auto;gap:4px 14px;max-width:380px;font-size:15px;margin-top:14px}.post .mono{text-align:right}
+  .post .t{border-top:1.5px solid var(--ink);padding-top:4px;font-weight:bold}
+  @media(max-width:940px){
+    .cols{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:0}
+    .docs{top:0;max-height:none;overflow:visible;z-index:5;background:var(--bg);padding:10px 0;border-bottom:2px solid var(--line);display:block}
+    .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px}
+    .tabs button{border:1.5px solid var(--line);background:#fff;border-radius:7px;min-height:42px;font-size:14px;padding:4px 2px;color:var(--ink);cursor:pointer}
+    .tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+    .docs.rest{position:static}
+    .doc{display:none;max-height:38vh;overflow:auto;padding:8px 12px}.doc.on{display:block}
+  }
+  @media(max-width:560px){.rec{grid-template-columns:minmax(0,1fr)}.flow>div{padding:8px 7px;font-size:13px}.flow h4{font-size:13px}.span{font-size:13px;padding:6px 8px}.box .calcs{font-size:15px}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 7</p><h1>Bank reconciliation from the documents</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Nobody made you a list of differences. Find them in the documents, reconcile the account, and record what's missing.</p></div></div>
+  <div class="wrap"><div class="cols">
+    <aside class="docs" id="docs" aria-label="Documents"></aside>
+    <div class="stack">
+      <section class="box" id="s1"></section>
+      <section class="box" id="s2"></section>
+      <section class="box" id="s3"></section>
+      <section class="box" id="s4"></section>
+    </div>
+  </div></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch7.js"></script>
+<script src="ch7-bank-reconciliation.gen.js"></script>
+<script>
+(() => {
+  const { num, money, rounds } = Exercise, { build, judge, gradeAmount } = BankRec, { calc, say, journal, summary } = Ch7, $ = id => document.getElementById(id);
+  const mono = n => `<span class="mono">${n < 0 ? "\u2212" : ""}${num(n)}</span>`;
+  let P, step, part, found, typed, placed, sel, miss, shown, tab;
+
+  function start(round) {
+    P = build(round); step = 1; part = "find"; found = []; typed = {}; placed = []; sel = null; miss = 0; shown = false; tab = "rec";
+    $("story").innerHTML = `You keep the books for <strong>${P.company}</strong>. It's ${P.cur} ${P.dCur.split(" ")[1]}, ${P.year}, and the bank says you have <strong>${money(P.bank1)}</strong>. Your books say <strong>${money(P.book1)}</strong>.`;
+    draw();
+  }
+  function draw() { docs(); stepSort(1); stepSort(2); stepRec(); stepEntry(); $("prog").textContent = step > 4 ? "Finished" : `Step ${step} of 4`; }
+  const go = id => { const h = $(id).querySelector("h2"); if (!h) return; h.tabIndex = -1; h.focus({ preventScroll: true }); $(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: innerWidth > 940 ? "start" : "center" }); };
+
+  /* Documents */
+  function docs() {
+    $("docs").classList.toggle("rest", step > 2);
+    const live = step < 3 && part === "find", at = $("docs").scrollTop, inner = [...document.querySelectorAll(".doc")].map(d => d.scrollTop);
+    const name = { right: `Check #${P.slip.no}, amount written`, wrong: `Check #${P.slip.no}, amount in the books`, bankErr: `${P.other} ${P.dep ? "deposit" : "check"}` };
+    const amt = (id, n, label) => {
+      const t = (n < 0 ? "\u2212" : "") + (label ? "" : "$") + num(n);
+      if (found.includes(id)) return `<span class="mono used"><span class="tick" aria-label="Found">✓</span>${t}</span>`;
+      return live ? `<button class="pickable" data-id="${id}" aria-label="${label || name[id]}, ${num(n)}">${t}</button>` : `<span class="mono">${t}</span>`;
+    };
+    const list = rows => rows.map(([id, label, n, tot]) => `<div class="ln ${tot ? "tot" : ""}"><span>${label}</span>${amt(id, n, label)}</div>`).join("");
+    const D = [["rec", `${P.prev} rec.`, "", `${P.prev} bank reconciliation`, list(P.docs.rec)], ["led", "Books", "book", `Your books: Cash in ${P.cur}`, list(P.docs.led)], ["stm", "Bank", "bank", `Bank statement for ${P.cur}`, list(P.docs.stm)],
+      ["note", "Notes", "", "What you know", `<ol>${P.docs.notes.map(n => `<li>${n.map(x => typeof x === "string" ? x : amt(x.id, x.amt)).join("")}</li>`).join("")}</ol>`]];
+    $("docs").innerHTML = `<div class="tabs" role="group" aria-label="Choose a document">${D.map(d => `<button data-tab="${d[0]}" aria-pressed="${d[0] === tab}">${d[1]}</button>`).join("")}</div>` +
+      D.map(d => `<div class="doc ${d[2]} ${d[0] === tab ? "on" : ""}"><h2>${d[3]}</h2>${d[4]}</div>`).join("");
+    $("docs").scrollTop = at; document.querySelectorAll(".doc").forEach((d, i) => { d.scrollTop = inner[i] || 0; });
+  }
+  $("docs").onclick = e => {
+    const t = e.target.closest("[data-tab]"), b = e.target.closest("[data-id]");
+    if (t) { tab = t.dataset.tab; docs(); $("docs").querySelector(`[data-tab="${tab}"]`).focus(); return; }
+    if (!b) return;
+    const id = b.dataset.id, j = judge(P, step, id);
+    if (j.ok) found.push(id); else miss++;
+    const all = P.find[step].every(x => found.includes(x));
+    if (all) part = "calc";
+    docs(); stepSort(step);
+    say($(`f${step}`), j.ok ? "ok" : "no", j.msg + (all ? " That's everything. Now work out the amounts below." : ""));
+    if (all) { const i = $(`s${step}`).querySelector("input"); i.focus({ preventScroll: innerWidth > 940 }); }
+    else { const n = $("docs").querySelector(`[data-id="${id}"]`) || [...$("docs").querySelectorAll(".pickable")].find(x => x.offsetParent); if (n) n.focus({ preventScroll: true }); $(`f${step}`).scrollIntoView({ block: "nearest" }); }
+  };
+
+  /* Steps 1 and 2: take apart the bank's total, then compare it with the books */
+  const FIELDS = {
+    1: p => [["depCleared", `${p.cur} deposits the bank has received`], ["dit", `Deposits in transit, ${p.dCur}`]],
+    2: p => [["disb", `${p.cur} checks per books, with #${p.slip.no} fixed`], ["chkCleared", `${p.cur} checks the bank has paid`], ["newOut", `${p.cur} checks still outstanding`], ["out", `All outstanding checks, ${p.dCur}`]]
+  };
+  function stepSort(s) {
+    const el = $("s" + s), D = s === 1, title = D ? "1. Find the deposits in transit" : "2. Find the outstanding checks";
+    el.classList.toggle("lock", step < s);
+    if (step < s) { el.innerHTML = `<h2>${title}</h2><p class="hint" style="margin:0">Opens after step ${s - 1}.</p>`; return; }
+    const need = P.find[s], got = found.filter(x => need.includes(x)), done = step > s, a = P.a, F = FIELDS[s](P), known = k => done || typed[k];
+    const nm = id => id === "dit0" ? `${P.prev} deposit in transit` : id === "bankErr" ? `${P.other} ${D ? "deposit" : "check"}` : `${P.prev} check #${P.checks0[+id.slice(1)].no}`;
+    const val = id => id === "dit0" ? P.dit0 : id === "bankErr" ? P.bankErr.amt : P.checks0[+id.slice(1)].amt;
+    const pc = (l, v) => `<div class="pc ${v === null ? "unk" : ""}"><span>${l}</span><span class="mono">${v === null ? "?" : num(v)}</span></div>`;
+    const word = D ? "deposits" : "checks", mid = D ? "depCleared" : "chkCleared", right = D ? "dit" : "newOut";
+    const bookTot = D ? P.bookRec : known("disb") ? a.disb : P.bookDisb;
+    el.innerHTML = `<h2>${title}</h2>
+      <p>${done ? `The bank's total and your books' total overlap. What's only in your books is what the bank hasn't ${D ? "received" : "paid"} yet.`
+        : `The bank's ${D ? "deposits received" : "checks processed"} total of <strong>${money(D ? P.bankRec : P.bankChk)}</strong> includes ${need.length === 1 ? `an amount that isn't one of your ${P.cur} ${word}` : `amounts that aren't your ${P.cur} ${word}`}. ${part === "find" ? `<strong>Click ${need.length === 1 ? "it" : "each one"} in the documents.</strong>` : ""}`}</p>
+      <div class="flow">
+        <div class="fb1"><h4>Only in the bank's total</h4>${got.map(i => pc(nm(i), val(i))).join("")}${got.length < need.length && !done ? pc(`${need.length - got.length} left to find`, null) : ""}</div>
+        <div class="fb2"><h4>In both totals</h4>${pc(`${P.cur} ${word} the bank has ${D ? "received" : "paid"}`, known(mid) ? a[mid] : null)}</div>
+        <div class="fb3"><h4>Only in your books' total</h4>${pc(D ? "Deposits in transit" : `${P.cur} checks still outstanding`, known(right) ? a[right] : null)}</div>
+      </div>
+      <div class="span k"><span>Bank's total</span><span class="mono">${num(D ? P.bankRec : P.bankChk)}</span></div>
+      <div class="span o"><span>Your books' total${D ? "" : known("disb") ? `, #${P.slip.no} fixed` : `, #${P.slip.no} still wrong`}</span><span class="mono">${num(bookTot)}</span></div>
+      ${!D && known("newOut") ? `<p class="also">Also still out from ${P.prev}: ${P.checks0.filter(c => !c.cleared).map(c => `#${c.no} for ${money(c.amt)}`).join(" and ")}.${done ? ` Together that makes <strong>${money(a.out)}</strong> of outstanding checks.` : ""}</p>` : ""}
+      ${part === "calc" && !done ? `<div class="calcs">${F.map(([k, l]) => `<label for="i-${k}">${l}</label>${typed[k] ? `<span class="mono">${num(a[k])}</span>` : `<input class="amt" id="i-${k}" autocomplete="off">`}`).join("")}</div>
+        <p class="hint" style="margin:10px 0 0">You can type arithmetic, like 5,000-1,200.</p>` : ""}
+      <div class="fb" id="f${s}" role="status" aria-live="polite"></div>
+      ${done ? "" : `<div class="row">${part === "calc" ? `<button class="b" data-act="check">Check amounts</button>` : ""}<button class="b quiet" data-act="show">${part === "calc" ? "Show amounts" : `Show me ${need.length === 1 ? "it" : "them"}`}</button></div>`}`;
+    el.querySelectorAll("[data-act]").forEach(b => b.onclick = () => b.dataset.act === "check" ? check(s) : show(s));
+    el.onkeydown = e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); check(s); } };
+  }
+  function check(s) {
+    const F = FIELDS[s](P).filter(([k]) => !typed[k]), keep = {};
+    F.forEach(([k]) => { keep[k] = $("i-" + k).value; });
+    // Right answers lock in; the first wrong or empty box gets the feedback
+    let bad = null, good = 0;
+    for (const [k] of F) {
+      const v = calc(keep[k]), g = v === null ? null : gradeAmount(P, k, v);
+      if (g && g.ok) { typed[k] = true; good++; } else if (!bad) bad = { k, g };
+      else if (bad && !bad.g && g) bad = { k, g };
+    }
+    if (!bad) return finishSort(s);
+    if (bad.g) miss++;
+    stepSort(s);
+    F.forEach(([k]) => { const i = $("i-" + k); if (i) { i.value = keep[k]; if (calc(keep[k]) !== null) i.classList.add("no"); } });
+    say($("f" + s), bad.g ? "no" : "tip", bad.g ? `${FIELDS[s](P).find(f => f[0] === bad.k)[1]}: ${bad.g.msg}` : keep[bad.k].trim() ? "That amount can't be read. Use a number or simple arithmetic." : good ? "Good so far. Fill in the next amount." : "Enter an amount first.");
+    $("i-" + bad.k).focus({ preventScroll: true });
+  }
+  function show(s) {
+    shown = true;
+    if (part === "find") { P.find[s].forEach(x => { if (!found.includes(x)) found.push(x); }); part = "calc"; docs(); stepSort(s); say($("f" + s), "tip", "These are the amounts to take out. Now work out the amounts below."); $("s" + s).querySelector("input").focus({ preventScroll: true }); }
+    else finishSort(s);
+  }
+  function finishSort(s) {
+    step = s + 1; part = "find"; if (step === 3) sel = P.items[0].id;
+    draw(); go("s" + step);
+  }
+
+  /* Step 3: the reconciliation */
+  const ZONES = [["bank", 1, "Add to bank balance"], ["bank", -1, "Deduct from bank balance"], ["book", 1, "Add to book balance"], ["book", -1, "Deduct from book balance"]];
+  const total = side => (side === "bank" ? P.bank1 : P.book1) + P.items.filter(i => i.side === side && placed.includes(i.id)).reduce((t, i) => t + i.dir * i.amt, 0);
+  function stepRec() {
+    const el = $("s3"), title = `3. Reconcile the ${P.cur} balances`;
+    el.classList.toggle("lock", step < 3);
+    if (step < 3) { el.innerHTML = `<h2>${title}</h2><p class="hint" style="margin:0">Opens after step 2.</p>`; return; }
+    const left = P.items.filter(i => !placed.includes(i.id)), done = !left.length;
+    const half = side => {
+      const mine = d => P.items.filter(i => i.side === side && i.dir === d && placed.includes(i.id)).map(i => `<div class="ln"><span>${i.name}${i.id === "slip" ? " recorded wrong" : ""}</span>${mono(i.dir * i.amt)}</div>`).join("");
+      const z = d => done ? "" : `<button class="zone" data-side="${side}" data-dir="${d}" ${sel ? "" : "disabled"}>${ZONES.find(x => x[0] === side && x[1] === d)[2]}</button>`;
+      return `<div class="side ${side}"><h3>${side === "bank" ? "Bank side" : "Book side"}</h3><div class="ln"><span>Balance per ${side === "bank" ? "bank statement" : "books"}</span>${mono(side === "bank" ? P.bank1 : P.book1)}</div>${mine(1)}${z(1)}${mine(-1)}${z(-1)}<div class="ln tot"><span>${done ? "Corrected balance" : "Balance so far"}</span>${mono(total(side))}</div></div>`;
+    };
+    el.innerHTML = `<h2>${title}</h2><p>${done ? "Both sides now show the cash you really have." : "Pick an item, then choose where it goes. You can also drag it. Ask yourself who doesn't know about it yet."}</p>
+      ${done ? "" : `<div class="tray" role="group" aria-label="Items to place">${left.map(i => `<button class="it" draggable="true" data-it="${i.id}" aria-pressed="${sel === i.id}"><b>${i.name}</b>${i.desc}${i.id === "slip" ? "" : `, ${money(i.amt)}`}</button>`).join("")}</div>`}
+      <div class="rec">${half("bank")}${half("book")}</div>
+      <div class="fb" id="f3" role="status" aria-live="polite"></div>
+      <div class="meet"><span class="badge ${done ? "ok" : ""}">${done ? `Reconciled at ${money(P.a.bank)}` : `${money(Math.abs(total("bank") - total("book")))} apart, ${left.length} to place`}</span></div>
+      ${done ? "" : `<div class="row"><button class="b quiet" id="show3">Place the rest for me</button></div>`}`;
+    el.querySelectorAll("[data-it]").forEach(b => {
+      b.onclick = () => { sel = b.dataset.it; stepRec(); $("s3").querySelector(`[data-it="${sel}"]`).focus({ preventScroll: true }); };
+      b.ondragstart = e => { sel = b.dataset.it; e.dataTransfer.setData("text/plain", sel); e.dataTransfer.effectAllowed = "move"; el.querySelectorAll("[data-it]").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+    });
+    el.querySelectorAll(".zone").forEach(z => {
+      z.onclick = () => place(z.dataset.side, +z.dataset.dir);
+      z.ondragover = e => { e.preventDefault(); z.classList.add("over"); }; z.ondragleave = () => z.classList.remove("over");
+      z.ondrop = e => { e.preventDefault(); place(z.dataset.side, +z.dataset.dir); };
+    });
+    if (!done) $("show3").onclick = () => { shown = true; placed = P.items.map(i => i.id); step = 4; draw(); say($("f3"), "tip", "Everything is placed. Check that you can explain each line before you go on."); go("s4"); };
+  }
+  function place(side, dir) {
+    const it = P.items.find(i => i.id === sel); if (!it) return;
+    if (it.side !== side || it.dir !== dir) {
+      miss++; stepRec(); say($("f3"), "no", `${it.name}: ${it.side !== side ? it.wrongSide : it.wrongDir}`);
+      $("s3").querySelector(`.zone[data-side="${side}"][data-dir="${dir}"]`).focus({ preventScroll: true }); return;
+    }
+    placed.push(it.id); const next = P.items.find(i => !placed.includes(i.id)); sel = next ? next.id : null;
+    if (!next) step = 4;
+    draw(); say($("f3"), "ok", `${it.name}: ${it.ok}`);
+    if (next) $("s3").querySelector(`[data-it="${sel}"]`).focus({ preventScroll: true }); else go("s4");
+  }
+
+  /* Step 4: the entry */
+  function stepEntry() {
+    const el = $("s4"), title = "4. Record the entry";
+    el.classList.toggle("lock", step < 4);
+    if (step < 4) { el.innerHTML = `<h2>${title}</h2><p class="hint" style="margin:0">Opens after step 3.</p>`; return; }
+    el.innerHTML = `<h2>${title}</h2><p id="ask">Your books show ${money(P.book1)}, but the corrected balance is ${money(P.a.book)}. Which items need an entry in your books? Combine them into one entry.</p><div id="je"></div><div id="end"></div>`;
+    journal($("je"), { accounts: P.accounts, rows: 4, ans: P.entry, label: "Adjusting entry", good: "Only the book-side items need an entry. The bank will catch up or fix its own mistake.",
+      onMiss: () => miss++, onDone: how => {
+        if (how === "shown") shown = true;
+        step = 5; $("prog").textContent = "Finished"; $("ask").hidden = true;
+        const d = P.a.book - P.book1;
+        $("end").innerHTML = `<div class="post"><span>Cash per books</span>${mono(P.book1)}<span>This entry</span>${mono(d)}<span class="t">Cash after the entry</span><span class="mono t">${num(P.a.book)}</span></div>
+          <p style="margin:14px 0 0"><strong>${P.company} really has ${money(P.a.book)}.</strong> ${summary(miss, shown)}</p><div class="row"><button class="b gold" id="again">New round</button></div>`;
+        $("again").onclick = () => document.querySelector("[data-new-round]").click();
+      } });
+  }
+  rounds(start);
+})();
+</script>
+</body></html>

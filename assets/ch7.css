@@ -1,0 +1,18 @@
+/* Chapter 7 widgets. Loads after exercise.css. */
+.pick{font-size:16px;padding:8px 6px;border:1.5px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%;min-height:42px}
+.jf tfoot td{border-bottom:0;font-size:14px}.jf tfoot .eq{color:var(--good)}.jf tfoot .off{color:var(--gold-ink)}
+.addl{border:0;background:none;color:var(--gold-ink);text-decoration:underline;font-size:15px;padding:10px 8px;cursor:pointer;min-height:42px}
+.box h3{font-size:16px;margin:18px 0 6px}
+.box p{margin:0 0 10px;font-size:15.5px;line-height:1.55}
+.calcs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;font-size:15.5px;margin-top:12px}
+.calcs .amt{width:150px}.calcs .mono{text-align:right;padding-right:8px}
+.hint{font-size:14px!important;color:var(--muted)}
+.lock{opacity:.6}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.choices button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;font-size:15px;min-height:44px;cursor:pointer;color:var(--ink);text-align:left}
+.choices button:hover{border-color:var(--gold)}
+.choices button.ok{border-color:var(--good);background:var(--good-soft)}
+.choices button:disabled{cursor:default}.choices button:disabled:not(.ok){opacity:.5}
+/* Phones: account on its own row, so long names stay readable */
+@media(max-width:560px){.jf,.jf thead,.jf tbody,.jf tfoot{display:block}.jf tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px 0;border-bottom:1px solid #eee7dc}
+  .jf tbody tr>td:first-child,.jf tfoot tr>td:first-child{grid-column:1/-1}.jf thead th:first-child{display:none}.jf td.n,.jf td,.jf th{width:auto;padding:0 4px;border:0}.jf .amt{width:100%}.calcs .amt{width:120px}}
