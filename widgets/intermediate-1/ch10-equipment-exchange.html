@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trading in old equipment: gain or loss? · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch10.css">
+<style>.sl{width:100%;accent-color:var(--gold);height:34px}
+.cmp{margin-bottom:12px}.cmp p{margin:0 0 3px;display:flex;justify-content:space-between;font-size:15px}
+.cmp .t{height:26px;border-radius:5px;background:#efe9df;overflow:hidden}.cmp .t div{height:100%;transition:width .3s}
+.gl{padding:8px 12px;border-radius:7px;background:var(--gold-soft);color:var(--gold-ink);margin:0 0 12px}
+.gl.gain{background:var(--good-soft);color:#14532d}.gl.loss{background:var(--bad-soft);color:#7f1d1d}</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 10</p><h1>Trading in old equipment: gain or loss?</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span class="bar"><i id="fill"></i></span><span id="prog"></span><button type="button" class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><div id="story"></div><p class="task">Record the trade twice, each time with a different fair value for the old equipment.</p></div></div>
+  <div class="wrap desk"><div class="steps" id="steps"></div><aside class="box watch" id="watch"></aside></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="../../assets/ch10-logic.js"></script><script src="../../assets/ch10.js"></script>
+<script>
+const { el, money, num, Lesson, rounds } = Ch10UI, $ = id => document.getElementById(id);
+rounds(round => {
+  const P = Ch10.Exchange.make(round), X = Ch10.Exchange, base = { cost: P.cost, accum: P.accum, cash: P.cash }, know = { book: false, fair: null };
+  $("story").innerHTML = `<p>${P.company} trades in its old ${P.thing} for a new model and pays <b>${money(P.cash)}</b> in cash. The old one cost <b>${money(P.cost)}</b> and has <b>${money(P.accum)}</b> of accumulated depreciation. The exchange has commercial substance.</p>`;
+  const top = Math.max(P.cost, P.book * 1.5);
+  const bar = (name, v, color) => el("div", { class: "cmp" }, el("p", null, name, el("span", { class: "mono" }, v == null ? "?" : money(v))), el("div", { class: "t" }, el("div", { style: `width:${v == null ? 0 : v / top * 100}%;background:${color}` })));
+  function watch() {
+    $("watch").replaceChildren(el("h2", null, "The old equipment"), bar("Original cost", P.cost, "#a8a095"), bar("Book value", know.book ? P.book : null, "var(--dr)"), bar("Fair value", know.fair, "var(--gold)"),
+      el("p", { class: "how" }, "Fair value above book value means a gain. Below it means a loss."));
+  }
+  const T = new Lesson($("steps"), 9, box => {
+    const at = el("strong", { class: "mono" }), gl = el("p", { class: "gl" }), body = el("tbody");
+    const lo = Math.round(P.book * 0.5 / 5000) * 5000;
+    const step = 5000, hi = lo + 2 * (P.book - lo), s = el("input", { type: "range", class: "sl", min: lo, max: hi, step, value: P.book, "aria-label": "Fair value of the old equipment" });
+    const draw = () => {
+      const f = { ...base, fair: +s.value }, r = X.solve(f); at.textContent = money(f.fair); know.fair = f.fair; watch();
+      gl.className = "gl " + r.kind; gl.textContent = r.kind === "none" ? "Fair value equals book value, so there is no gain or loss." : `${r.kind === "gain" ? "Gain" : "Loss"} of ${money(Math.abs(r.diff))}. The new equipment is recorded at ${money(r.newCost)}.`;
+      body.replaceChildren(...X.entry(f).map(l => el("tr", null, el("td", { class: l.side === "cr" ? "in" : "" }, l.account), el("td", { class: "n mono" }, l.side === "dr" ? num(l.amount) : ""), el("td", { class: "n mono" }, l.side === "cr" ? num(l.amount) : ""))));
+    };
+    s.addEventListener("input", draw); draw();
+    box.classList.remove("finish"); box.append(el("h2", null, "Both trades recorded. Now move the fair value."), el("p", { class: "how" }, "Which lines of the entry change, and which never do?"),
+      el("p", null, "Fair value of the old equipment: ", at), s, gl, el("table", { class: "je" }, el("thead", null, el("tr", null, el("th", null, "Account"), el("th", null, "Debit"), el("th", null, "Credit"))), body));
+  });
+  watch();
+  const trade = (c, i) => [`${i + 2}. ${i ? "Same trade, but the" : "The"} old equipment is worth ${money(c.f.fair)}`, null, (b, d) => {
+    know.fair = c.f.fair; watch();
+    b.append(el("p", { class: "how" }, "Is there a gain or a loss on the exchange?"), ...T.choose("k" + i, "Gain or loss", [["gain", "Gain"], ["loss", "Loss"]],
+      v => ({ ok: v === c.S.kind, msg: `Fair value of ${money(c.f.fair)} is ${c.S.kind === "gain" ? "more" : "less"} than book value of ${money(P.book)}, ` + (v === c.S.kind ? `so it's a ${v}.` : `so it isn't a ${v}.`) }),
+      () => b.append(T.ask(c.blanks.amount, () => b.append(T.ask(c.blanks.newCost, () => b.append(T.journal({ id: "je" + i, date: "Journal entry", want: c.entry, accounts: X.ACCOUNTS }, d))))))));
+  }];
+  T.run([["1. Start with book value", null, (b, d) => b.append(T.ask(P.bookBlank, () => { know.book = true; watch(); d(); }))], ...P.cases.map(trade)]);
+});
+</script>
+</body></html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goodwill: what did the buyer really pay for? · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch10.css">
+<style>.je td.n{width:140px}.pick{width:100%;border-radius:7px;font:bold 15px var(--mono)!important;text-align:right;padding:8px 9px}
+.meas{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between}
+.hb{height:44px;border-radius:6px;background:#efe9df;display:flex;overflow:hidden;margin-bottom:14px}
+.hb div{transition:width .45s;height:100%}.hb .pay{background:var(--ink)}.hb .na{background:var(--dr)}
+.hb .gw{background:repeating-linear-gradient(45deg,#fef3c7 0 7px,#f0a63c 7px 11px)}
+.pickt .msg{padding:0 8px 8px}
+@media(max-width:560px){.pickt td.n{width:104px}.pick{font-size:12.5px!important;padding:8px 4px}}</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 10</p><h1>Goodwill: what did the buyer really pay for?</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span class="bar"><i id="fill"></i></span><span id="prog"></span><button type="button" class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><div id="story"></div><p class="task">You work for the buyer. Find the amount recorded as goodwill, then record the purchase.</p></div></div>
+  <div class="wrap desk"><div class="steps" id="steps"></div><aside class="box watch" id="watch"></aside></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="../../assets/ch10-logic.js"></script><script src="../../assets/ch10.js"></script>
+<script>
+const { el, money, num, Lesson, rounds } = Ch10UI, $ = id => document.getElementById(id);
+rounds(round => {
+  const P = Ch10.Goodwill.make(round), B = P.blanks, S = P.S, got = {};
+  $("story").innerHTML = `<p>On ${P.date}, <strong>${P.buyer}</strong> buys all of the outstanding common stock of <strong>${P.target}</strong> for <b>${money(P.price)}</b> in cash.</p>`;
+  const scale = Math.max(P.price, S.assets);
+  function watch() {
+    const net = Math.max(0, P.lines.reduce((t, l) => t + (got[l.id] ? (l.kind === "asset" ? l.fair : -l.fair) : 0), 0)), all = P.lines.every(l => got[l.id]);
+    $("watch").replaceChildren(el("h2", null, "Price vs. what it bought"),
+      el("p", { class: "meas" }, "Price paid", el("span", { class: "mono" }, money(P.price))), el("div", { class: "hb" }, el("div", { class: "pay", style: `width:${P.price / scale * 100}%` })),
+      el("p", { class: "meas" }, "Net identifiable assets", el("span", { class: "mono" }, got.net ? money(S.net) : "?")),
+      el("div", { class: "hb" }, el("div", { class: "na", style: `width:${net / scale * 100}%` }), all ? el("div", { class: "gw", style: `width:${(P.price - net) / scale * 100}%` }) : null),
+      el("p", { class: "how" }, got.goodwill ? `The striped gap is goodwill: ${money(S.goodwill)}.` : all ? "The striped gap is what the buyer paid beyond the net assets. How big is it?" : "The blue bar grows with each asset and shrinks with each liability."));
+  }
+  const T = new Lesson($("steps"), 8, box => box.append(el("h2", null, "Purchase recorded"),
+    el("p", null, `${P.buyer} paid ${money(P.price)} for net assets worth ${money(S.net)}. The extra ${money(S.goodwill)} is goodwill, which covers things that can't be identified separately, such as reputation and trained people.`)));
+  watch();
+  T.run([
+    ["1. Pick the right numbers", "For each line, choose the amount the buyer should use.", (b, d) => {
+      const ok = T.after(5, d), body = el("tbody");
+      P.lines.forEach(l => {
+        const msg = el("p", { class: "msg", role: "status" }), btn = {};
+        ["book", "fair"].forEach(c => btn[c] = el("button", { type: "button", class: "pick", "aria-label": `${l.name}, ${c} value ${money(l[c])}`, onclick: () => {
+          const r = Ch10.Goodwill.grade(l, c); btn[c].classList.add(r.ok ? "ok" : "no"); msg.textContent = r.msg; msg.className = "msg " + (r.ok ? "ok" : "no");
+          if (!r.ok) return T.miss(l.id);
+          btn.book.disabled = btn.fair.disabled = true; got[l.id] = true; T.hit(l.id); watch(); ok();
+        } }, num(l[c])));
+        body.append(el("tr", null, el("td", null, l.name), el("td", { class: "n" }, btn.book), el("td", { class: "n" }, btn.fair)), el("tr", null, el("td", { colspan: 3, style: "padding:0" }, msg)));
+      });
+      b.append(el("table", { class: "je pickt" }, el("thead", null, el("tr", null, el("th", null, P.target), el("th", null, "Book value"), el("th", null, "Fair value"))), body));
+    }],
+    ["2. Find goodwill", null, (b, d) => b.append(T.ask(B.net, () => { got.net = true; watch(); b.append(T.ask(B.goodwill, () => { got.goodwill = true; watch(); d(); })); }))],
+    ["3. Record the purchase", "Enter each amount on the debit or credit side.", (b, d) => b.append(T.journal({ id: "je", date: P.date, want: P.entry, fixed: true }, d))]
+  ]);
+});
+</script>
+</body></html>

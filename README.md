@@ -22,6 +22,8 @@ assets/ch6.js, ch6.css           Chapter 6 widgets: step-by-step entries, answer
 tests/ch6.test.js               Same check for Chapter 6: node tests/ch6.test.js
 assets/ch7.js, ch7.css          Chapter 7: arithmetic in answer boxes, journal-entry form
 tests/ch7.test.js               Solves random Chapter 7 rounds independently: node tests/ch7.test.js
+assets/ch10-logic.js, ch10.js, ch10.css  Chapter 10 widgets: problems and answers, page pieces, look
+tests/ch10.test.js              Same check for Chapter 10: node tests/ch10.test.js
 ```
 
 ## Add a widget
