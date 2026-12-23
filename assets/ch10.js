@@ -1,7 +1,7 @@
 /* Chapter 10 widgets: shared page pieces (progress, number boxes, month bars, journal entry). */
 (function () {
   "use strict";
-  const L = window.Ch10, { parse, num, money, rounds } = window.Exercise;
+  const L = window.Ch10, parse = L.read, { num, money, rounds } = window.Exercise;
 
   function el(tag, attrs, ...kids) {
     const n = document.createElement(tag);
@@ -60,17 +60,21 @@
         input.value = b.unit === "%" ? b.ans : num(b.ans); input.readOnly = true; input.className = "amt ok"; show.hidden = true;
         say(msg, b.how, true); this.hit(b.id, shown); if (onOk) onOk();
       };
-      input.addEventListener("input", () => { if (!input.readOnly) input.className = "amt"; });
-      input.addEventListener("change", () => {
+      let last = null; // the text already checked, so leaving the box doesn't check it twice
+      input.addEventListener("input", () => { last = null; if (!input.readOnly) input.className = "amt"; });
+      const check = () => {
         if (input.readOnly || !input.value.trim()) return;
-        const r = L.check(b, parse(input.value.replace(/%\s*$/, "")));
+        last = input.value;
+        const r = L.check(b, parse(input.value));
+        if (r.blank) r.msg = L.blankMsg(input.value);
         if (r.ok) return right(false);
         input.className = "amt no"; say(msg, r.msg, false);
         if (!r.blank && this.miss(b.id) >= 2) show.hidden = false;
-      });
+      };
+      input.addEventListener("blur", () => { if (input.value !== last) check(); });
       input.addEventListener("keydown", e => {
         if (e.key !== "Enter") return;
-        e.preventDefault(); input.blur();
+        e.preventDefault(); check();
         const next = input.readOnly ? [...this.root.querySelectorAll(".amt")].find(x => !x.readOnly && !x.disabled) : input;
         if (next) next.focus({ preventScroll: next !== input });
       });
