@@ -91,6 +91,17 @@ window.SITE = {
             desc: "Each round draws periodic or perpetual with FIFO, LIFO or average cost. Find ending inventory and cost of goods sold. Practice for E8-13 and E8-14.",
             href: "../widgets/intermediate-1/ch8-cost-flow.html", status: "live" }
         ]},
+        { name: "Chapter 9: Inventories, additional issues", widgets: [
+          { title: "Between the floor and the ceiling",
+            desc: "Find the ceiling, floor and market for five products, then apply lower of cost or market. Practice for E9-5.",
+            href: "../widgets/intermediate-1/ch9-lower-of-cost-or-market.html", status: "live" },
+          { title: "Changing the inventory method",
+            desc: "Record a change between FIFO and average cost and work out the effect on last year's cost of goods sold. Practice for E9-24.",
+            href: "../widgets/intermediate-1/ch9-method-change.html", status: "live" },
+          { title: "The inventory error that fixes itself",
+            desc: "Follow two ending inventory errors through the statements, then correct the books. Practice for E9-25.",
+            href: "../widgets/intermediate-1/ch9-inventory-errors.html", status: "live" }
+        ]},
         { name: "Chapter 10: Property, plant, and equipment", widgets: [
           { title: "Land and building: what goes in the cost?",
             desc: "Sort the costs, split one price between two assets, then see what changes if the building is torn down. (Like E10-3)",

@@ -24,7 +24,13 @@
     return { n, k, fee, up, back, p1, p2, v1: ev(p1), v2: ev(p2) };
   }
   // The expected bonus must stay positive (so it's a receivable, not a refund owed) and split evenly by month.
-  const good = q => [q.v1, q.v2].every(v => v >= q.n * 100 && v % (q.n * 10) === 0) && q.up <= q.fee * q.n * 0.15 && q.back <= q.fee * q.n * 0.15;
+  // Different steps must give different numbers. Otherwise a wrong method can land on the right answer,
+  // or a mistake can match two explanations. For the same reason the change never comes exactly halfway.
+  const distinct = q => {
+    const c = q.k / q.n, a = [q.v1, q.v2, q.v1 / q.n, q.v2 / q.n, q.v1 * c, q.v2 * c, Math.abs(q.v2 - q.v1), Math.abs(q.v2 - q.v1) * c, Math.abs(q.v2 - q.v1) / q.n].map(Math.round);
+    return new Set(a).size === a.length && q.k * 2 !== q.n;
+  };
+  const good = q => distinct(q) && [q.v1, q.v2].every(v => v >= q.n * 100 && v % (q.n * 10) === 0) && q.up <= q.fee * q.n * 0.15 && q.back <= q.fee * q.n * 0.15;
 
   function build(round) {
     const r = X.rng(round), t = r.pick(THEMES);
@@ -36,20 +42,21 @@
     const other = p => 100 - p;
     const expected = (p, tp, label, was) => ({
       id: "tp", label, ans: tp,
-      wrong: [[(p * lo + other(p) * hi) / 100, "The two chances are swapped. The bigger price goes with the chance of the bonus."],
+      wrong: (was ? [[was, "That's the old estimate. Use the new chance."]] : []).concat([[(p * lo + other(p) * hi) / 100, "The two chances are swapped. The bigger price goes with the chance of the bonus."],
         [fixed + p * up / 100, `You counted only the good outcome. There's also a ${other(p)}% chance of the refund.`],
-        [hi, "That's the best case. Weight both outcomes by their chances."], [(hi + lo) / 2, `That's the simple average. Weight the two prices ${p}/${other(p)}.`]].concat(was ? [[was, "That's the old estimate. Use the new chance."]] : []),
+        [p * hi / 100, `You counted only the outcome with the bonus. Add ${other(p)}% × ${$(lo)}.`], [tp - fixed, `That's only the expected bonus. Add the ${n} monthly payments.`],
+        [hi, "That's the best case. Weight both outcomes by their chances."], [fixed, "That's the monthly payments alone. The expected price also has a share of the bonus and the refund."], [(hi + lo) / 2, `That's the simple average. Weight the two prices ${p}/${other(p)}.`]]),
       hint: `Multiply each price by its chance, then add: ${p}% × ${$(hi)} + ${other(p)}% × ${$(lo)}.`
     });
     const net = (c, b) => ({ [CASH]: c, [BR]: b, [REV]: -(c + b) });
 
     const s1 = { title: "Set the price", when: "Start of the contract", text: `The company sees a <strong>${p1}%</strong> chance of the bonus and a ${other(p1)}% chance of the refund.`, phases: [
       { type: "fields", ask: "What could the whole contract pay?", fields: [
-        { id: "hi", label: "Total with the bonus", ans: hi, wrong: [[fixed, "That's the monthly payments alone. Add the bonus."], [fee + up, `The client pays ${$(fee)} every month for ${n} months.`]], hint: `Start with ${n} payments of ${$(fee)}, then add the bonus.` },
-        { id: "lo", label: "Total with the refund", ans: lo, wrong: [[fixed, "That's the monthly payments alone. Take off the refund."], [fixed + back, "A refund goes back to the client, so subtract it."]], hint: `Start with ${n} payments of ${$(fee)}, then take off the refund.` }],
+        { id: "hi", label: "Total with the bonus", ans: hi, wrong: [[lo, "That's the total with the refund. Add the bonus instead."], [fixed, "That's the monthly payments alone. Add the bonus."], [fee + up, `The client pays ${$(fee)} every month for ${n} months.`]], hint: `Start with ${n} payments of ${$(fee)}, then add the bonus.` },
+        { id: "lo", label: "Total with the refund", ans: lo, wrong: [[hi, "That's the total with the bonus. Take off the refund instead."], [fixed, "That's the monthly payments alone. Take off the refund."], [fixed + back, "A refund goes back to the client, so subtract it."]], hint: `Start with ${n} payments of ${$(fee)}, then take off the refund.` }],
         why: `${n} × ${$(fee)} = ${$(fixed)}. Then add ${$(up)} or take off ${$(back)}.` },
       { type: "fields", ask: "What does the company expect?", fields: [expected(p1, tp1, "Expected transaction price"),
-        { id: "m", label: "Revenue per month", note: `Spread evenly over ${n} months`, ans: tp1 / n, wrong: [[fee, "That's the cash each month. Spread the whole expected price, with the bonus part."], [hi / n, "That spreads the best case. Spread the expected price."]], hint: `Divide the expected price by ${n} months.` }],
+        { id: "m", label: "Revenue per month", note: `Spread evenly over ${n} months`, ans: tp1 / n, wrong: [[fee, "That's the cash each month. Spread the whole expected price, with the bonus part."], [hi / n, "That spreads the best case. Spread the expected price."], [m1, `That's only the bonus part. The ${$(fee)} of cash is revenue too.`]], hint: `Divide the expected price by ${n} months.` }],
         why: `${p1}% × ${$(hi)} + ${other(p1)}% × ${$(lo)} = ${$(tp1)}. Then ${$(tp1)} ÷ ${n} = ${$(tp1 / n)} a month. That's ${$(fee)} of cash plus ${$(m1)} of expected bonus.` }] };
 
     const monthly = (m, tp, extra) => ({
@@ -65,13 +72,14 @@
     const gap = Math.abs(chg), drop = chg < 0;
     const s3 = { title: "The estimate changes", when: `Start of month ${k + 1}`, text: `At the start of the ${ORD[k + 1]} month, the company changes the chance of the bonus from ${p1}% to <strong>${p2}%</strong>.`, phases: [
       { type: "fields", ask: "Work out the new balance", fields: [expected(p2, tp2, "New expected price", tp1),
-        { id: "was", label: `${BR} now`, note: `Recorded over ${WORD[k]} months`, ans: before, wrong: [[m1, `That's one month. The company recorded it ${WORD[k]} times.`], [v1, `That's all ${n} months. Only ${k} are recorded so far.`]], hint: `${k} months at ${$(m1)} each.` },
+        { id: "was", label: `${BR} now`, note: `Recorded over ${WORD[k]} months`, ans: before, wrong: [[m1, `That's one month. The company recorded it ${k === 2 ? "twice" : WORD[k] + " times"}.`], [v1, `That's all ${n} months. Only ${k} are recorded so far.`]], hint: `${k} months at ${$(m1)} each.` },
         { id: "to", label: `${BR} should be`, note: "Under the new estimate", ans: target, wrong: [[v2, `That's the new expected bonus for all ${n} months. Only ${k} are done.`], [m2, `That's one month under the new estimate. ${k} months are done.`], [before, "That's the balance under the old estimate."]], hint: `Take the new expected bonus, ${$(v2)}, divide by ${n}, and multiply by the ${k} months done.` }],
         why: `${p2}% × ${$(hi)} + ${other(p2)}% × ${$(lo)} = ${$(tp2)}, so the expected bonus is now ${$(v2)}. The balance has to go from ${$(before)} to ${$(target)}, ${drop ? "down" : "up"} ${$(gap)}.` },
       { type: "entry", ask: "Record the catch-up", accounts: ACCOUNTS, ans: { [BR]: chg, [REV]: -chg },
         wrong: [{ net: { [BR]: -chg, [REV]: chg }, msg: drop ? `The chance went down, so ${BR} and revenue both come down.` : `The chance went up, so ${BR} and revenue both go up.` },
           { net: { [BR]: v2 - v1, [REV]: v1 - v2 }, msg: `That's the change for all ${n} months. Catch up only the ${k} months already recorded.` },
           { net: { [BR]: m2 - m1, [REV]: m1 - m2 }, msg: `That's the change for one month. ${k} months need fixing.` },
+          { net: { [BR]: (m2 - m1) * left, [REV]: (m1 - m2) * left }, msg: `That's the change for the ${left} months still to come. Catch up the ${k} months already recorded.` },
           { net: { [BR]: target, [REV]: -target }, msg: `${$(target)} is where the balance should end up. Record only the change to get there.` }],
         hints: { [CASH]: "No cash moves when an estimate changes.", [DEF]: def, [BR]: `Move ${BR} from ${$(before)} to ${$(target)}.`, [REV]: "Revenue changes by the same amount as the receivable." },
         why: `${BR} goes from ${$(before)} to ${$(target)}, so revenue is ${drop ? "reduced" : "increased"} by ${$(gap)} in month ${k + 1}. Earlier months aren't restated.` }] };
@@ -83,13 +91,15 @@
       ? { ans: { [CASH]: up, [BR]: -v2, [REV]: -(up - v2) },
           wrong: [{ net: { [CASH]: up, [REV]: -up }, msg: `${$(v2)} of this bonus is already in revenue and sitting in ${BR}. Collect that first. Only the rest is new revenue.` },
             { net: { [CASH]: up, [BR]: -up }, msg: `${BR} only holds ${$(v2)}. The rest of the cash is new revenue.` },
-            { net: { [CASH]: up, [BR]: -v1, [REV]: -(up - v1) }, msg: `${$(v1)} was the first estimate. ${BR} ended at ${$(v2)}.` }],
+            { net: { [CASH]: up, [BR]: -v1, [REV]: -(up - v1) }, msg: `${$(v1)} was the first estimate. ${BR} ended at ${$(v2)}.` },
+            { net: { [CASH]: -back, [BR]: -v2, [REV]: back + v2 }, msg: "The target was met, so the company collects the bonus. There's no refund." }],
           why: `The bonus is ${$(up)}. ${$(v2)} was already recorded as expected, so the other ${$(up - v2)} is revenue now.`,
           hints: { [CASH]: `The client pays the ${$(up)} bonus.`, [BR]: `Clear the ${$(v2)} in ${BR}.`, [DEF]: "Nothing was paid in advance.", [REV]: "Revenue is the part of the bonus that wasn't recorded yet." } }
       : { ans: { [CASH]: -back, [BR]: -v2, [REV]: back + v2 },
           wrong: [{ net: { [CASH]: -back, [REV]: back }, msg: `The refund is right. But ${$(v2)} is still in ${BR}, and that bonus isn't coming.` },
             { net: { [BR]: -v2, [REV]: v2 }, msg: `The receivable is cleared. The company also has to pay the ${$(back)} refund.` },
-            { net: { [CASH]: -back, [BR]: -v1, [REV]: back + v1 }, msg: `${$(v1)} was the first estimate. ${BR} ended at ${$(v2)}.` }],
+            { net: { [CASH]: -back, [BR]: -v1, [REV]: back + v1 }, msg: `${$(v1)} was the first estimate. ${BR} ended at ${$(v2)}.` },
+            { net: { [CASH]: up, [BR]: -v2, [REV]: -(up - v2) }, msg: "The target was missed, so there's no bonus. The company pays the refund." }],
           why: `Revenue comes down by the ${$(back)} refund and by the ${$(v2)} of bonus that was expected but never came.`,
           hints: { [CASH]: `The company pays a ${$(back)} refund, so cash goes out.`, [BR]: `Clear the ${$(v2)} in ${BR}.`, [DEF]: "Nothing was paid in advance.", [REV]: "Reduce revenue by the refund plus the bonus that never came." } };
     const s5 = { title: "The result", when: `After month ${n}`, text: `The target was <strong>${earned ? "met" : "missed"}</strong>. ${earned ? `${t.client} pays the ${$(up)} bonus.` : `The company refunds ${$(back)} to ${t.client}.`} All ${n} monthly payments are already recorded.`,

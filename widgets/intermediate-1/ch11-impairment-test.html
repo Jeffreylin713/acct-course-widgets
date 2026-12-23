@@ -36,7 +36,7 @@
   Ch11.head("Test assets for impairment");
   Ch11.rounds(round => {
     const P = L.impair(round);
-    $("story").innerHTML = `<p>${P.company} runs ${P.noun} in several areas, and customer traffic has been falling in some of them. Management tests four groups of ${P.noun} for impairment at the end of ${P.year}. All amounts are in millions of dollars.</p>
+    $("story").innerHTML = `<p>${P.company} runs ${P.noun} in several areas, and customer traffic has been falling in some of them. The company plans to keep them all, but management tests four groups of ${P.noun} for impairment at the end of ${P.year}. All amounts are in millions of dollars.</p>
       <p class="task">Run the two steps for each group. Enter 0 when there is no loss.</p>`;
     $("end").hidden = true;
     const traps = P.cases.filter(c => c.kind === "trap");

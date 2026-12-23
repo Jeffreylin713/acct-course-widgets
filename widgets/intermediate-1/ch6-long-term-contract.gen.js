@@ -32,22 +32,26 @@
     const r = X.rng(round), lossYear = r.chance(0.2);      // one year shows a loss after costs jump
     let q, s;
     do { q = attempt(r); s = q && solve(q); }
-    while (!s || s.price - s.est[2] < 5 || s.est[2] > s.price * 0.95 || s.cost.some(c => c < 5) || s.revYear.some(v => v < 5) || s.gp.some(g => g === 0) || s.gp.some(g => g < 0) !== lossYear);
+    while (!s || s.price - s.est[2] < 5 || s.est[2] > s.price * 0.95 || s.cost.some(c => c < 5) || s.revYear.some(v => v < 5) || s.gp.some(g => g === 0) || s.etc[0] === s.cum[0] || s.etc[1] === s.cum[0] || s.etc[1] === s.cum[1] || s.gp.some(g => g < 0) !== lossYear);
     const [company, what, city] = r.pick(PROJECTS), year = r.int(2026, 2029), years = [year, year + 1, year + 2];
     const { price, est, cum, rev, revYear, cost, etc, pct, gp } = s, profit = price - est[2];
     const show = p => (Math.round(p * 10) / 10).toFixed(Number.isInteger(Math.round(p * 1e6) / 1e6) ? 0 : 1) + "%";
 
+    // What a student gets by rounding the percentage too early: 66.7% used as 67% or 66%.
+    const rounded = (i, less) => i === 2 || Number.isInteger(pct[i]) ? [] : [Math.round(pct[i]), Math.floor(pct[i]), Math.floor(pct[i] * 10) / 10]
+      .flatMap(p => [price * p / 100 - less, Math.round(price * p / 100) - less])
+      .map(v => [v, "Close. This looks like a rounded percentage. Divide cost to date by estimated total cost and multiply by the price in one step."]);
     const over = years.map((y, i) => {
       const f = [];
       if (i) f.push({ id: "cum", label: "Cost to date", ans: cum[i], wrong: [[cost[i], `That's ${y} alone. Add the earlier costs.`], [est[i], "That includes costs that haven't happened yet."]], hint: `Add up the costs from ${years[0]} through ${y}.` });
       if (i < 2) f.push({ id: "est", label: "Estimated total cost", ans: est[i],
         wrong: [[etc[i], "That's only the cost still to come. Add the cost to date."], [cost[i] + etc[i], `You left out the costs from ${years[0]}. Use cost to date plus cost still to come.`], [cum[i], "That's cost to date. Add the cost still to come."]].concat(i ? [[est[0], `That's last year's estimate. Update it with the ${y} numbers.`]] : []), hint: "Cost to date plus estimated cost to complete." });
-      f.push({ id: "pct", label: "Percent complete", unit: "%", ans: pct[i], tol: i < 2 && !Number.isInteger(pct[i]) ? 0.5 : 0, ok: i < 2 && !Number.isInteger(Math.round(pct[i] * 1e6) / 1e6) ? `Right, about ${show(pct[i])}. Keep the decimals for the next line.` : "",
+      f.push({ id: "pct", label: "Percent complete", unit: "%", ans: pct[i], tol: i < 2 && !Number.isInteger(pct[i]) ? 0.5 : 0, ok: i < 2 && !Number.isInteger(Math.round(pct[i] * 1e6) / 1e5) ? `Right, about ${show(pct[i])}. Keep the decimals for the next line.` : "",
         wrong: i === 2 ? [] : [[cum[i] / etc[i] * 100, "You divided by the cost still to come. Divide by the estimated total cost."], [cum[i] / price * 100, "You divided by the contract price. Percent complete compares cost with cost."], [cost[i] / est[i] * 100, `That uses ${y}'s cost alone. Use cost to date.`]],
-        hint: i === 2 ? "The project is finished." : "Cost to date divided by estimated total cost." });
-      if (i) f.push({ id: "rev", label: "Revenue to date", ans: rev[i], tol: i < 2 ? 0.25 : 0, wrong: [[price * cost[i] / est[i], `That's based on ${y}'s cost alone. Use percent complete to date.`]], hint: `Percent complete times the ${n$(price)} price.` });
-      f.push({ id: "ry", label: `Revenue in ${y}`, ans: revYear[i], tol: 0.25, wrong: (i ? [[rev[i], `That's revenue to date. Take off the ${n$(rev[i - 1])} recorded through ${years[i - 1]}.`], [rev[i] - revYear[i - 1], `Take off all revenue recorded through ${years[i - 1]}, not just that year's.`]] : [[price, "That's the whole price. Only part of the work is done."]]).filter(w => w[0] !== revYear[i]), hint: i ? "Revenue to date minus revenue recorded in earlier years." : `Percent complete times the ${n$(price)} price.` });
-      f.push({ id: "gp", label: `Gross profit in ${y}`, ans: gp[i], tol: 0.25, wrong: [[revYear[i] - cum[i], `Subtract only the ${y} cost, not cost to date.`], [rev[i] - cum[i], `That's gross profit to date. Use ${y}'s revenue and cost.`], [profit, "That's the profit on the whole contract."]], hint: `Revenue in ${y} minus the ${n$(cost[i])} of cost in ${y}.` });
+        hint: i === 2 ? "The project is finished, so it's 100% complete." : "Cost to date divided by estimated total cost." });
+      if (i) f.push({ id: "rev", label: "Revenue to date", ans: rev[i], tol: i < 2 ? 0.25 : 0, wrong: [[price * cost[i] / est[i], `That's based on ${y}'s cost alone. Use percent complete to date.`]].concat(rounded(i, 0)), hint: `Percent complete times the ${n$(price)} price.` });
+      f.push({ id: "ry", label: `Revenue in ${y}`, ans: revYear[i], tol: 0.25, wrong: (i ? [[rev[i], `That's revenue to date. Take off the ${n$(rev[i - 1])} recorded through ${years[i - 1]}.`], [rev[i] - revYear[i - 1], `Take off all revenue recorded through ${years[i - 1]}, not just that year's.`]] : [[price, "That's the whole price. Only part of the work is done."]]).filter(w => w[0] !== revYear[i]).concat(rounded(i, i ? rev[i - 1] : 0)), hint: i ? "Revenue to date minus revenue recorded in earlier years." : `Percent complete times the ${n$(price)} price.` });
+      f.push({ id: "gp", label: `Gross profit in ${y}`, ans: gp[i], tol: 0.25, wrong: [[revYear[i] - cum[i], `Subtract only the ${y} cost, not cost to date.`], [rev[i] - cum[i], `That's gross profit to date. Use ${y}'s revenue and cost.`], [profit, "That's the profit on the whole contract."]].concat(rounded(i, (i ? rev[i - 1] : 0) + cost[i])), hint: `Revenue in ${y} minus the ${n$(cost[i])} of cost in ${y}.` });
       return f;
     });
     const early = "Nothing is recorded until the project is finished.";

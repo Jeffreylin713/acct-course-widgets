@@ -63,6 +63,7 @@
     } else if (path === "down") {
       wrong2.push({ net: net2(0), msg: `Right that no new bonus is recorded. But ${$(br1)} is still sitting in ${BR} from ${mon} 15, and it's no longer likely. Take it out.` },
         { net: net2(d2 * bonus), msg: `At ${pct2} the bonus is no longer in the price. Don't add more of it. Take out what you recorded on ${mon} 15.` },
+        { net: net2(all), msg: `At ${pct2} the bonus is no longer in the price. Don't add more of it. Take out what you recorded on ${mon} 15.` },
         { net: net2(-all), msg: `Only ${$(br1)} was ever recorded in ${BR}, so that's all you can take out.` });
     } else if (path === "high") {
       wrong2.push({ net: net2(all), msg: `The first ${d1} ${s} of bonus were recorded on ${mon} 15. Add only the ${d2} new ones.` },
@@ -71,6 +72,7 @@
       wrong2.push({ net: net2(all), msg: `At ${pct2} the bonus still isn't in the price, so nothing is recorded for it.` },
         { net: net2(d2 * bonus), msg: `At ${pct2} the bonus still isn't in the price, so nothing is recorded for it.` });
     }
+    [all * p2 / 100 - br1, all * p2 / 100, d2 * bonus * p2 / 100].forEach(b => wrong2.push({ net: net2(b), msg: `You weighted the bonus by ${pct2}. That's expected value. The most likely amount is all or nothing.` }));
     wrong2.push({ net: { [AR]: f2 + chg, [REV]: -(f2 + chg) }, msg: `Revenue is right. Keep the bonus apart in ${BR}.` },
       { net: { [AR]: f1 + f2, [BR]: br2, [REV]: -(f1 + f2 + br2) }, msg: `The first ${d1} ${s} of regular pay were recorded on ${mon} 15. Record only the ${d2} new ones.` });
     const why2 = {
@@ -92,10 +94,13 @@
     if (br2 && !earned) wrong3.push({ net: net3(cash, 0, 0), msg: `The cash and the regular receivable are right. But ${$(br2)} is still in ${BR}, and that bonus isn't coming.` },
       { net: net3(cash + all, -br2, 0), msg: "The bonus wasn't earned, so that cash never arrived." });
     if (br2 && earned) wrong3.push({ net: net3(cash, 0, -all), msg: `The bonus revenue was recorded in ${mon}. This cash collects ${BR}. It isn't new revenue.` },
-      { net: net3(days * rate, 0, 0), msg: `The bonus was earned, so ${t.client} also paid ${$(all)} for it.` });
+      { net: net3(days * rate, 0, 0), msg: `The bonus was earned, so ${t.client} also paid ${$(all)} for it.` },
+      { net: net3(days * rate, -br2, br2), msg: `The bonus was earned. ${t.client} paid ${$(all)} for it on top of the regular pay, so nothing is lost.` });
     if (!br2 && earned) wrong3.push({ net: net3(cash, -all, 0), msg: `Nothing was in ${BR}, because the bonus wasn't likely at the end of ${mon}. It becomes revenue now.` },
       { net: net3(days * rate, 0, 0), msg: `The bonus was earned, so ${t.client} also paid ${$(all)} for it.` });
-    if (!br2 && !earned) wrong3.push({ net: net3(cash, -all, all), msg: `${BR} is already at zero. There's nothing left to take out.` });
+    if (!br2 && !earned) wrong3.push({ net: net3(cash, -all, all), msg: `${BR} is already at zero. There's nothing left to take out.` },
+      { net: net3(cash + all, 0, -all), msg: "The bonus wasn't earned, so that cash never arrived." });
+    if (br2) [d1 * bonus, d2 * bonus].forEach(b => wrong3.push({ net: net3(cash, -b, -(cash - days * rate - b)), msg: `${BR} holds the bonus for all ${days} ${s}, ${$(br2)}. Clear all of it.` }));
     wrong3.push({ net: { [CASH]: cash, [REV]: -cash }, msg: `The revenue was recorded in ${mon} when the work was done. This cash collects what's owed.` });
     const why3 = br2 ? (earned ? `Cash is ${days} × ${$(rate + bonus)} = ${$(cash)}. Both receivables go to zero, and no new revenue is left to record.`
       : `Cash is ${days} × ${$(rate)} = ${$(cash)}. The ${$(br2)} bonus never came, so it comes out of ${BR} and out of revenue.`)
@@ -105,7 +110,7 @@
       type: "entry", ask: `Record the ${next} ${settle} payment and any adjustment`, accounts: ACCOUNTS, ans: net3(cash, -br2, plug), wrong: wrong3,
       hints: { [CASH]: `Cash covers all ${days} ${s} at ${$(rate)}${earned ? `, plus ${$(bonus)} a day of bonus` : ", with no bonus"}.`, [DEF]: "Nothing was paid in advance, so there's no Deferred Revenue.",
         [AR]: `Clear the regular pay for the whole month: ${days} ${s}.`, [BR]: br2 ? `Clear the ${$(br2)} that's in ${BR}.` : `${BR} is already at zero.`,
-        [REV]: plug === 0 ? "Revenue doesn't change here. The bonus you recorded is the bonus you got." : plug > 0 ? "You recorded bonus revenue that never came. Reduce revenue by that amount." : "You earned a bonus that wasn't in revenue yet. Add it now." },
+        [REV]: plug === 0 ? (br2 ? "Revenue doesn't change here. The bonus you recorded is the bonus you got." : "Revenue doesn't change here. No bonus was recorded, and none was earned.") : plug > 0 ? "You recorded bonus revenue that never came. Reduce revenue by that amount." : "You earned a bonus that wasn't in revenue yet. Add it now." },
       why: why3
     };
 

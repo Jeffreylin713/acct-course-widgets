@@ -132,7 +132,7 @@
         ap: ap0 + purch - pay, ip, note: principal, cs, re: re0 + sales - cogs - opex - dep - annual };
       if (re0 < 30000 || end.cash < 15000 || end.ar < 40000 || end.inv < 40000 || end.ap < 30000 || end.re < re0) continue;
       const noteCurrent = term === 2; // due during the year after y2
-      const E = (text, lines, why, calc) => ({ text, lines, why, calc: !!calc });
+      const E = (text, lines, why, nudge) => ({ text, lines, why, nudge: nudge || why, calc: !!nudge });
       const D = (acct, amt) => ({ side: "Dr", acct, amt }), C = (acct, amt) => ({ side: "Cr", acct, amt });
       const events = [
         E("Sales to customers on account", [D("ar", sales), C("sales", sales)], "Customers owe more, and revenue is earned."),
@@ -142,9 +142,11 @@
         E("Cost of merchandise sold", [D("cogs", cogs), C("inv", cogs)], "Goods left inventory and became an expense."),
         E("Cash paid for operating expenses", [D("opex", opex), C("cash", opex)], "Expense goes up and cash goes down."),
         E(`Cash paid for interest on the note, ${date}, ${y2}`, [D("ip", ip), D("intexp", annual - ip), C("cash", annual)],
-          `The ${money(annual)} payment covers 12 months. ${months} of them (${money(ip)}) were already accrued at the end of ${y1}. The other ${12 - months} (${money(annual - ip)}) are ${y2} expense.`, true),
+          `The ${money(annual)} payment covers 12 months. ${months} of them (${money(ip)}) were already accrued at the end of ${y1}. The other ${12 - months} (${money(annual - ip)}) are ${y2} expense.`,
+          `Part of this payment settles interest the company already owed at the end of ${y1}. The rest is ${y2} expense.`),
         E(`Adjusting entry: interest accrued from ${date} to December 31, ${y2}`, [D("intexp", ip), C("ip", ip)],
-          `${money(principal)} × ${rate}% × ${months}/12 = ${money(ip)}.`, true),
+          `${money(principal)} × ${rate}% × ${months}/12 = ${money(ip)}.`,
+          "Interest has built up since the last payment, and the company still owes it."),
         E(`Adjusting entry: depreciation for ${y2}`, [D("depexp", dep), C("ad", dep)], "Depreciation raises accumulated depreciation. The cost of the asset stays the same.")];
       return { company: pick(COMPANIES), y1, y2, rate, principal, date, months, term, due: `${date}, ${y1 + term}`, annual, noteCurrent, cost, dep,
         open: { cash: cash0, ar: ar0, inv: inv0, cost, ad: ad0, ap: ap0, ip, note: principal, cs, re: re0 }, events, end,
@@ -162,7 +164,7 @@
       const eq = Math.round(ta * int(20, 60) / 100), ltl = ta - cl - eq;
       if (ltl < 300) continue;
       const rev = Math.round(ta * int(140, 300) / 100), op = Math.round(rev * int(30, 90) / 1000);
-      const intr = Math.round(op / (int(25, 200) / 10)), othInc = int(5, 60), oth = othInc - intr;
+      const intr = Math.round(ltl * int(30, 80) / 1000), othInc = int(5, 60), oth = othInc - intr;
       const pre = op + oth, tax = Math.round(pre * int(20, 25) / 100), ni = pre - tax;
       if (intr < 10 || pre <= 0 || oth === 0) continue;
       const val = { cr: tca / cl, at: (cash + sti + ar) / cl, de: (cl + ltl) / eq, tie: (pre + intr) / intr };
@@ -172,7 +174,7 @@
         ind[k] = Math.round(val[k] * f * 100) / 100;
         if (Math.abs(ind[k] / val[k] - 1) < 0.12) ok = false;
       }
-      if (!ok || ind.at >= ind.cr || val.cr < 0.6) continue;
+      if (!ok || ind.at > ind.cr * 0.85 || val.cr < 0.6 || val.tie < 1.5 || val.tie > 40) continue;
       const stronger = { cr: val.cr > ind.cr, at: val.at > ind.at, de: val.de < ind.de, tie: val.tie > ind.tie };
       // Every line is written in basic pieces, so any correct mix of lines is accepted.
       const L = (id, label, amt, v) => ({ id, label, amt, v });
@@ -226,6 +228,12 @@
     ["Buy back the company's own stock for cash", { q: -1, eq: -1 }, "Cash goes down and equity goes down.", "DDI"],
     ["Convert long-term bonds into common stock", { ltl: -1, eq: 1 }, "Long-term debt turns into equity. Nothing current changes.", "NND"]
   ].map(([name, d, say, ans]) => ({ name, d, say, ans }));
+  // Why a ratio does not move, in terms of the accounts involved.
+  function still(a, r) {
+    if (r === "de") return a.d.cl && a.d.ltl ? "Debt only moves from long-term to current, so total liabilities stay the same." : "One asset turns into another. Liabilities and equity stay the same.";
+    if (a.d.ltl) return "Nothing current changes, so the top and the bottom stay the same.";
+    return `${/inventory/.test(a.name) ? "Cash falls and inventory rises" : /insurance/.test(a.name) ? "Cash falls and prepaid insurance rises" : /receivable/.test(a.name) ? "Receivables fall and cash rises" : "Cash falls and short-term investments rise"} by the same amount, so ${r === "at" ? "quick" : "current"} assets stay the same.`;
+  }
   const EXAMPLE = { name: "Pay six months of insurance in advance", d: { q: -1, i: 1 }, say: "Cash turns into prepaid insurance. Total current assets stay the same, but a prepaid is not a quick asset.", ans: "NDN" };
   const RATIOS = ["cr", "at", "de"];
   const fracs = b => ({ cr: [b.q + b.i, b.cl], at: [b.q, b.cl], de: [b.cl + b.ltl, b.eq] });
@@ -262,6 +270,6 @@
     }
   }
 
-  const api = { missing, classify, CATS, rollforward, ratios, samePieces, effects, ACTIONS, EXAMPLE, fracs, solve, money, POOL };
+  const api = { missing, classify, CATS, rollforward, ratios, samePieces, effects, still, ACTIONS, EXAMPLE, fracs, solve, money, POOL };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Ch3Problems = api;
 })(typeof window !== "undefined" ? window : globalThis);

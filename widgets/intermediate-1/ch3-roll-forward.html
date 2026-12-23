@@ -51,7 +51,7 @@ function start(){
   p=Ch3Problems.rollforward(); at=0; helped=0; solved=false; T={}; Object.keys(N).forEach(k=>T[k]={Dr:[],Cr:[]});
   for(const k in p.open) T[k][DEBIT.includes(k)?"Dr":"Cr"].push([p.open[k],1]);
   $("#story").innerHTML=`<h2>${p.company} · fiscal year ${p.y2}</h2>
-    <p>The T-accounts start with the balances at December 31, ${p.y1}. The <b class="m">${money(p.principal)}</b> note is dated ${p.date}, ${p.y1}, and is due ${p.due}. It pays <b>${p.rate}%</b> interest once a year on ${p.date}. Furniture and fixtures cost <b class="m">${money(p.cost)}</b>, and depreciation for ${p.y2} is <b class="m">${money(p.dep)}</b>.</p>
+    <p>The T-accounts start with the balances at December 31, ${p.y1}. The <b class="m">${money(p.principal)}</b> note is dated ${p.date}, ${p.y1}, and is due ${p.due}. It pays <b>${p.rate}%</b> interest once a year on ${p.date}. Furniture and fixtures cost <b class="m">${money(p.cost)}</b>, and depreciation for ${p.y2} is <b class="m">${money(p.dep)}</b>. No shares were issued, no dividends were paid, and no principal was repaid in ${p.y2}.</p>
     <p class="task">Part 1: post the ${p.y2} entries. Part 2: use the T-accounts to build the classified balance sheet at December 31, ${p.y2}.</p>`;
   $("#part1").hidden=false; $("#part2").hidden=true; $("#p2btn").hidden=true; $("#badge").hidden=true; say($("#fb"),"",""); ask(); draw([]);
 }
@@ -76,8 +76,8 @@ $("#post").onclick=()=>{
   g.forEach(x=>{ const m=e.lines.find(l=>l.side===x.side&&l.acct===x.acct&&!used.has(l)); if(m) used.add(m); else { bad.push(x); } x.m=m; });
   if(bad.length){
     bad.forEach(x=>x.s.classList.add("wrong")); g.filter(x=>x.m).forEach(x=>x.s.classList.add("right"));
-    const x=bad[0], flip=e.lines.some(l=>l.acct===x.acct&&l.side!==x.side);
-    return say($("#fb"),"no",flip?`${N[x.acct]} is part of this entry, but on the other side. Does it go up or down here?`:`${N[x.acct]} doesn't change here. ${e.why}`);
+    const x=bad[0], twice=g.some(y=>y.m&&y.acct===x.acct), flip=e.lines.some(l=>l.acct===x.acct&&l.side!==x.side);
+    return say($("#fb"),"no",twice?`You already used ${N[x.acct]} on another line. This line needs a different account. ${e.nudge}`:flip?`${N[x.acct]} is part of this entry, but on the other side. Does it go up or down here?`:`${N[x.acct]} is not part of this entry. ${e.nudge}`);
   }
   const off=g.filter(x=>x.a&&x.amt!==x.m.amt);
   if(off.length){
@@ -105,8 +105,10 @@ function part2(){
   document.querySelectorAll("#part2 input").forEach(i=>i.oninput=()=>{i.classList.remove("wrong","right");totals();}); $("#cls").onchange=()=>{$("#cls").className="sel";totals();};
   totals();
 }
+// Accumulated depreciation may be typed as (190,000). A minus sign anywhere else is a real error.
+const val=i=>i.dataset.k==="ad"?Math.abs(num(i.value)):num(i.value);
 function totals(){
-  const v={}; document.querySelectorAll("#part2 input").forEach(i=>v[i.dataset.k]=Math.abs(num(i.value))), c=$("#cls").value;
+  const v={}; document.querySelectorAll("#part2 input").forEach(i=>v[i.dataset.k]=val(i)), c=$("#cls").value;
   const put=(k,x)=>$("#t-"+k).textContent=isNaN(x)?"":money(x);
   const ca=v.cash+v.ar+v.inv, ppe=v.cost-v.ad, tl=v.ap+v.ip+v.note, tle=tl+v.cs+v.re;
   put("ca",ca); put("ppe",ppe); put("ta",ca+ppe); put("cl",c?v.ap+v.ip+(c==="c"?v.note:0):NaN); put("tl",tl); put("tle",tle);
@@ -118,7 +120,7 @@ const HOW=()=>({cash:"Beginning cash plus debits minus credits.",ar:"Beginning b
   re:"Beginning balance plus net income. Net income is sales minus all four expenses, and no dividends were paid."});
 const CLS=()=>`The note is due ${p.due}. On December 31, ${p.y2}, that is ${p.noteCurrent?"within a year, so it has become current":"more than a year away, so it is long-term"}.`;
 $("#chk").onclick=()=>{
-  const bad=[]; document.querySelectorAll("#part2 input").forEach(i=>{ const ok=Math.abs(num(i.value))===p.end[i.dataset.k]; i.classList.remove("wrong","right"); i.classList.add(ok?"right":"wrong"); if(!ok) bad.push(i.dataset.k); });
+  const bad=[]; document.querySelectorAll("#part2 input").forEach(i=>{ const ok=val(i)===p.end[i.dataset.k]; i.classList.remove("wrong","right"); i.classList.add(ok?"right":"wrong"); if(!ok) bad.push(i.dataset.k); });
   const c=$("#cls"), cok=c.value===(p.noteCurrent?"c":"l"); c.className="sel "+(cok?"right":"wrong");
   if(!bad.length&&cok) return finish(`<b>Correct, it balances.</b> Net income was ${money(p.ni)}, so retained earnings went from ${money(p.open.re)} to ${money(p.end.re)}. ${CLS()}`,"ok");
   say($("#fb"),"no",bad.length?`<b>${bad.length} to fix.</b> ${N[bad[0]]}: ${HOW()[bad[0]]}`:`Balances are right. Look at the note again: it is due ${p.due}, and this balance sheet is dated December 31, ${p.y2}.`);

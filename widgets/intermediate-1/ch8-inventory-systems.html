@@ -7,6 +7,7 @@
 <style>
   .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 14px}
   .tabs button{min-width:46px;min-height:44px;padding:6px 12px;border:2px solid var(--line);background:#fff;border-radius:8px;font-size:15px;cursor:pointer;color:var(--ink)}
+  .tabs button:disabled{opacity:.5;cursor:default}
   .tabs button.on{border-color:var(--ink);font-weight:bold}
   .tabs button.done{background:var(--good-soft);border-color:var(--good);color:#14532d}
   .tabs button.on.done{box-shadow:0 0 0 2px var(--ink)}
@@ -113,9 +114,9 @@
     return `<div class="bank"><p>Tap the account to <strong>${at.line === "dr" ? "debit" : "credit"}</strong>:</p><div class="chips">${ACCOUNTS.map(a => `<button data-a="${a}" class="${a === s.dr || a === s.cr ? "used" : ""}">${a}</button>`).join("")}</div></div>`;
   }
   function draw() {
-    const st = P.steps[cur];
+    const st = P.steps[cur], gap = S.findIndex(s => !stepDone(s)), reach = gap < 0 ? 5 : gap;   // events post in order, so the ledgers always make sense
     $("prog").textContent = `${S.filter(stepDone).length} of 6 events`;
-    $("tabs").innerHTML = P.steps.map((x, i) => `<button data-i="${i}" class="${i === cur ? "on" : ""} ${stepDone(S[i]) ? "done" : ""}" ${i === cur ? 'aria-current="true"' : ""}>${i + 1}. ${x.title}${stepDone(S[i]) ? " ✓" : ""}</button>`).join("");
+    $("tabs").innerHTML = P.steps.map((x, i) => `<button data-i="${i}" class="${i === cur ? "on" : ""} ${stepDone(S[i]) ? "done" : ""}" ${i === cur ? 'aria-current="true"' : ""} ${i > reach ? "disabled" : ""}>${i + 1}. ${x.title}${stepDone(S[i]) ? " ✓" : ""}</button>`).join("");
     $("ttl").textContent = st.title; $("sit").textContent = st.text;
     $("hintbox").hidden = !hint; $("hintbox").textContent = st.hint; $("hint").hidden = hint || stepDone(S[cur]);
     const later = S.findIndex((x, i) => i > cur && !stepDone(x)), nx = later < 0 ? S.findIndex(x => !stepDone(x)) : later;

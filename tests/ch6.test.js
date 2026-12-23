@@ -101,3 +101,13 @@ for (let k = 0; k < N; k++) {
   }
 }
 console.log(`${N} rounds of each widget: every answer matches.`); console.log(seen);
+
+// Feedback: a slip that isn't rounding must not be blamed on rounding, and no message describes a bonus that never existed.
+for (let k = 0; k < 5000; k++) {
+  const c = C.build(k);
+  c.over.flat().forEach(f => { if (!/percentage/.test(JSON.stringify(f.wrong))) assert(!/round/i.test(G.gradeField(f, String(f.ans + 1)).msg), `contract ${k} ${f.label}`); });
+  const e = A.build(k), last = e.steps[2].phases[0];
+  if (!e.in2 && !e.earned) assert(!/bonus you got/.test(JSON.stringify(last)), `bonus ${k}`);
+  const b = B.build(k);
+  assert(b.target !== Math.abs(b.chg) && b.k * 2 !== b.n, `refund ${k}`);
+}

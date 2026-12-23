@@ -5,9 +5,8 @@
   "use strict";
   const rng = (typeof module !== "undefined" ? require("./exercise.js") : root.Exercise).rng;
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const LAST = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const firstOf = (m, y) => `${MONTHS[m - 1]} 1, ${y}`;
-  const endOf = (m, y) => `${MONTHS[m - 1]} ${LAST[m - 1]}, ${y}`;
+  const endOf = (m, y) => `${MONTHS[m - 1]} ${new Date(y, m, 0).getDate()}, ${y}`;
   const whole = (...v) => v.every(Number.isInteger);
   // Draws facts until make() returns a problem. Each make() returns null when the numbers don't work out.
   function draw(seed, make) {
@@ -49,12 +48,14 @@
     const oldDep = (f.cost - f.residual) / f.life, accum = oldDep * f.used, book = f.cost - accum, left = f.newLife - f.used, base = book - f.newResidual;
     return { ...f, changeYear: f.year + f.used, oldDep, accum, book, left, base, newDep: base / left };
   }
-  const EST_STORIES = [["Hillcrest Design Studio", "large-format plotter"], ["Conway Dental Group", "imaging system"], ["Quapaw Analytics", "server cluster"], ["Buffalo River Outfitters", "fleet of rental vans"], ["Argenta Coffee Roasters", "roasting machine"]];
+  const EST_STORIES = [["Hillcrest Design Studio", "large-format plotter"], ["Conway Dental Group", "digital imaging system"], ["Quapaw Analytics", "server cluster"], ["Buffalo River Outfitters", "fleet of rental vans"], ["Argenta Coffee Roasters", "roasting machine"]];
   const estimate = seed => draw(seed, r => {
     const life = r.pick([5, 6, 8, 10]), used = r.int(2, 4), newLife = r.pick([4, 5, 6, 7, 8, 9, 10, 12]);
-    const residual = r.step(2000, 12000, 500), newResidual = r.step(0, 9000, 500), oldDep = r.step(3000, 15000, 100);
+    const residual = r.step(2000, 12000, 500), newResidual = r.step(0, 20000, 500), oldDep = r.step(3000, 15000, 100);
     const [company, thing] = r.pick(EST_STORIES);
     const p = solveEstimate({ company, thing, life, used, newLife, residual, newResidual, cost: residual + oldDep * life, year: r.int(2022, 2025) });
+    // Kept longer, an asset is worth less at the end. Kept for a shorter time, it is worth more.
+    if ((newLife > life) === (newResidual > residual)) return null;
     if (used > life - 2 || p.left < 2 || newLife === life || residual === newResidual || p.cost % 500 || p.cost < 25000) return null;
     if (p.base <= 0 || !whole(p.newDep) || p.newDep % 10 || Math.abs(p.newDep - oldDep) < 200) return null;
     return p;

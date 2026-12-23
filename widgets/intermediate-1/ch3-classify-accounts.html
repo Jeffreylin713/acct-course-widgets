@@ -19,7 +19,7 @@
 .shelf .it{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;font-size:14px;border-top:1px solid #f0ebe3}
 .shelf.bad{border-color:var(--bad)}
 .tot{display:flex;justify-content:space-between;font-weight:700;padding:10px 14px;border-top:2px solid var(--dark)}
-@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.hold{top:0}.hold .in{padding:10px 14px}.acct{font-size:18px}}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.hold{top:0}.hold .in{padding:8px 14px}.hold h2{padding:5px 14px;font-size:14px}.hold .say{font-size:14.5px;padding:7px 10px;margin-top:8px}.seg{margin-top:8px}.acct{font-size:18px}}
 @media(max-width:560px){.shelves{grid-template-columns:minmax(0,1fr);gap:8px}}
 </style></head>
 <body data-active="intermediate-1">
@@ -47,9 +47,9 @@
 <script>
 (function(){
 const {$,esc,money,bar,progress,say}=C3, CATS=Ch3Problems.CATS, AS=["ca","inv","ppe","intan","oth"], LS=["cl","ltl","pic","re"];
-const RULE={ca:"Current assets become cash or get used up within a year.",inv:"Investments are held long-term and not used in operations.",ppe:"Property, plant, and equipment is tangible, long-lived, and used in operations.",
-  intan:"Intangible assets are rights with no physical substance.",oth:"Other assets are long-term items that fit nowhere else, such as long-term prepaids.",cl:"Current liabilities are due within a year.",
-  ltl:"Long-term liabilities are due after more than a year.",pic:"Paid-in capital is what shareholders put in.",re:"Retained earnings is income the business kept, not money shareholders put in."};
+const RULE={ca:"Current assets are cash the company can use now, or items that become cash or get used up within a year.",inv:"Investments are held long-term and not used in operations.",ppe:"Property, plant, and equipment is tangible, long-lived, and used in operations.",
+  intan:"Intangible assets are rights with no physical substance.",oth:"Other assets are long-term items that fit nowhere else, such as long-term prepaids.",cl:"Current liabilities are amounts the company owes and must settle within a year.",
+  ltl:"Long-term liabilities are amounts the company owes after more than a year.",pic:"Paid-in capital is what shareholders put in.",re:"Retained earnings is income the business kept, not money shareholders put in."};
 let p, idx, contra, tries, first, missed, placed;
 function start(){
   p=Ch3Problems.classify(); idx=0; first=0; missed=[]; placed=[];
@@ -77,7 +77,7 @@ function shelves(){
   document.querySelectorAll(".shelf>button").forEach(b=>b.onclick=()=>file(b.dataset.k));
   $("#badge").className="badge"+(done?" done":""); $("#badge").textContent=done?`In balance: ${money(tot(AS))} = ${money(tot(LS))}`:`${p.items.length-idx} left to file`;
 }
-function place(it,msg,kind){ placed.push(it); idx++; show(); if(idx<p.items.length||!missed.length) say($("#fb"),kind,msg); }
+function place(it,msg,kind){ placed.push(it); idx++; show(); if(idx<p.items.length||!missed.length) say($("#fb"),kind,msg); else $("#fb").insertAdjacentHTML("afterbegin",msg+"<br><br>"); }
 const where=it=>`${it.contra?"contra account in ":""}${CATS[it.cat].toLowerCase()}`;
 function file(k){
   const it=p.items[idx]; if(!it) return;
@@ -86,7 +86,7 @@ function file(k){
   const s=$("#s-"+k); s.classList.add("bad"); setTimeout(()=>s.classList.remove("bad"),1200);
   let m;
   if(k===it.cat) m=it.contra?"Right group, but this account reduces it. Choose \"Contra account\" and try again.":"Right group, but this account adds to it. It is not a contra account.";
-  else { m=`Not ${CATS[k].toLowerCase()}. ${RULE[k]}`;
+  else { m=(AS.includes(k)!==AS.includes(it.cat)?`Wrong side of the balance sheet. This account belongs with the ${AS.includes(it.cat)?"assets":"liabilities and equity"}. `:`Not ${CATS[k].toLowerCase()}. `)+RULE[k];
     if(it.contra!==contra) m+=it.contra?" Also check whether this account adds to its group or reduces it.":" Also, this is not a contra account.";
     if(tries>1) m+=` <b>Hint:</b> ${esc(it.why)}`; }
   say($("#fb"),"no",m);
