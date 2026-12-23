@@ -26,6 +26,17 @@ window.SITE = {
           { title: "Closing the books",
             desc: "Sort temporary and permanent accounts, build the closing entries, and find ending retained earnings.",
             href: "../widgets/intermediate-1/ch2-closing-entries.html", status: "live" }
+        ]},
+        { name: "Chapter 6", widgets: [
+          { title: "Will we get the bonus?",
+            desc: "Decide when a likely bonus belongs in revenue, using the most likely amount, and record each entry through payment.",
+            href: "../widgets/intermediate-1/ch6-bonus-most-likely.html", status: "live" },
+          { title: "Bonus or refund?",
+            desc: "Price a contract at its expected value, record monthly revenue, and catch up when the odds change.",
+            href: "../widgets/intermediate-1/ch6-bonus-expected-value.html", status: "live" },
+          { title: "Build it over three years",
+            desc: "Percent complete, revenue, and gross profit on a long-term contract, compared with waiting until completion.",
+            href: "../widgets/intermediate-1/ch6-long-term-contract.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]
