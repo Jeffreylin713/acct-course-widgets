@@ -15,6 +15,8 @@
     return n;
   }
 
+  const val = x => typeof x === "function" ? x() : x;
+
   /* ---------- rounds: the number in the address bar is the problem ---------- */
   function round() {
     const m = /round=(\d{1,9})/.exec(location.hash);
@@ -65,16 +67,23 @@
     return b;
   }
 
+  /* Grading can add a line of text and move the page. If that happens while a mouse button is
+     down, the click on the next button is lost, so wait until the click is finished. */
+  let down = false; const later = [];
+  document.addEventListener("mousedown", () => { down = true; }, true);
+  document.addEventListener("mouseup", () => { down = false; setTimeout(() => later.splice(0).forEach(f => f()), 0); }, true);
+  const settle = f => down ? later.push(f) : f();
+
   /* ---------- a box for one number ---------- */
   function numberBox(game, o) { // o: {id, label, check, answer, answerMsg, box, onOk, suffix}
     const input = el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": o.label, placeholder: o.placeholder || "?" });
     const finish = (msg, wasShown) => {
       input.readOnly = true; input.classList.remove("bad"); input.classList.add("good"); show.hidden = true;
-      say(o.box, msg, true); game.hit(o.id, wasShown); if (o.onOk) o.onOk();
+      say(o.box, msg, true); if (o.onOk) o.onOk(L.readNumber(input.value.replace(/%$/, ""))); game.hit(o.id, wasShown);
     };
-    const show = shower(() => { input.value = o.answer; finish(o.answerMsg, true); });
-    input.addEventListener("change", () => {
-      if (input.readOnly || !input.value.trim()) return;
+    const show = shower(() => { input.value = val(o.answer); finish(val(o.answerMsg), true); });
+    const grade = () => {
+      if (!input.isConnected || input.readOnly || !input.value.trim()) return;
       const v = L.readNumber(input.value.replace(/%$/, "")), r = o.check(v);
       if (r.ok) {
         if (o.money && Math.abs(v) >= 1000) input.value = v.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -82,8 +91,9 @@
       }
       input.classList.add("bad"); say(o.box, r.msg, false);
       if (!r.blank && game.miss(o.id) >= 2) show.hidden = false;
-    });
-    input.addEventListener("input", () => input.classList.remove("bad"));
+    };
+    input.addEventListener("change", () => settle(grade));
+    input.addEventListener("input", () => { if (input.classList.contains("bad")) { input.classList.remove("bad"); o.box.textContent = ""; } });
     input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); });
     return el("span", { class: "fld" }, input, show);
   }
@@ -166,7 +176,7 @@
   }
 
   /* ---------- journal entry ---------- */
-  function journal(game, o) { // o: {id, date, accounts, want, box, doneMsg, onOk}
+  function journal(game, o) { // o: {id, date, accounts, want, notes, box, doneMsg, onOk}
     const rows = o.want.map((_, k) => {
       const sel = el("select", { "aria-label": `Line ${k + 1} account` }, el("option", { value: "" }, "Choose account"), ...o.accounts.map(a => el("option", { value: a }, a)));
       const mk = side => el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": `Line ${k + 1} ${side}` });
@@ -178,14 +188,14 @@
     });
     const tdr = el("td", { class: "mono" }), tcr = el("td", { class: "mono" });
     const read = () => rows.map(r => ({ account: r.sel.value, dr: L.readNumber(r.dr.value), cr: L.readNumber(r.cr.value) }));
-    const total = () => { const e = L.checkEntry(read(), o.want); tdr.textContent = L.money(e.dr); tcr.textContent = L.money(e.cr); };
+    const total = () => { const e = L.checkEntry(read(), o.want, o.notes); tdr.textContent = L.money(e.dr); tcr.textContent = L.money(e.cr); };
     const list = el("ul", { class: "je-notes" });
     const lock = (msg, wasShown) => {
       rows.forEach(r => { r.node.className = "good"; [r.sel, r.dr, r.cr].forEach(x => x.disabled = true); });
-      post.disabled = true; show.hidden = true; list.replaceChildren(); total(); say(o.box, msg, true); game.hit(o.id, wasShown); if (o.onOk) o.onOk();
+      post.disabled = true; show.hidden = true; list.replaceChildren(); total(); say(o.box, msg, true); if (o.onOk) o.onOk(read()); game.hit(o.id, wasShown);
     };
     const show = shower(() => {
-      const amounts = o.want.map(w => Math.round(w.amount.show));
+      const amounts = o.want.map(w => Math.round(w.show ? w.show() : w.amount.show));
       rows.forEach((r, k) => {
         const w = o.want[k]; r.sel.value = w.account; r.dr.value = r.cr.value = "";
         r[w.side].value = amounts[k].toLocaleString("en-US");
@@ -193,7 +203,7 @@
       lock(o.doneMsg, true);
     });
     const post = el("button", { type: "button", class: "gold", onclick: () => {
-      const lines = read(), e = L.checkEntry(lines, o.want);
+      const lines = read(), e = L.checkEntry(lines, o.want, o.notes);
       if (e.ok) return lock(o.doneMsg, false);
       rows.forEach((r, k) => r.node.className = e.lines[k].ok ? "good" : "bad");
       list.replaceChildren(...e.lines.flatMap((x, k) => x.ok ? [] : [el("li", null, `Line ${k + 1}: ${x.msg}`)]));

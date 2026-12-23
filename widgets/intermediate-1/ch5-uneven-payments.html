@@ -32,18 +32,21 @@ const L = Ch5Logic, { el, numberBox } = Ch5, $ = id => document.getElementById(i
 const COLORS = [["#1d4ed8", "#dbe7ff"], ["#7c3aed", "#e9e2ff"], ["#0f766e", "#ccf0eb"], ["#be185d", "#fbdcea"], ["#92400e", "#fbe5c0"]];
 
 Ch5.start(seed => {
-  const P = L.uneven(seed), solved = new Set(), day = "December 31";
+  const P = L.uneven(seed), mine = [], day = "December 31";
   const work = $("work");
   $("story").innerHTML = `<h2>${P.company}, ${day}, ${P.base}</h2>
     <p>${P.company} ${P.deal} today. The buyer will pay in ${P.payments.length} amounts, each at the end of the year shown on the timeline. The interest rate is <b>${P.rate}%</b>, compounded annually.</p>
     <p class="task">You are the accountant. What are these payments worth today, all together?</p>`;
   const game = new Ch5.Game(P.payments.length * 3 + 1, g => {
-    end.hidden = false;
+    end.hidden = false; const T = total;
     end.replaceChildren(el("h2", null, "All payments are back to today"), el("p", null,
-      `${L.money(P.nominal)} of future cash is worth ${L.money(P.total.show)} today. The other ${L.money(P.nominal - P.total.show)} is interest.`), el("p", null, g.summary()));
+      `${L.money(P.nominal)} of future cash is worth ${L.money(T)} today. The other ${L.money(P.nominal - T)} is interest.`), el("p", null, g.summary()));
   });
   const table = new Ch5.FactorTable($("table"), game, { kinds: ["PV1", "FV1", "PVOA"], rates: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12], rows: 12 });
 
+  let total;
+  // Add up the student's own present values; use the table's for any that are still open.
+  const ownSum = () => P.payments.reduce((s, p, j) => s + (mine[j] || Math.round(p.pv.show)), 0);
   const line = el("div", { class: "tl" });
   function draw() {
     const last = P.payments[P.payments.length - 1].n, top = Math.max(P.nominal * .55, ...P.payments.map(p => p.amount)), h = v => Math.max(5, v / top * 150);
@@ -51,11 +54,11 @@ Ch5.start(seed => {
     for (let t = 0; t <= last; t++) {
       const c = el("div", { class: "col" }), k = P.payments.findIndex(p => p.n === t);
       if (t === 0) {
-        const got = P.payments.reduce((s, p, j) => s + (solved.has(j) ? p.pv.show : 0), 0);
+        const got = P.payments.reduce((s, p, j) => s + (mine[j] || 0), 0);
         if (got) c.append(el("span", { class: "tag2" }, L.money(got)));
-        P.payments.forEach((p, j) => { if (solved.has(j)) c.append(el("div", { class: "bar", style: `height:${h(p.pv.show)}px;border-color:${COLORS[j][0]};background:${COLORS[j][1]}` })); });
+        P.payments.forEach((p, j) => { if (mine[j]) c.append(el("div", { class: "bar", style: `height:${h(p.pv.show)}px;border-color:${COLORS[j][0]};background:${COLORS[j][1]}` })); });
       } else if (k >= 0) {
-        const gone = solved.has(k) ? " gone" : "";
+        const gone = mine[k] ? " gone" : "";
         c.append(el("span", { class: "tag2" + gone }, L.money(P.payments[k].amount)),
           el("div", { class: "bar" + gone, style: `height:${h(P.payments[k].amount)}px;border-color:${COLORS[k][0]};background:${COLORS[k][1]}` }));
       }
@@ -81,8 +84,8 @@ Ch5.start(seed => {
       n: g => `Right column, wrong row. n = ${g} would mean the cash arrives in ${P.base + g}. This one arrives in ${p.year}.` } } });
     const pv = numberBox(game, { id: "p" + k, money: true, label: `Present value, payment ${k + 1}`, box, answer: L.money(p.pv.show),
       answerMsg: `${L.money(p.amount)} x ${p.factor.toFixed(5)} = ${L.money(p.pv.show)}.`,
-      onOk: () => { solved.add(k); draw(); },
-      check: v => L.checkAmount(v, p.pv, `Right. ${L.money(p.amount)} in ${p.year} is worth ${L.money(p.pv.show)} today.`,
+      onOk: v => { mine[k] = v; draw(); },
+      check: v => L.checkAmount(v, p.pv, x => `Right. ${L.money(p.amount)} in ${p.year} is worth ${L.money(x)} today.`,
         [[p.amount, "That is the full payment. It has not been discounted yet."],
          [p.amount * L.exactFactor("FV1", p.n, P.rate), "You moved the cash forward in time. Today's value has to be smaller than the payment."],
          [p.amount * L.exactFactor("PVOA", p.n, P.rate), "That uses an annuity factor. This payment arrives only once."]],
@@ -91,15 +94,15 @@ Ch5.start(seed => {
       el("div", null, el("span", { class: "lab" }, "n"), nBox), el("div", null, el("span", { class: "lab" }, "Factor"), f), el("div", null, el("span", { class: "lab" }, "Present value"), pv), box);
   });
   const sumBox = Ch5.messageBox();
-  const sum = numberBox(game, { id: "sum", money: true, label: "Combined present value", box: sumBox, answer: L.money(P.total.show),
-    answerMsg: `The present values add up to ${L.money(P.total.show)}.`,
-    check: v => L.checkAmount(v, P.total, `Right. Combined present value: ${L.money(P.total.show)}.`,
-      [[P.nominal, "That adds the payments before discounting. Add the present values."]], "Add the present values, one for each payment.") });
+  const sum = numberBox(game, { id: "sum", money: true, label: "Combined present value", box: sumBox, answer: () => L.money(ownSum()), onOk: v => { total = v; },
+    answerMsg: () => `The present values add up to ${L.money(ownSum())}.`,
+    check: v => L.checkAmount(v, L.accept([P.total.lo + 2, P.total.hi - 2, ownSum()]), x => `Right. Combined present value: ${L.money(x)}.`,
+      [[P.nominal, "That adds the payments before discounting. Add the present values."]], `Add the ${P.payments.length} present values above.`, `Close. Check that you added all ${P.payments.length} present values.`) });
   const end = el("section", { class: "finish", "aria-live": "polite", hidden: true });
   work.replaceChildren(
     el("section", { class: "sheet" }, el("h2", null, "Timeline"), el("p", { class: "how" }, "Each present value you get right moves back to today. Watch how much it shrinks."), el("div", { class: "line-scroll" }, line)),
     el("section", { class: "sheet" }, el("h2", null, "Discount each payment"), el("p", { class: "how" }, "Find n, pick the factor from the table, then multiply. Round to the nearest dollar."), ...rows,
-      el("div", { class: "sum" }, "Combined present value", sum), sumBox), end);
+      el("div", null, el("div", { class: "sum" }, "Combined present value", sum), sumBox)), end);
   draw();
 });
 </script>

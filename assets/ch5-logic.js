@@ -45,19 +45,23 @@
      `values` lists the result of each correct method. */
   function accept(values) {
     const lo = Math.min(...values), hi = Math.max(...values);
-    const slack = 1 + hi * 1e-5;
+    const slack = 2 + hi * 1e-5;
     return { lo: lo - slack, hi: hi + slack, show: values[0] };
   }
+  // For amounts with one exact answer, such as an interest payment or a face amount.
+  const exactly = v => ({ lo: v - .5, hi: v + .5, show: v });
   const within = (v, a) => v >= a.lo && v <= a.hi;
 
-  // traps: [[wrong value, explanation], ...]
-  function checkAmount(v, a, okMsg, traps, fallback) {
+  // traps: [[wrong value, explanation], ...]. okMsg may be a function of the student's number.
+  // near: what to say to an answer that is less than 1% away.
+  const NEAR = "Very close, but not exact. Check the row and column of each factor, keep all five decimals, and round to the nearest dollar.";
+  function checkAmount(v, a, okMsg, traps, fallback, near) {
     if (isNaN(v)) return { ok: false, blank: true, msg: "Type a number, for example 12,500." };
-    if (within(v, a)) return { ok: true, msg: okMsg };
-    for (const [wrong, msg] of traps || []) if (Math.abs(v - wrong) <= 1 + Math.abs(wrong) * 1e-5) return { ok: false, msg };
-    if (a.show > 1e6 && (within(v * 1e6, { lo: a.lo * .995, hi: a.hi * 1.005 }) || within(v * 1e3, { lo: a.lo * .995, hi: a.hi * 1.005 })))
+    if (within(v, a)) return { ok: true, msg: typeof okMsg === "function" ? okMsg(v) : okMsg };
+    for (const [wrong, msg] of traps || []) if (Math.abs(v - wrong) <= 2 + Math.abs(wrong) * 1e-5) return { ok: false, msg };
+    if (a.show >= 1e4 && (within(v * 1e6, { lo: a.lo * .995, hi: a.hi * 1.005 }) || within(v * 1e3, { lo: a.lo * .995, hi: a.hi * 1.005 })))
       return { ok: false, msg: "The idea is right, but write the amount in full dollars, with all the zeros." };
-    if (Math.abs(v - a.show) <= a.show * .01) return { ok: false, msg: "Very close. Use all five decimals of the factor and round to the nearest dollar." };
+    if (Math.abs(v - a.show) <= a.show * .01) return { ok: false, msg: near || NEAR };
     return { ok: false, msg: fallback };
   }
 
@@ -77,18 +81,19 @@
   }
 
   /* lines: [{account, dr, cr}] with NaN for an empty box.
-     want: [{account, side, amount: accept(), wrongAmount: [[value, msg]]}] */
-  function checkEntry(lines, want) {
+     want: [{account, side, amount: accept(), traps, amountWhy, sideWhy}]. notes: {account: why it does not belong} */
+  function checkEntry(lines, want, notes) {
+    lines = lines.map(l => ({ ...l, dr: l.dr === 0 ? NaN : l.dr, cr: l.cr === 0 ? NaN : l.cr })); // a typed 0 is an empty box
     const out = lines.map(l => {
       if (!l.account) return { ok: false, blank: true, msg: "Choose an account." };
       const w = want.find(x => x.account === l.account);
-      if (!w) return { ok: false, msg: l.account + " is not part of this entry." };
+      if (!w) return { ok: false, msg: (notes && notes[l.account]) || l.account + " is not part of this entry." };
       if (lines.filter(x => x.account === l.account).length > 1) return { ok: false, msg: l.account + " appears twice. Use each account once." };
       const dr = !isNaN(l.dr), cr = !isNaN(l.cr);
       if (!dr && !cr) return { ok: false, blank: true, msg: "Enter an amount for " + l.account + "." };
       if (dr && cr) return { ok: false, msg: l.account + " needs a debit or a credit, not both." };
       if ((dr ? "dr" : "cr") !== w.side) return { ok: false, msg: "Wrong side. " + w.sideWhy };
-      const r = checkAmount(dr ? l.dr : l.cr, w.amount, "", w.traps, "The amount for " + l.account + " is off. " + w.amountWhy);
+      const r = checkAmount(dr ? l.dr : l.cr, w.amount, "", w.traps, "The amount for " + l.account + " is off. " + w.amountWhy, "Close, but the amount for " + l.account + " is off. " + w.amountWhy);
       return r;
     });
     const sum = k => lines.reduce((s, l) => s + (isNaN(l[k]) ? 0 : l[k]), 0);
@@ -119,7 +124,7 @@
         pv: accept([amount * tableFactor("PV1", n, rate), amount * exactFactor("PV1", n, rate)]) };
     });
     const sum = f => payments.reduce((s, p) => s + f(p), 0);
-    const total = accept([sum(p => p.pv.show), sum(p => p.amount * exactFactor("PV1", p.n, rate)), sum(p => Math.round(p.pv.show))]);
+    const total = accept([sum(p => Math.round(p.pv.show)), sum(p => p.pv.show), sum(p => p.amount * exactFactor("PV1", p.n, rate))]);
     return { seed, company, deal, base, rate, payments, total, nominal: sum(p => p.amount) };
   }
 
@@ -128,7 +133,7 @@
     const r = rng(seed);
     const [buyer, seller] = r.pick([
       ["Willow Creek Hardware", "Tamarack Supply"], ["Sandhill Medical", "Orion Instruments"],
-      ["Copperline Foods", "Baxley Equipment"], ["Juniper & Rowe", "Halstead Mills"], ["Riverbend Print Co.", "Keystone Graphics"]
+      ["Copperline Foods", "Baxley Trading"], ["Juniper & Rowe", "Halstead Mills"], ["Riverbend Print Co.", "Keystone Graphics"]
     ]);
     const item = r.pick([{ text: "merchandise", account: "Inventory" }, { text: "equipment", account: "Equipment" }]);
     const day = r.pick(["March 31", "June 30", "September 30", "December 31"]);
@@ -140,7 +145,7 @@
       const exactAt = payment * exactFactor(kind, count, rate);
       return { kind, back, landYear: year + back, fa, fd,
         at: accept([payment * fa, exactAt]),
-        today: accept([payment * fa * fd, Math.round(payment * fa) * fd, exactAt * exactFactor("PV1", back, rate)]) };
+        today: accept([Math.round(payment * fa) * fd, payment * fa * fd, exactAt * exactFactor("PV1", back, rate)]) };
     };
     const oa = route("PVOA"), ad = route("PVAD");
     const note = accept([oa.today.show, ad.today.show, payment * exactFactor("PVOA", count, rate) * exactFactor("PV1", oa.back, rate)]);
@@ -162,7 +167,7 @@
     const interest = face * stated / 200;
     const fi = tableFactor("PVOA", n, pct), fp = tableFactor("PV1", n, pct);
     const xi = interest * exactFactor("PVOA", n, pct), xp = face * exactFactor("PV1", n, pct);
-    const price = accept([interest * fi + face * fp, xi + xp, interest * fi + xp, xi + face * fp]);
+    const price = accept([Math.round(interest * fi) + Math.round(face * fp), interest * fi + face * fp, xi + xp, interest * fi + xp, xi + face * fp]);
     const diff = Math.abs(face - price.show);
     const kind = stated < market ? "discount" : "premium";
     // The gap moves with the price, so it gets the price's tolerance.
@@ -172,6 +177,6 @@
       pvInterest: accept([interest * fi, xi]), pvFace: accept([face * fp, xp]), price, adj };
   }
 
-  const api = { rng, TABLES, exactFactor, tableFactor, money, readNumber, accept, within, checkAmount, checkCount, checkFactor, checkEntry, uneven, deferred, bond };
+  const api = { exactly, rng, TABLES, exactFactor, tableFactor, money, readNumber, accept, within, checkAmount, checkCount, checkFactor, checkEntry, uneven, deferred, bond };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Ch5Logic = api;
 })(this);
