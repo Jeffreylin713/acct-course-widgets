@@ -25,7 +25,7 @@ for (let i = 0; i < N; i++) { // E9-5: market is the middle number of the three
     assert.strictEqual(new Set([x.cost,x.rc,x.ceiling,x.floor]).size, 4);
     kinds.add(x.pickM); seen[x.pickM+"/"+x.basis] = 1;
   });
-  assert.strictEqual(kinds.size, 3);
+  assert.strictEqual(kinds.size, 3); assert.strictEqual(new Set(p.items.map(x => x.basis)).size, 2);
 }
 assert.strictEqual(Object.keys(seen).length, 6);
 

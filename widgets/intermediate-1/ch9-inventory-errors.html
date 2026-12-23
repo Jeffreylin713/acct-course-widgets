@@ -57,7 +57,7 @@ function track(id,e,next){
     tb.innerHTML=`<thead><tr><th></th><th>${years[0]}</th>${two?`<th>${years[1]}</th>`:""}</tr></thead><tbody>${ROWS.map(([r,n])=>`<tr><th>${n}</th>${cell("first",r)}${two?cell("next",r):""}</tr>`).join("")}</tbody>`;
     if(!cur){ ask.remove(); return; }
     const [y,r]=cur, yr=years[y==="first"?0:1], ans=a[y][r], name=ROWS.find(x=>x[0]===r)[1].replace(", December 31","");
-    ask.innerHTML=`<span class="q">${r==="re"?`At December 31, ${yr}, retained earnings is`:`${yr} ${name.toLowerCase()} is`}</span>`;
+    ask.innerHTML=`<span class="q">Because of the ${years[0]} error, ${r==="re"?`retained earnings at December 31, ${yr} is`:`${yr} ${name.toLowerCase()} is`}</span>`;
     const box=el("div","ch"); ask.append(box);
     [1,-1,0].forEach(s=>{ const b=btn("",s>0?"&#9650; Overstated":s<0?"&#9660; Understated":"Correct",()=>{
       if(s===Math.sign(ans)){ const g=!miss; miss=0; val[y][r]=ans; coach("ok",`<b>${ans?`${OU(ans)[0].toUpperCase()+OU(ans).slice(1)} by ${M(ans)}`:"Correct again"}.</b> ${why(y,r,e)}`); i++; step(g); draw(); if(i===cells.length) next(); else Ch9.focus(ask.querySelector("button")); }

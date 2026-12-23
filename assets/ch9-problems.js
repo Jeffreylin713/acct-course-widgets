@@ -38,7 +38,10 @@
     // Not 5% and 5%: selling costs that small never push the ceiling below cost at these prices.
     const [comm,ship] = pick([[5,10],[10,5],[10,10]]), r = {comm,ship,profit:pick([20,25,30])};
     // Every round has each kind of market, and both cost and market win at least once.
-    const kinds = [["rc","market"],["ceiling","market"],["floor","market"],["rc","cost"],pick([["ceiling","cost"],["floor","cost"]])];
+    // The number of write-downs changes from round to round, so students can't guess the last ones.
+    const side = () => pick(["market","cost"]);
+    let kinds; do { kinds = ["rc","ceiling","floor",pick(["rc","ceiling","floor"]),pick(["rc","ceiling","floor"])].map(m=>[m,side()]); }
+    while(new Set(kinds.map(k=>k[1])).size<2);
     const n = shuffle(names);
     return {company,business,...r,items:shuffle(kinds).map((k,i)=>({name:n[i],...genProduct(r,...k)}))};
   }

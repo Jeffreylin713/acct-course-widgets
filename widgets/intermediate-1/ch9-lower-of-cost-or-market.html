@@ -69,7 +69,7 @@ function draw(noFocus){
   if(st===0){ const f=field({label:"Ceiling (net realizable value)",answer:x.ceiling,done:next,
       hint:`Selling price &minus; commission &minus; shipping. The commission is ${P.comm}% of ${money(x.price)}, and shipping is ${P.ship}% of ${money(x.cost)}.`,
       formula:`${money(x.price)} &minus; ${money(x.commission)} commission &minus; ${money(x.shipping)} shipping. Market can't be higher than this.`,
-      diag:g=>g===x.price-x.commission?"You took off the commission but not the shipping.":g===x.price-x.shipping?"You took off the shipping but not the commission.":
+      diag:g=>x.commission===x.shipping&&g===x.price-x.commission?"You took off only one of the two selling costs. Subtract both the commission and the shipping.":g===x.price-x.commission?"You took off the commission but not the shipping.":g===x.price-x.shipping?"You took off the shipping but not the commission.":
         g===x.price*(100-P.comm-P.ship)/100?"Shipping is a percentage of cost, not of selling price.":g===x.floor?"That is the floor. Don't subtract the normal profit yet.":""}); ask.append(f); go=f.go; }
   else if(st===1){ const f=field({label:"Floor",answer:x.floor,done:next,
       hint:`Ceiling &minus; normal profit. Normal profit is ${P.profit}% of the ${money(x.price)} selling price.`,

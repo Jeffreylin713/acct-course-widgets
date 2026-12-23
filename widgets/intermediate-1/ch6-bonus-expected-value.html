@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonus or refund? · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<link rel="stylesheet" href="../../assets/ch6.css">
+<style>
+  .bars{display:flex;align-items:flex-end;gap:4px;height:130px;border-bottom:1.5px solid var(--ink);margin-top:24px}
+  .bars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
+  .bars i{display:block;width:100%;max-width:26px;background:var(--gold);border-radius:4px 4px 0 0;transition:height .3s}
+  .bars i.old{position:absolute;bottom:0;background:none;border:1.5px dashed var(--muted);border-bottom:0}
+  .bars span{position:relative;font:bold 12px var(--mono);white-space:nowrap;margin-bottom:3px;background:#fff}
+  .xs{display:flex;gap:4px;font-size:12px;color:var(--muted)}.xs span{flex:1;text-align:center}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 6</p><h1>Bonus or refund?</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Price the contract, record the revenue each month, and fix the books when the odds change.</p></div></div>
+  <div class="wrap"><div class="cols">
+    <div class="steps" id="steps"></div>
+    <div class="side">
+      <section class="box"><h2>Bonus Receivable by month</h2><div class="bars" id="bars" role="img"></div><div class="xs" id="xs" aria-hidden="true"></div><p class="small" id="barnote"></p></section>
+      <section class="box"><h2>Accounts</h2><div class="accts" id="accts"></div><div class="row"><span class="badge" id="bal"></span></div></section>
+    </div>
+  </div></div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch6.js"></script>
+<script src="ch6-bonus-expected-value.gen.js"></script>
+<script>
+(() => {
+  const { money, num } = Exercise, { stepper, tAccount, score } = Ch6, $ = id => document.getElementById(id);
+  function bars(P, n) {
+    // n = entries posted. The tallest bar the whole contract can reach sets the scale from the first entry on.
+    const top = Math.max(P.before, P.target, P.v2), v = [];
+    for (let m = 1; m <= P.n; m++) v.push(m <= P.k ? (n >= 1 ? (m === P.k && n >= 2 ? P.target : P.m1 * m) : 0) : (n >= 3 ? (n >= 4 && m === P.n ? 0 : P.m2 * m) : 0));
+    const label = n === 0 ? 0 : n < 3 ? P.k : n === 3 ? P.n : 0, h = x => Math.round(x / top * 100);
+    $("bars").innerHTML = v.map((x, i) => `<div title="Month ${i + 1}: ${money(x)}">${i + 1 === label ? `<span>${num(x)}</span>` : ""}${n >= 2 && i + 1 === P.k ? `<i class="old" style="height:${h(P.before)}px"></i>` : ""}<i style="height:${h(x)}px"></i></div>`).join("");
+    $("bars").setAttribute("aria-label", "Bonus Receivable at the end of each month: " + (n ? v.map((x, i) => `month ${i + 1}, ${money(x)}`).join("; ") : "nothing recorded yet"));
+    $("xs").innerHTML = v.map((_, i) => `<span>${i + 1}</span>`).join("");
+    $("barnote").textContent = ["Post the first monthly entry to start building the receivable.", `It grows ${money(P.m1)} a month.`, `The catch-up moves it from ${money(P.before)} (dashed) to ${money(P.target)}.`,
+      `It now grows ${money(P.m2)} a month and ends at ${money(P.v2)}.`, `It reached ${money(P.v2)}, then the result cleared it to zero.`][n];
+  }
+  function start(round) {
+    const P = ExpectedValue.build(round);
+    $("story").innerHTML = P.story;
+    stepper({
+      el: $("steps"), steps: P.steps, onAgain: () => document.querySelector("[data-new-round]").click(),
+      onChange: at => {
+        const n = [at(1) > 0, at(2) > 1, at(3) > 0, at(4) > 0].filter(Boolean).length;
+        $("prog").textContent = `${n} of 4 entries posted`;
+        bars(P, n);
+        $("accts").innerHTML = ["Bonus Receivable", "Service Revenue", "Cash"].map(a => tAccount(a, P.posts.slice(0, n))).join("");
+        $("bal").className = "badge" + (n === 4 ? " ok" : "");
+        $("bal").textContent = n === 4 ? "Settled. Cash equals revenue" : "Contract still open";
+      },
+      finish: s => `<h2>Total revenue is ${money(P.final)}, the same as total cash</h2><p>${P.n} payments of ${money(P.fee)} ${P.earned ? `plus the ${money(P.up)} bonus` : `minus the ${money(P.back)} refund`}. The estimates only decided which month the revenue landed in.</p><p>${score(s)}</p>`
+    });
+  }
+  Exercise.rounds(start);
+})();
+</script>
+</body></html>

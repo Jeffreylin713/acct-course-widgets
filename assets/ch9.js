@@ -8,7 +8,7 @@
     s = String(s).trim().replace(/[\u2212\u2013]/g,"-").replace(/[$,\s]/g,"");
     let neg = false;
     const m = s.match(/^\((.*)\)$/); if(m){ neg = true; s = m[1]; }
-    if(!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
+    if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
     return neg ? -Math.abs(+s) : +s;
   }
   const el = (tag,cls,html) => { const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
