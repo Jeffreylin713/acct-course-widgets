@@ -116,7 +116,7 @@
         if (late >= 0) return no(`The ${layers[late].label} purchase hadn't arrived yet on ${sales[k].label}. A perpetual system can only use what was on hand that day.`, late);
       }
       const over = c.findIndex((n, i) => n > left[i]);
-      if (over >= 0) return no(`The ${layers[over].label} layer only has ${num(left[over])} units${left[over] < layers[over].units ? " left by then" : ""}.`, over);
+      if (over >= 0) return no(left[over] === 0 ? `The ${layers[over].label} layer is already used up by then.` : `The ${layers[over].label} layer only has ${num(left[over])} units${left[over] < layers[over].units ? " left by then" : ""}.`, over);
       const sum = c.reduce((a, b) => a + b, 0);
       if (sum !== need) return no(`You assigned ${num(sum)} units to ${name}, but ${num(need)} were sold.`);
       const i = c.findIndex((n, j) => n !== w[j]);
@@ -134,20 +134,25 @@
   }
   const avgText = mills => "$" + (mills / 1000).toFixed(mills % 10 ? 3 : 2);
   // An average cost per unit, in dollars. pool = layers that went into it (for the unweighted mistake)
-  function gradeAverage(v, mills, pool) {
+  // slips: [wrong value, message] pairs for mistakes specific to this row
+  function gradeAverage(v, mills, pool, slips = []) {
     if (v === null) return { blank: true, msg: "Enter the average cost per unit, like 5.545." };
     const a = mills / 1000;
     if (near(v, a, 0.00051)) return { ok: true, msg: `The average is ${avgText(mills)} per unit.` };
     if (near(v, a, 0.0051)) return { ok: false, msg: "Very close, but you rounded. Keep three decimals. The averages here come out exactly." };
+    const slip = slips.find(s => near(v, s[0], 0.0051)); if (slip) return { ok: false, msg: slip[1] };
     const plain = pool.reduce((t, c) => t + c, 0) / pool.length / 100;
     if (near(v, plain, 0.0051)) return { ok: false, msg: "You averaged the prices without weighting them. Divide total cost by total units." };
     return { ok: false, msg: "Divide the total cost of the goods on hand by the number of units on hand." };
   }
-  function gradeSaleCost(v, row) {
+  // before: averages used earlier in the month; latest: cents per unit on the most recent purchase
+  function gradeSaleCost(v, row, before = [], latest = null) {
     if (v === null) return { blank: true, msg: "Enter the cost of this sale as a number." };
     if (near(v, row.cost / 100, 1)) return { ok: true, msg: `${num(row.e.units)} units at ${avgText(row.avg)} cost ${money(row.cost / 100)}.` };
     if (near(v, row.e.units * row.e.cents / 100, 1)) return { ok: false, msg: "That's sales revenue. Use the average cost, not the selling price." };
     if (near(v, row.cents / 100, 1)) return { ok: false, msg: "That's the cost of what stayed on hand. This row asks for what was sold." };
+    if (before.some(a => near(v, a * row.e.units / 1000, 1))) return { ok: false, msg: "You used an average from before the last purchase. Use the newest one." };
+    if (latest !== null && near(v, latest * row.e.units / 100, 1)) return { ok: false, msg: "You priced the sale at the latest purchase price. Use the average cost of everything on hand." };
     return { ok: false, msg: "Multiply the units sold by the current average cost." };
   }
   function gradeFinal(P, ei, cogs) {
@@ -159,8 +164,9 @@
     if (near(cogs, P.sales.reduce((t, s) => t + s.units * s.cents / 100, 0), 1)) return no("That's sales revenue. Cost of goods sold uses unit costs, not selling prices.");
     for (const m of METHODS) for (const s of SYSTEMS) {
       const x = P.results[s][m];
-      if ((!e && near(ei, x.ei, 1)) || (!c && near(cogs, x.cogs, 1))) return no(m === P.method ? `That's the ${NAME[s].toLowerCase()} answer. This round is ${NAME[P.sys].toLowerCase()}.`
-        : m === "fifo" ? `That's what FIFO gives. This round uses ${NAME[P.method]}.` : `That's the ${NAME[s].toLowerCase()} ${NAME[m]} answer. This round is ${NAME[P.sys].toLowerCase()} ${NAME[P.method]}.`);
+      const E = !e && near(ei, x.ei, 1), G = !c && near(cogs, x.cogs, 1); if (!E && !G) continue;
+      const what = E && G ? "Those are the amounts" : E ? "That ending inventory is the amount" : "That cost of goods sold is the amount", low = k => k === "average" ? "average cost" : NAME[k];
+      return no(m === "fifo" ? `${what} FIFO gives. This round uses ${low(P.method)}.` : `${what} ${NAME[s].toLowerCase()} ${low(m)} gives. This round is ${NAME[P.sys].toLowerCase()} ${low(P.method)}.`);
     }
     if (e || c) return no(`${e ? "Ending inventory" : "Cost of goods sold"} is right. The two amounts must add up to ${money(P.ga.cost)}.`);
     return no(P.method === "average" ? (P.sys === "periodic" ? "Multiply the units left by the average cost, then do the same for the units sold." : "Cost of goods sold is the sum of the sale costs above. Ending inventory is the last running balance.")

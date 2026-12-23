@@ -24,10 +24,10 @@
   }
   const num = n => Math.abs(n).toLocaleString("en-US");
   const money = n => (n < 0 ? "\u2212" : "") + "$" + num(n);
-  // Accepts 12000, 12,000, $12,000.00. Anything else is null.
+  // Accepts 12000, 12,000, $12,000.00, .6. Anything else is null.
   function parse(s) {
     const t = String(s).replace(/[$,\s]/g, "");
-    return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+    return /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
   }
   const same = (a, b) => a !== null && Math.abs(a - b) < 0.005;
 
