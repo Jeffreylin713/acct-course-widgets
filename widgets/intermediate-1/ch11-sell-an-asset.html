@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sell a long-lived asset · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch11.css">
+<style>
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:6px 0 4px}
+.yr{text-align:center;font-size:13px;min-width:0}
+.yr .m{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;height:34px;background:#fff}
+.yr .m i{background:#ece6db}
+.yr .m i.on{background:#93b4f5}.yr.lit .m i.on{background:#1d4ed8}
+.yr .amt-l{font:bold 12px var(--mono);height:18px;display:block}
+.facts{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}
+.facts dd{margin:0;text-align:right;font:bold 15px var(--mono)}
+.facts .sum{border-top:2px solid var(--ink);padding-top:6px}
+.play input{width:100%;accent-color:#d97706;height:32px}
+.play output{font-weight:bold}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"></div>
+  <div class="story"><div class="wrap" id="story"></div></div>
+  <div class="wrap">
+    <div class="desk">
+      <section class="box" id="work" aria-label="Your work"></section>
+      <div class="stack stick">
+        <section class="box" id="time"></section>
+        <section class="box"><h2>Asset record</h2><dl class="facts" id="facts"></dl></section>
+        <section class="box play" id="play" hidden></section>
+      </div>
+    </div>
+    <section class="box end" id="end" aria-live="polite" hidden></section>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/exercise.js"></script><script src="../../assets/ch11-logic.js"></script><script src="../../assets/ch11.js"></script>
+<script>
+(() => {
+  const { el, Game, number, entry, flow, finish, num, money } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id);
+  Ch11.head("Sell a long-lived asset");
+  Ch11.rounds(round => {
+    const P = L.sale(round), saleDay = L.firstOf(P.sell.m, P.sell.y), AD = "Accumulated Depreciation", GAIN = "Gain on Sale of Asset", LOSS = "Loss on Sale of Asset";
+    const last = P.strip[P.strip.length - 1], first = P.strip[0], known = { accum: false, book: false }, lit = new Set();
+    $("story").innerHTML = `<p>On ${L.firstOf(P.buy.m, P.buy.y)}, ${P.company} bought a ${P.thing} for <b>${money(P.cost)}</b>. It was expected to last <strong>${P.life} years</strong>, with a residual value of <b>${money(P.residual)}</b>. The company uses straight-line depreciation and counts partial years by the month. On ${saleDay}, it sells the asset for <b>${money(P.prices[0])}</b>.</p>
+      <p class="task">Bring depreciation up to date, then record the sale. No depreciation has been recorded yet in ${P.sell.y}.</p>`;
+    $("work").replaceChildren(); $("end").hidden = $("play").hidden = true;
+
+    function side() {
+      $("time").innerHTML = `<h2>Months in service</h2><div class="strip" role="img" aria-label="${P.strip.map(s => lit.has(s.year) ? `${s.year}: ${s.months} months, ${money(s.dep)}` : `${s.year}`).join("; ")}">${P.strip.map(s =>
+        `<div class="yr ${lit.has(s.year) ? "lit" : ""}"><span class="amt-l">${lit.has(s.year) ? num(s.dep) : ""}</span><div class="m">${Array.from({ length: 12 }, (_, k) => `<i class="${k + 1 >= s.from && k + 1 < s.from + s.months ? "on" : ""}"></i>`).join("")}</div>${s.year}</div>`).join("")}</div>
+        <p class="how" style="margin:6px 0 0">Each slice is one month. Colored slices are months the asset was in use.</p>`;
+      $("facts").innerHTML = `<dt>Cost</dt><dd>${num(P.cost)}</dd><dt>Accumulated depreciation, ${saleDay}</dt><dd>${known.accum ? num(P.accum) : "?"}</dd><dt class="sum">Book value</dt><dd class="sum">${known.book ? num(P.book) : "?"}</dd>`;
+    }
+    const game = new Game(8, g => {
+      play();
+      finish($("end"), "Sold, and off the books", `The asset's book value was ${money(P.book)}. Any price above that is a gain, and any price below it is a loss.`, g.summary());
+    });
+    const saleEntry = (k, next) => {
+      const { price, gain } = P.results[k], size = Math.abs(gain);
+      return entry(game, {
+        title: k ? `Now suppose the price was ${money(price)} instead. Record that sale.` : `Record the sale for ${money(price)}.`, date: saleDay,
+        accounts: ["Cash", P.account, AD, "Depreciation Expense", GAIN, LOSS, "Sales Revenue"],
+        want: [{ account: "Cash", side: "dr", amount: price }, { account: AD, side: "dr", amount: P.accum }, ...(gain < 0 ? [{ account: LOSS, side: "dr", amount: size }] : []),
+          { account: P.account, side: "cr", amount: P.cost }, ...(gain > 0 ? [{ account: GAIN, side: "cr", amount: size }] : [])],
+        traps: { [AD]: [[P.prior, `That leaves out the ${P.sell.y} depreciation you just recorded.`], [P.update, "Remove all the accumulated depreciation, not only this year's."]],
+          [P.account]: [[P.book, "Take the asset off at its full cost. Accumulated depreciation comes off separately."]],
+          [LOSS]: [[P.cost - price, "Compare the price with book value, not with cost."]] },
+        ok: `${money(price)} received against a book value of ${money(P.book)} is a ${gain > 0 ? "gain" : "loss"} of ${money(size)}.`, onOk: next });
+    };
+    flow($("work"), [
+      next => number(game, { label: "Depreciation for one full year", want: P.perYear, hint: "Take cost minus residual value, then divide by the useful life.",
+        traps: [[P.cost / P.life, "Subtract the residual value from cost first."], [P.perMonth, "That's one month. This box is for a full year."]],
+        ok: `(${num(P.cost)} − ${num(P.residual)}) ÷ ${P.life} = ${num(P.perYear)}, or ${num(P.perMonth)} a month.`, onOk: next }),
+      next => number(game, { label: `Months of depreciation in ${P.sell.y}, up to the sale`, want: last.months, tol: 0, unit: "months", hint: `Count from January 1 to ${saleDay}.`,
+        traps: [[last.months + 1, `The sale is on the first day of ${L.MONTHS[P.sell.m - 1]}, so that month doesn't count.`]], ok: `January 1 to ${saleDay} is ${last.months} month${last.months > 1 ? "s" : ""}.`, onOk: next }),
+      next => entry(game, { title: "Update depreciation before the sale.", date: saleDay, accounts: ["Depreciation Expense", AD, P.account, "Cash", LOSS],
+        want: [{ account: "Depreciation Expense", side: "dr", amount: P.update }, { account: AD, side: "cr", amount: P.update }],
+        traps: Object.fromEntries(["Depreciation Expense", AD].map(a => [a, [[P.perYear, `That's a full year. Only ${last.months} month${last.months > 1 ? "s have" : " has"} passed in ${P.sell.y}.`]]])),
+        ok: `${last.months} × ${num(P.perMonth)} = ${num(P.update)}.`, onOk: () => { lit.add(P.sell.y); side(); next(); } }),
+      next => number(game, { label: `Depreciation in ${P.buy.y}, the year it was bought`, note: `Bought ${L.firstOf(P.buy.m, P.buy.y)}`, want: first.dep, hint: `Count the months from ${L.MONTHS[P.buy.m - 1]} through December, then multiply by ${num(P.perMonth)}.`,
+        traps: [[P.perYear, `The asset was only in use for part of ${P.buy.y}.`], [first.dep - P.perMonth, `${L.MONTHS[P.buy.m - 1]} counts, because the asset was bought on the first.`]],
+        ok: `${first.months} months × ${num(P.perMonth)} = ${num(first.dep)}.`, onOk: () => { P.strip.forEach(s => lit.add(s.year)); side(); next(); } }),
+      next => number(game, { label: `Accumulated depreciation on ${saleDay}`, note: "Add every year, including the update", want: P.accum, hint: "Add the amounts above the bars on the timeline.",
+        traps: [[P.prior, `That's the balance at the end of ${P.sell.y - 1}. Add the update entry.`]], ok: `${P.strip.map(s => num(s.dep)).join(" + ")} = ${num(P.accum)}.`, onOk: () => { known.accum = true; side(); next(); } }),
+      next => number(game, { label: "Book value on the day of the sale", want: P.book, hint: "Cost minus accumulated depreciation.",
+        traps: [[P.cost - P.residual - P.accum, "Don't subtract the residual value. Book value is only cost minus accumulated depreciation."], [P.cost - P.prior, "Use the updated accumulated depreciation."]],
+        ok: `${num(P.cost)} − ${num(P.accum)} = ${num(P.book)}.`, onOk: () => { known.book = true; side(); next(); } }),
+      next => saleEntry(0, next), next => saleEntry(1, next)
+    ]);
+    side();
+
+    function play() { // after both sales: try any price
+      const max = Math.min(P.cost, Math.ceil(P.book * 2 / 100) * 100);
+      $("play").innerHTML = `<h2>Try any price</h2><label for="px">Sale price: <span class="mono" id="pxv"></span></label><input type="range" id="px" min="0" max="${max}" step="100" value="${Math.min(max, P.prices[0])}">
+        <div class="bars"><span>Price</span><div class="bar"><i class="g" id="b1"></i></div><span>Book value</span><div class="bar"><i style="width:${P.book / max * 72}%"></i><span class="val">${num(P.book)}</span></div></div><p style="margin:10px 0 0"><output for="px" id="res"></output></p>`;
+      const go = () => { const v = +$("px").value, d = v - P.book; $("pxv").textContent = money(v); $("b1").style.width = v / max * 72 + "%"; $("res").textContent = d === 0 ? "No gain or loss" : `${d > 0 ? "Gain" : "Loss"} of ${money(Math.abs(d))}`; };
+      $("px").oninput = go; go(); $("play").hidden = false;
+    }
+  });
+})();
+</script>
+</body></html>

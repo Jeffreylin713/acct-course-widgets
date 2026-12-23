@@ -72,6 +72,17 @@ window.SITE = {
             desc: "Percent complete, revenue, and gross profit on a long-term contract, compared with waiting until completion.",
             href: "../widgets/intermediate-1/ch6-long-term-contract.html", status: "live" }
         ]},
+        { name: "Chapter 7: Cash and receivables", widgets: [
+          { title: "Bank reconciliation from the documents",
+            desc: "Dig the deposits in transit and outstanding checks out of last month's reconciliation, the books and the bank statement, then reconcile and record the entry. Practice for P7-14.",
+            href: "../widgets/intermediate-1/ch7-bank-reconciliation.html", status: "live" },
+          { title: "Cash discounts: gross and net",
+            desc: "One sale recorded two ways. See what each method shows when the customer pays early or late. Practice for E7-6 and E7-7.",
+            href: "../widgets/intermediate-1/ch7-cash-discounts.html", status: "live" },
+          { title: "Cash from receivables: borrow or sell",
+            desc: "Assign receivables for a loan or sell them to a factor. Follow the cash and record both entries. Practice for E7-23 and E7-24.",
+            href: "../widgets/intermediate-1/ch7-receivables-financing.html", status: "live" }
+        ]},
         { name: "Chapter 8: Inventory", widgets: [
           { title: "Two systems, one inventory",
             desc: "Record a year of inventory events under the perpetual and periodic systems side by side. Practice for E8-4.",
@@ -107,6 +118,23 @@ window.SITE = {
           { title: "Capitalizing interest: a construction loan and other debt",
             desc: "A two-year project with the specific interest method, through building cost and interest expense. (Like P10-9)",
             href: "../widgets/intermediate-1/ch10-interest-specific.html", status: "live" }
+        ]},
+        { name: "Chapter 11: Property, plant, and equipment after purchase", widgets: [
+          { title: "Sell a long-lived asset",
+            desc: "Update depreciation to the sale date, then record the sale once at a gain and once at a loss. (Like E11-11)",
+            href: "../widgets/intermediate-1/ch11-sell-an-asset.html", status: "live" },
+          { title: "Change a depreciation estimate",
+            desc: "A new life and a new residual value arrive partway through. Work forward from book value and watch the line bend. (Like E11-23)",
+            href: "../widgets/intermediate-1/ch11-change-in-estimate.html", status: "live" },
+          { title: "Property, plant, and equipment: one full year",
+            desc: "One balance sheet, a building, and three machines. Work through five parts and complete the year-end section. (Like P11-9)",
+            href: "../widgets/intermediate-1/ch11-ppe-section.html", status: "live" },
+          { title: "Test assets for impairment",
+            desc: "Run the two-step test on four asset groups. Some look impaired and aren't. (Like E11-27)",
+            href: "../widgets/intermediate-1/ch11-impairment-test.html", status: "live" },
+          { title: "Goodwill: buy it, then test it",
+            desc: "Record a purchase, pick the right figures for the impairment test, and record any loss. (Like E11-33)",
+            href: "../widgets/intermediate-1/ch11-goodwill.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]

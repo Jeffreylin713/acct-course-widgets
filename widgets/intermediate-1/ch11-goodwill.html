@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goodwill: buy it, then test it · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch11.css">
+<style>
+.figs{display:grid;gap:8px;margin-top:8px}
+.figs button{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;border:1.5px solid #a8a095;border-radius:8px;background:#fff;color:var(--ink);padding:11px 14px;font-size:15px;cursor:pointer;min-height:44px}
+.figs button[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft)}
+.figs button.ok{border-color:var(--good);background:var(--good-soft)}
+.figs button:disabled{cursor:default}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"></div>
+  <div class="story"><div class="wrap" id="story"></div></div>
+  <div class="wrap">
+    <div class="desk">
+      <section class="box" id="work" aria-label="Your work"></section>
+      <div class="stack stick">
+        <section class="box" id="buy"></section>
+        <section class="box" id="test" hidden></section>
+      </div>
+    </div>
+    <section class="box end" id="end" aria-live="polite" hidden></section>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
+<script src="../../assets/exercise.js"></script><script src="../../assets/ch11-logic.js"></script><script src="../../assets/ch11.js"></script>
+<script>
+(() => {
+  const { el, Game, number, entry, flow, finish, num } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id), M = v => `$${num(v)} million`;
+  Ch11.head("Goodwill: buy it, then test it");
+  Ch11.rounds(round => {
+    const P = L.goodwill(round), see = { net: false, gw: false, done: false }, none = P.loss === 0;
+    $("story").innerHTML = `<p>On ${L.MONTHS[P.month - 1]} ${P.day}, ${P.year}, ${P.buyer} buys all of the stock of ${P.target} for <b>${M(P.price)}</b> in cash. The identifiable assets of ${P.target} have a fair value of <b>${M(P.assets)}</b>, and the liabilities taken on have a fair value of <b>${M(P.liabilities)}</b>.</p>
+      <p class="task">Find the goodwill and record the purchase. Then test the goodwill at year-end. Enter every amount in millions.</p>`;
+    $("work").replaceChildren(); $("end").hidden = $("test").hidden = true;
+
+    const row = (name, parts, val, top) => `<span>${name}</span><div class="bar">${parts.map(([v, cls]) => v > 0 ? `<i class="${cls}" style="width:${v / top * 80}%"></i>` : "").join("")}<span class="val">${val}</span></div>`;
+    function buy() {
+      $("buy").innerHTML = `<h2>What the price paid for</h2><div class="bars">${row("Price", [[P.price, "n"]], num(P.price), P.price * 1.12)}${see.net ? row("Net assets", [[P.net, ""], ...(see.gw ? [[P.goodwill, "g"]] : [])], see.gw ? `${num(P.net)} + ${num(P.goodwill)}` : num(P.net), P.price * 1.12) : ""}</div>
+        <div class="key">${see.gw ? '<span><i style="background:#1d4ed8"></i>Identifiable net assets</span><span><i style="background:#d97706"></i>Goodwill</span>' : "The second bar fills in as you work."}</div>`;
+    }
+    function test() {
+      const top = Math.max(P.book, P.fair) * 1.12, other = P.book - P.goodwill;
+      $("test").hidden = false;
+      $("test").innerHTML = `<h2>December 31, ${P.year}</h2><div class="bars">${row("Book value", see.done ? [[other, ""], [P.left, "g"], [P.loss, "gap"]] : [[other, ""], [P.goodwill, "g"]], num(P.book), top)}${row("Fair value", [[P.fair, "n"]], num(P.fair), top)}</div>
+        <div class="key"><span><i style="background:#1d4ed8"></i>Everything except goodwill</span><span><i style="background:#d97706"></i>Goodwill</span>${see.done && P.loss ? '<span><i style="background:#b91c1c"></i>Written off</span>' : ""}</div>`;
+    }
+    const game = new Game(6, g => finish($("end"), none ? "Goodwill passes the test" : `Goodwill is now ${M(P.left)}`,
+      none ? `Fair value of ${M(P.fair)} is above book value of ${M(P.book)}, so goodwill stays at ${M(P.goodwill)}. It is never written up.`
+        : P.kind === "capped" ? `Fair value fell short by ${M(P.gap)}, but only ${M(P.goodwill)} of goodwill was on the books. A goodwill loss can't go past zero.`
+        : `${M(P.goodwill)} − ${M(P.loss)} = ${M(P.left)}. Once goodwill is written down, it can't be written back up.`, g.summary()));
+
+    function pick(next) { // choose the two figures the test compares
+      const figs = [["fair", `Fair value of ${P.target}`, P.fair], ["fairNet", "Fair value of net assets, excluding goodwill", P.fairNet], ["book", "Book value of net assets, including goodwill", P.book]], rec = game.step(), on = new Set();
+      const box = el("p", { class: "msg", "aria-live": "polite" }), say = (t, c) => { box.textContent = t; box.className = "msg " + c; };
+      const btns = figs.map(([k, t, v]) => el("button", { type: "button", "aria-pressed": "false", onclick: () => { on.has(k) ? on.delete(k) : on.add(k); btns.forEach((b, i) => b.setAttribute("aria-pressed", on.has(figs[i][0]))); } }, el("span", null, t), el("span", { class: "mono" }, num(v))));
+      const go = el("button", { type: "button", class: "b", onclick: () => {
+        if (on.size !== 2) return say("Pick exactly two figures.", "tip");
+        if (on.has("fairNet")) { rec.miss(); return say(on.has("fair") ? "Those two give an implied goodwill amount. That was the old test, and it's no longer used." : "One of them includes goodwill and the other doesn't. Compare the company as a whole.", "no"); }
+        btns.forEach((b, i) => { b.disabled = true; if (on.has(figs[i][0])) b.className = "ok"; }); go.hidden = true;
+        say("Right. Compare what the whole company is worth with what it's carried at, goodwill included.", "ok"); test(); rec.hit(false); next();
+      } }, "Compare these two");
+      return el("div", { class: "stp" }, el("div", { class: "lab" }, `At year-end, management gives you three figures. The other assets have already been tested and are fine. Which two does the impairment test compare?`), el("div", { class: "figs" }, btns), el("div", { class: "row" }, go), box);
+    }
+    flow($("work"), [
+      next => number(game, { label: "Fair value of identifiable net assets", want: P.net, tol: 0, millions: true, unit: "million", hint: "Assets minus liabilities.", traps: [[P.assets, "Subtract the liabilities."], [P.assets + P.liabilities, "Subtract the liabilities. Don't add them."]],
+        ok: `${num(P.assets)} − ${num(P.liabilities)} = ${num(P.net)}.`, onOk: () => { see.net = true; buy(); next(); } }),
+      next => number(game, { label: "Goodwill", want: P.goodwill, tol: 0, millions: true, unit: "million", hint: "How much more was paid than the net assets are worth?", traps: [[Math.abs(P.price - P.assets), "Compare the price with net assets, after liabilities."]],
+        ok: `${num(P.price)} − ${num(P.net)} = ${num(P.goodwill)}.`, onOk: () => { see.gw = true; buy(); next(); } }),
+      next => entry(game, { title: "Record the purchase, in millions.", date: `${L.MONTHS[P.month - 1]} ${P.day}, ${P.year}`, accounts: ["Identifiable Assets", "Goodwill", "Liabilities", "Cash", "Common Stock", "Gain on Purchase"], tol: 0,
+        want: [{ account: "Identifiable Assets", side: "dr", amount: P.assets }, { account: "Goodwill", side: "dr", amount: P.goodwill }, { account: "Liabilities", side: "cr", amount: P.liabilities }, { account: "Cash", side: "cr", amount: P.price }],
+        traps: { "Identifiable Assets": [[P.net, "Record assets and liabilities separately, each at fair value."]] }, ok: "Balanced. Goodwill is the piece that makes both sides equal.", onOk: next }),
+      pick,
+      next => number(game, { label: "Impairment loss", note: `Goodwill on the books is ${num(P.goodwill)}. Enter 0 if there is no loss.`, want: P.loss, tol: 0, millions: true, unit: "million",
+        hint: none ? "Is the company worth less than its book value?" : "Take book value minus fair value, then check it against the goodwill on the books.",
+        traps: [...(none ? [[-P.gap, "Fair value is higher than book value, so nothing is impaired."]] : [[0, "Fair value is below book value, so there is a loss."]]), [P.gap, "The loss can't be more than the goodwill on the books."],
+          ...(P.implied ? [[P.implied, "That comes from implied goodwill, which the current test doesn't use."]] : []), [P.left, "That's the goodwill left afterward."]].filter(t => t[0] >= 0 && t[0] !== P.loss),
+        ok: none ? `Fair value of ${num(P.fair)} is above book value of ${num(P.book)}. No loss.` : P.kind === "capped" ? `The shortfall is ${num(P.book)} − ${num(P.fair)} = ${num(P.gap)}, but the loss stops at the goodwill balance of ${num(P.goodwill)}.` : `${num(P.book)} − ${num(P.fair)} = ${num(P.loss)}.`,
+        onOk: () => { see.done = true; test(); next(); } }),
+      next => entry(game, { title: "Record the loss, in millions, or say that no entry is needed.", date: `December 31, ${P.year}`, rows: 2, tol: 0, none: true, accounts: ["Loss on Impairment of Goodwill", "Goodwill", "Accumulated Amortization", "Cash", "Retained Earnings"],
+        want: none ? [] : [{ account: "Loss on Impairment of Goodwill", side: "dr", amount: P.loss }, { account: "Goodwill", side: "cr", amount: P.loss }],
+        noneMsg: none ? "There is no loss, so there is nothing to record." : `There is a loss of ${num(P.loss)} to record.`, ok: none ? "Right. No loss, no entry." : "Posted. The loss comes straight off goodwill.", onOk: next })
+    ]);
+    buy();
+  });
+})();
+</script>
+</body></html>
