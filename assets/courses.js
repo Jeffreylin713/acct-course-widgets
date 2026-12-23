@@ -18,6 +18,17 @@ window.SITE = {
           { title: "Example widget: Present value of a lump sum",
             desc: "Template showing the pattern: explain, try it with fresh numbers, check your answer.",
             href: "../widgets/intermediate-1/example-present-value.html", status: "live" }
+        ]},
+        { name: "Chapter 9: Inventories, additional issues", widgets: [
+          { title: "Between the floor and the ceiling",
+            desc: "Find the ceiling, floor and market for five products, then apply lower of cost or market.",
+            href: "../widgets/intermediate-1/ch9-lower-of-cost-or-market.html", status: "live" },
+          { title: "Changing the inventory method",
+            desc: "Record a change between FIFO and average cost and work out the effect on last year's cost of goods sold.",
+            href: "../widgets/intermediate-1/ch9-method-change.html", status: "live" },
+          { title: "The inventory error that fixes itself",
+            desc: "Follow two ending inventory errors through the statements, then correct the books.",
+            href: "../widgets/intermediate-1/ch9-inventory-errors.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]

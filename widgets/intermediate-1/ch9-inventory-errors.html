@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventory Errors · Chapter 9</title>
+<link rel="stylesheet" href="../../assets/ch9.css">
+<style>
+.track{width:100%;border-collapse:collapse;table-layout:fixed}.track th,.track td{padding:8px 10px;border-top:1px solid var(--rule);text-align:center;height:54px}
+.track th:first-child{text-align:left;width:32%;font-size:15px}.track thead th{border-top:0;border-bottom:2px solid var(--rule);background:#fafaf9;height:auto}
+.track td+td{border-left:2px solid var(--rule)}.track td.now{background:var(--gold-l)}
+.tag{display:inline-block;border-radius:6px;padding:4px 9px;font-size:14px;line-height:1.3;font-weight:bold}.tag.o{background:#ffedd5;color:#9a3412}.tag.u{background:var(--blue-l);color:var(--blue)}.tag.k{background:var(--green-l);color:var(--green)}
+.tag .amt{display:block}.dim{color:#a8a29e}
+.ask{padding:12px 16px;background:var(--panel);border-top:2px solid var(--rule);display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}.ask .q{font-weight:bold;flex:1 1 260px}
+.ch{display:flex;gap:8px;flex-wrap:wrap}.ch button{border:2px solid #a8a29e;background:#fff;border-radius:8px;padding:8px 12px;min-height:44px}.ch button:hover:not(:disabled){border-color:var(--gold);background:var(--gold-l)}.ch button:disabled{opacity:.4;text-decoration:line-through}
+.st{border-top:1px solid var(--rule);padding:12px 0;display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}.st:first-of-type{border-top:0}.st span{flex:1 1 300px}.st .why{flex-basis:100%;font-size:15px;color:var(--muted)}
+.fields{margin:0 -16px -12px}.p{margin-bottom:8px}
+@media(max-width:820px){.track th,.track td{padding:7px 5px}.track th:first-child{width:30%;font-size:14px}.tag{font-size:13px;padding:3px 5px}.fields{margin:0 -12px -10px}}
+</style></head>
+<body>
+<header class="ch9"></header>
+<section class="story" id="story"></section>
+<main class="wrap">
+  <div id="work"></div>
+  <div class="tie" id="tie" aria-live="polite"></div>
+  <details class="rule"><summary>How an inventory error moves</summary><table>
+    <tr><td>In the year of the wrong count</td><td>Ending inventory, net income and retained earnings are all wrong in the same direction. Cost of goods sold is wrong in the opposite direction.</td></tr>
+    <tr><td>In the next year</td><td>The wrong number is now beginning inventory, so net income is wrong the other way by the same amount.</td></tr>
+    <tr><td>After two years</td><td>The two income errors cancel, so ending retained earnings is correct again.</td></tr></table></details>
+</main>
+<script src="../../assets/ch9-problems.js"></script>
+<script src="../../assets/ch9.js"></script>
+<script>
+const {el,btn,num,field,entry,coach}=Ch9, $=id=>document.getElementById(id);
+const OU=v=>v>0?"overstated":v<0?"understated":"correct", M=v=>`$${num(v)}`;
+const ROWS=[["bi","Beginning inventory"],["ei","Ending inventory"],["cgs","Cost of goods sold"],["ni","Net income"],["re","Retained earnings, December 31"]];
+const total=18;   // 10 cells, the total, the entry and 6 follow-up steps
+let P,done,first;
+function start(){
+  P=Ch9.genErrors(); done=0; first=0;
+  $("story").innerHTML=`<h2>${P.company} counted its inventory wrong. Twice.</h2>
+    <p>It is 2027, and the 2027 books are still open. You just found that <b>2025 ending inventory was ${OU(P.e25)} by ${M(P.e25)}</b> and <b>2026 ending inventory was ${OU(P.e26)} by ${M(P.e26)}</b>. The company uses a periodic system and FIFO. Purchases were recorded correctly. Ignore income taxes.</p>
+    <p class="task">Follow each error through the statements, then fix the books.</p>`;
+  $("work").innerHTML=""; tie(); coach("info","Take one error at a time. Cost of goods sold = beginning inventory + purchases &minus; ending inventory.");
+  track("A",P.e25,()=>track("B",P.e26,part3));
+}
+const card=t=>{ const c=el("section","card",`<h3>${t}</h3>`); $("work").append(c); if(done) Ch9.reveal(c); return c; };
+function step(good){ if(good) first++; done++; tie(); }
+// One error, followed cell by cell. Error A runs through two years, error B through one.
+function track(id,e,next){
+  const a=P.ans[id], years=id==="A"?[2025,2026]:[2026,2027], c=card(`${id==="A"?1:2}. Follow the ${years[0]} error by itself`);
+  const cells=[["first","cgs"],["first","ni"],["first","re"]]; if(id==="A") cells.push(["next","bi"],["next","cgs"],["next","ni"],["next","re"]);
+  const val={first:{ei:a.first.ei},next:{}}, tb=el("table","track"), ask=el("div","ask"); c.append(tb,ask);
+  let i=0, miss=0;
+  const tag=v=>`<span class="tag ${v>0?"o":v<0?"u":"k"}">${v?`${v>0?"&#9650;":"&#9660;"} ${OU(v)}<span class="amt">${M(v)}</span>`:"&#10003; correct"}</span>`;
+  const draw=()=>{
+    const cur=cells[i], cell=(y,r)=>cur&&cur[0]===y&&cur[1]===r?`<td class="now">?</td>`:`<td>${val[y][r]!==undefined?tag(val[y][r]):(y==="first"&&r==="bi")||(y==="next"&&r==="ei")?`<span class="dim">not affected</span>`:""}</td>`;
+    const two=id==="A";
+    tb.innerHTML=`<thead><tr><th></th><th>${years[0]}</th>${two?`<th>${years[1]}</th>`:""}</tr></thead><tbody>${ROWS.map(([r,n])=>`<tr><th>${n}</th>${cell("first",r)}${two?cell("next",r):""}</tr>`).join("")}</tbody>`;
+    if(!cur){ ask.remove(); return; }
+    const [y,r]=cur, yr=years[y==="first"?0:1], ans=a[y][r], name=ROWS.find(x=>x[0]===r)[1].replace(", December 31","");
+    ask.innerHTML=`<span class="q">${r==="re"?`At December 31, ${yr}, retained earnings is`:`${yr} ${name.toLowerCase()} is`}</span>`;
+    const box=el("div","ch"); ask.append(box);
+    [1,-1,0].forEach(s=>{ const b=btn("",s>0?"&#9650; Overstated":s<0?"&#9660; Understated":"Correct",()=>{
+      if(s===Math.sign(ans)){ const g=!miss; miss=0; val[y][r]=ans; coach("ok",`<b>${ans?`${OU(ans)[0].toUpperCase()+OU(ans).slice(1)} by ${M(ans)}`:"Correct again"}.</b> ${why(y,r,e)}`); i++; step(g); draw(); if(i===cells.length) next(); else Ch9.focus(ask.querySelector("button")); }
+      else { miss++; b.disabled=true; coach("err",`<b>Not ${b.textContent.replace(/^\W+/,"").toLowerCase()}.</b> ${hint(y,r)}`); } }); box.append(b); });
+  };
+  draw(); if(id==="B") Ch9.focus(ask.querySelector("button"));
+}
+function why(y,r,e){
+  const big=e>0;
+  if(y==="first") return {cgs:`Ending inventory is subtracted. Subtracting too ${big?"much":"little"} leaves cost of goods sold too ${big?"low":"high"}.`,
+    ni:`Cost of goods sold is too ${big?"low":"high"}, so income is too ${big?"high":"low"}.`,re:"Net income is closed to retained earnings, so the error goes with it."}[r];
+  return {bi:"Last year's ending inventory is this year's beginning inventory, so the same wrong number carries over.",cgs:`Beginning inventory is added. Starting too ${big?"high":"low"} makes cost of goods sold too ${big?"high":"low"}.`,
+    ni:`Cost of goods sold is too ${big?"high":"low"}, so income is too ${big?"low":"high"}. This is the opposite of last year.`,re:"Last year's income error and this year's are the same size in opposite directions, so they cancel."}[r];
+}
+function hint(y,r){
+  return {bi:"This year begins with the same number that last year ended with.",cgs:y==="first"?"Ending inventory is subtracted, so cost of goods sold moves the opposite way.":"Beginning inventory is added, so cost of goods sold moves the same way.",
+    ni:"Cost of goods sold is an expense. When it is too high, income is too low, and the other way around.",re:y==="first"?"Net income is closed to retained earnings, so both are wrong in the same direction.":"Retained earnings holds both years' income. Add the two net income errors together."}[r];
+}
+function part3(){
+  const c=card("3. Both errors together"), b=el("div","in",`<p class="p">Retained earnings on January 1, 2027 is the same balance as December 31, 2026.</p>`), F=el("div","fields"), {e25,e26}=P;
+  c.append(b); b.append(F);
+  const f=field({label:"Retained earnings, January 1, 2027",dirs:["overstated","understated"],answer:P.ans.re,done:g=>{ step(g); part4(); },
+    formula:`The 2025 error has already reversed. Only the 2026 error is left.`,hint:"Look at the December 31, 2026 line for each error, then add the two.",
+    diag:g=>g===e25+e26?"You added both errors. Check the December 31, 2026 line for the 2025 error.":g===e26-e25?"That is the error in 2026 net income. Retained earnings also includes the 2025 income error.":Math.abs(g)===Math.abs(e25)?"The 2025 error has already reversed by the end of 2026.":""});
+  F.append(f); f.go();
+}
+function part4(){
+  const c=card("4. Correct the books in 2027"), b=el("div","in"), {e25,e26}=P, down=e26>0; c.append(b);
+  const x=entry({dr:down?"Retained earnings":"Inventory",cr:down?"Inventory":"Retained earnings",amount:Math.abs(e26),accounts:["Cost of goods sold","Inventory","Purchases","Retained earnings"],
+    why:`Both accounts are ${OU(e26)} by ${M(e26)}. This entry brings both ${down?"down":"up"} to the right balance.`,
+    diag:(d,cr,m)=>[d,cr].some(z=>z==="Cost of goods sold"||z==="Purchases")?"2025 and 2026 are closed. Their cost of goods sold is already inside retained earnings.":d===cr?"The debit and credit need two different accounts.":
+      ![d,cr].includes("Inventory")||![d,cr].includes("Retained earnings")?"The entry needs the two accounts that are still wrong: inventory and retained earnings.":
+      m===Math.abs(e25)||m===Math.abs(e25+e26)||m===Math.abs(e26-e25)?"Leave the 2025 error out. It has already reversed.":"Use the amount you found in part 3.",
+    done:g=>{ step(g); part5(); }});
+  b.append(x); x.go();
+}
+function part5(){
+  const c=card("5. What else has to be done?"), b=el("div","in"); c.append(b); let left=P.steps.length, clean=0;
+  b.append(el("p","p","Decide whether the company should do each of these."));
+  P.steps.forEach(s=>{
+    const row=el("div","st",`<span>${s.t}</span>`), box=el("div","ch"); row.append(box); b.append(row);
+    [["Do it",true],["Don't",false]].forEach(([t,v])=>box.append(btn("",t,()=>{
+      const good=v===s.ok; if(good) clean++;
+      box.replaceWith(el("b","",`${good?"&#10003;":"&#10007;"} ${s.ok?"Do it":"Don't"}`)); row.append(el("div","why",s.why));
+      coach(good?"ok":"err",`<b>${good?"Right.":s.ok?"This one has to be done.":"Don't do this one."}</b> ${s.why}`);
+      if(!--left) { b.append(el("p","p",`<b>${clean} of ${P.steps.length} right.</b>`)); }
+      step(good); })));
+  });
+}
+function tie(){
+  const fin=done===total, t=$("tie"); Ch9.progress(done,total); t.className="tie"+(fin?" done":"");
+  const {e25,e26}=P, sg=v=>v>0?`+${num(v)}`:`&minus;${num(v)}`, box=(l,v)=>`<div><div class="lbl">${l}</div><div class="val">${v}</div></div>`;
+  t.innerHTML=done>10?box("2025 error, after two years",`${sg(e25)} ${sg(-e25)} = 0`)+box("2026 error",sg(e26))+box("Retained earnings error, January 1, 2027",sg(e26))+`<span class="badge">${done>11?"&#10003; Books corrected":"Entry needed"}</span>`
+    :`<div><div class="lbl">Retained earnings error, January 1, 2027</div><div class="val">?</div></div><span class="badge">In progress</span>`;
+  if(fin) t.append(el("div","score",`You got <b>${first} of ${total}</b> right on the first try.`));
+}
+Ch9.header("The Inventory Error That Fixes Itself",start); start();
+</script>
+</body></html>

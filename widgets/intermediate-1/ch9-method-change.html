@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changing the Inventory Method · Chapter 9</title>
+<link rel="stylesheet" href="../../assets/ch9.css">
+<style>
+.cols{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;align-items:start}
+.left{position:sticky;top:12px}
+.yr{display:grid;grid-template-columns:64px 1fr 1fr;width:100%;gap:8px;padding:12px 16px;border:0;border-top:1px solid var(--rule);background:#fff;text-align:right;align-items:center}
+.yr>:first-child{text-align:left;font-weight:bold}.yr.h{font-size:13px;color:var(--muted);background:#fafaf9;font-weight:bold;border-top:0}
+button.yr{color:var(--ink)}button.yr:not(:disabled){cursor:pointer}button.yr:not(:disabled):hover{background:var(--gold-l)}
+.pickme button.yr{box-shadow:inset 4px 0 0 var(--gold)}
+.yr.bi{background:var(--blue-l)}.yr.ei{background:var(--gold-l)}.yr small{grid-column:1/-1;text-align:left;font-size:13px;color:var(--muted)}
+.fields{margin:0 -16px -12px}.p{margin-bottom:8px}
+.pt{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 14px}.pt th{font-size:13px;color:var(--muted);text-align:right;padding:5px 6px;border-bottom:2px solid var(--rule)}.pt td{text-align:right;padding:6px;border-top:1px solid var(--panel)}
+.pt th:first-child,.pt td:first-child{text-align:left}.pt tr.t td{border-top:2px solid var(--ink);font-weight:bold}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr);gap:18px}.left{position:static}.fields{margin:0 -12px -10px}}
+</style></head>
+<body>
+<header class="ch9"></header>
+<section class="story" id="story"></section>
+<main class="wrap">
+  <div class="cols">
+    <div class="left"><div class="sheet" id="sched"></div>
+      <details class="rule"><summary>Two ideas that solve this problem</summary><table>
+        <tr><td>One year's ending inventory is the next year's beginning inventory.</td></tr>
+        <tr><td>Cost of goods sold = beginning inventory + purchases &minus; ending inventory. Purchases don't change when the method changes.</td></tr></table></details></div>
+    <div id="work"></div>
+  </div>
+  <div class="tie" id="tie" aria-live="polite"></div>
+</main>
+<script src="../../assets/ch9-problems.js"></script>
+<script src="../../assets/ch9.js"></script>
+<script>
+const {el,money,num,field,entry,coach}=Ch9, $=id=>document.getElementById(id);
+const cap=s=>s[0].toUpperCase()+s.slice(1), hl=v=>v>0?"higher":"lower", M=v=>`$${num(v)}`;
+let P,done,first,miss,want;        // want: the year to click in the schedule, or null
+const total=6;
+function start(){
+  P=Ch9.genChange(); done=0; first=0;
+  $("story").innerHTML=`<h2>${P.company} changes its inventory method</h2>
+    <p>${P.company} has used ${P.oldM} since it opened in 2024. At the beginning of 2027 it changes to ${P.newM}. You are the accountant who has to update the books. Ignore income taxes.</p>
+    <p class="task">1. Make the 2027 entry for the change. 2. Find how much higher or lower 2026 cost of goods sold is in the revised income statement.</p>`;
+  $("work").innerHTML=`<section class="card" id="c1"><h3>1. The 2027 journal entry</h3><div class="in"></div></section><section class="card wait" id="c2"><h3>2. Revised 2026 cost of goods sold</h3><div class="in"><p>Finish the entry first.</p></div></section>`;
+  ask(2026); $("c1").lastChild.append(el("p","p","The change happens on January 1, 2027. <b>In the schedule, click the year whose ending inventory is on the books that day.</b>"));
+  coach("info","Click a year in the schedule to begin."); tie();
+}
+function ask(y){ want=y; miss=0; sched(); }
+function sched(){
+  const s=$("sched"); s.className="sheet"+(want?" pickme":"");
+  s.innerHTML=`<div class="sheet-head">Ending inventory<small>December 31</small></div><div class="yr h"><span>Year</span><span>${cap(P.oldM)}</span><span>${cap(P.newM)}</span></div>`;
+  P.rows.forEach(r=>{
+    const note=r.year===2026&&done>0?(done>2?"2026 ending inventory":"On the books at January 1, 2027"):r.year===2025&&done>2?"2026 beginning inventory":"";
+    const b=Ch9.btn("yr"+(note?(r.year===2025?" bi":" ei"):""),`<span>${r.year}</span><span class="amt">${money(r.old)}</span><span class="amt">${money(r.new)}</span>${note?`<small>${note}</small>`:""}`,()=>click(r.year));
+    b.disabled=!want; s.append(b); });
+}
+function click(y){
+  if(!want) return;
+  if(y===want){ const good=!miss, w=want; want=null; step(good); (w===2026?q1:q2)(); return; }
+  miss++;
+  coach("err",want===2026?`<b>Not ${y}.</b> January 1, 2027 is one day after December 31, 2026. Which ending inventory is still on the shelf?`
+    :y===2026?"<b>Not 2026.</b> That is what was left at the end of 2026. You need what the company had when 2026 began.":"<b>Not 2024.</b> That inventory was there when 2025 began, not 2026.");
+}
+function step(good){ if(good) first++; done++; sched(); tie(); }
+function q1(){
+  const r=P.rows[2], d=P.ans.entry, up=d>0, [a,b]=P.ans.diffs, all=Math.abs(a+b+d);
+  coach("ok","<b>Right, 2026.</b> Ending inventory for 2026 is beginning inventory for 2027.");
+  const box=$("c1").lastChild; box.innerHTML=`<p class="p">Inventory is on the books at ${M(r.old)}. Under ${P.newM} it should be ${M(r.new)}.</p>`;
+  const e=entry({dr:up?"Inventory":"Retained earnings",cr:up?"Retained earnings":"Inventory",amount:Math.abs(d),accounts:["Cost of goods sold","Inventory","Purchases","Retained earnings"],
+    why:`Inventory has to go ${up?"up":"down"} by ${M(d)} to reach the ${P.newM} amount. Earlier years' income was closed to retained earnings, so the other side goes there.`,
+    diag:(x,y,m)=>[x,y].some(z=>z==="Cost of goods sold"||z==="Purchases")?"Those earlier years are closed. Their cost of goods sold and purchases are already inside retained earnings.":x===y?"The debit and credit need two different accounts.":
+      ![x,y].includes("Inventory")||![x,y].includes("Retained earnings")?"The entry needs inventory and retained earnings.":
+      m===all?"Don't add the three years together. Each difference is a balance on one date, and only the latest one is still on the books.":
+      m===Math.abs(P.ans.dCGS)?"That is the effect on 2026 income alone. The entry covers every year so far.":`Compare the two 2026 amounts, ${M(r.old)} and ${M(r.new)}.`,
+    done:g=>{ step(g); part2(); }});
+  box.append(e); e.go();
+}
+function part2(){
+  $("c2").classList.remove("wait");
+  $("c2").lastChild.innerHTML=`<p class="p">Cost of goods sold = beginning inventory + purchases &minus; ending inventory.</p><p class="p"><b>In the schedule, click the year whose ending inventory was 2026's beginning inventory.</b></p>`;
+  ask(2025); Ch9.reveal(matchMedia('(max-width:820px)').matches?$("sched"):$("c2"));
+}
+function q2(){
+  const {dBI,dEI,dCGS}=P.ans, [,y5,y6]=P.rows;
+  coach("ok","<b>Right, 2025.</b> 2026 began with whatever was left at the end of 2025.");
+  const box=$("c2").lastChild; box.innerHTML=`<p class="p">Compare ${P.newM} with ${P.oldM}. Is each 2026 amount higher or lower under ${P.newM}, and by how much?</p>`;
+  const F=el("div","fields"); box.append(F); Ch9.reveal($("c2"));
+  const list=[
+    {label:"2026 beginning inventory",answer:dBI,formula:`${M(y5.new)} compared with ${M(y5.old)}. ${cap(hl(dBI))} beginning inventory makes cost of goods sold ${hl(dBI)}.`,hint:`Compare the 2025 row: ${M(y5.new)} under ${P.newM} and ${M(y5.old)} under ${P.oldM}.`},
+    {label:"2026 ending inventory",answer:dEI,formula:`${M(y6.new)} compared with ${M(y6.old)}. Ending inventory is subtracted, so this makes cost of goods sold ${hl(-dEI)}.`,hint:`Compare the 2026 row: ${M(y6.new)} under ${P.newM} and ${M(y6.old)} under ${P.oldM}.`},
+    {label:"2026 cost of goods sold",big:1,answer:dCGS,formula:`Beginning inventory moves it ${M(dBI)} ${hl(dBI)}, and ending inventory moves it ${M(dEI)} ${hl(-dEI)}.`,
+      hint:"Beginning inventory moves cost of goods sold the same way. Ending inventory moves it the opposite way.",
+      diag:g=>g===dBI+dEI?"Ending inventory is subtracted, so its effect on cost of goods sold is the opposite direction.":""}];
+  let i=0; const add=()=>{ const f=field({...list[i],dirs:["higher","lower"],done:g=>{ step(g); if(++i<3) add(); else finish(); }}); F.append(f); f.go(); if(i) Ch9.reveal(f); }; add();
+}
+function finish(){
+  const [r4,r5,r6]=P.rows, inc=P.ans.income, sg=v=>v>0?`+${num(v)}`:`&minus;${num(v)}`;
+  const c=el("section","card",`<h3>Check it with the full numbers</h3><div class="in"><p>Suppose 2026 purchases were ${M(P.purchases)}.</p>
+    <table class="pt"><thead><tr><th>2026</th><th>${cap(P.oldM)}</th><th>${cap(P.newM)}</th></tr></thead><tbody>
+    <tr><td>Beginning inventory</td><td class="amt">${num(r5.old)}</td><td class="amt">${num(r5.new)}</td></tr><tr><td>+ Purchases</td><td class="amt">${num(P.purchases)}</td><td class="amt">${num(P.purchases)}</td></tr>
+    <tr><td>&minus; Ending inventory</td><td class="amt">${num(r6.old)}</td><td class="amt">${num(r6.new)}</td></tr><tr class="t"><td>Cost of goods sold</td><td class="amt">${num(P.cgsOld)}</td><td class="amt">${num(P.cgsNew)}</td></tr></tbody></table>
+    <p><b>Where does the retained earnings amount come from?</b> It is the change in income for all three years added up.</p>
+    <table class="pt"><tbody>${inc.map((v,i)=>`<tr><td>Change in ${2024+i} income</td><td class="amt">${sg(v)}</td></tr>`).join("")}<tr class="t"><td>Change in retained earnings, January 1, 2027</td><td class="amt">${sg(P.ans.entry)}</td></tr></tbody></table></div>`);
+  $("work").append(c); Ch9.reveal(c);
+}
+function tie(){
+  const fin=done===total, t=$("tie"); Ch9.progress(done,total); t.className="tie"+(fin?" done":"");
+  const box=(l,v)=>`<div><div class="lbl">${l}</div><div class="val">${v}</div></div>`;
+  t.innerHTML=box("2027 entry amount",done>1?M(P.ans.entry):"?")+box("2026 cost of goods sold",done>5?`${M(P.ans.dCGS)} ${hl(P.ans.dCGS)}`:"?")+`<span class="badge">${fin?"&#10003; Change recorded":"In progress"}</span>`+
+    (fin?`<div class="score">You got <b>${first} of ${total}</b> right on the first try.</div>`:"");
+}
+Ch9.header("Changing the Inventory Method",start); start();
+</script>
+</body></html>
