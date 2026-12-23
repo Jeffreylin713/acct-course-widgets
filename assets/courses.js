@@ -18,6 +18,14 @@ window.SITE = {
           { title: "Example widget: Present value of a lump sum",
             desc: "Template showing the pattern: explain, try it with fresh numbers, check your answer.",
             href: "../widgets/intermediate-1/example-present-value.html", status: "live" }
+        ]},
+        { name: "Chapter 2", widgets: [
+          { title: "Year-end adjusting entries",
+            desc: "Six year-end situations, new numbers every round. Pick the accounts, post the entry, and see the T-accounts change.",
+            href: "../widgets/intermediate-1/ch2-adjusting-entries.html", status: "live" },
+          { title: "Closing the books",
+            desc: "Sort temporary and permanent accounts, build the closing entries, and find ending retained earnings.",
+            href: "../widgets/intermediate-1/ch2-closing-entries.html", status: "live" }
         ]}
         // { name: "Chapter 1: ...", widgets: [ { title, desc, href, status } ] },
       ]

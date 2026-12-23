@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../..">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Year-end adjusting entries · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/exercise.css">
+<style>
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 14px}
+  .tabs button{min-width:46px;min-height:44px;border:2px solid var(--line);background:#fff;border-radius:8px;font-size:16px;cursor:pointer;color:var(--ink)}
+  .tabs button.on{border-color:var(--ink);font-weight:bold}
+  .tabs button.done{background:var(--good-soft);border-color:var(--good);color:#14532d}
+  .tabs button.shown{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-ink)}
+  .tabs button.on.done,.tabs button.on.shown{box-shadow:0 0 0 2px var(--ink)}
+  .cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+  .sit{font-size:16.5px;line-height:1.6;margin:0 0 16px}
+  .slot{width:100%;text-align:left;border:2px dashed var(--line);background:#fcfaf7;border-radius:7px;padding:9px 11px;font-size:15px;cursor:pointer;color:var(--muted);min-height:44px}
+  .slot.full{border-style:solid;color:var(--ink);background:#fff}
+  .slot.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
+  .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px;border-top:1.5px solid var(--line);padding-top:14px}
+  .chips h3{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:normal}
+  .chips button{display:block;width:100%;text-align:left;margin-bottom:6px;border:1.5px solid var(--line);background:#fff;border-radius:6px;padding:8px 9px;font-size:14px;line-height:1.25;cursor:pointer;min-height:40px;color:var(--ink)}
+  .chips button:hover{border-color:var(--gold)}
+  .chips button.used{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .side{display:grid;gap:16px}
+  .ts{display:grid;gap:10px}
+  .tot{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:15px;margin:0 0 12px}
+  .tot .mono{text-align:right}
+  .small{font-size:14px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+  .finish{margin-top:16px;border-color:var(--good)}
+  .finish .scroll{overflow-x:auto}
+  @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:640px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
+<body class="ex" data-active="intermediate-1">
+<header class="site"></header>
+<main>
+  <div class="ex-head"><div class="wrap">
+    <div><p class="sub">Intermediate Accounting I, Chapter 2</p><h1>Year-end adjusting entries</h1></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
+  </div></div>
+  <div class="story"><div class="wrap"><p id="story"></p><p class="task">Record the December 31 adjusting entry for each situation. Pick the accounts, enter the amount, and post it.</p></div></div>
+  <div class="wrap">
+    <div class="tabs" id="tabs" role="group" aria-label="Situations"></div>
+    <div class="cols">
+      <section class="box" aria-labelledby="ttl">
+        <h2 id="ttl" tabindex="-1"></h2><p class="sit" id="sit"></p>
+        <table class="je"><thead><tr><th id="jdate"></th><th>Debit</th><th>Credit</th></tr></thead><tbody>
+          <tr><td><button class="slot" id="slot-dr"></button></td><td class="n"><input class="amt" id="amt" inputmode="decimal" autocomplete="off" aria-label="Amount" placeholder="0"></td><td class="n"></td></tr>
+          <tr><td class="in"><button class="slot" id="slot-cr"></button></td><td class="n"></td><td class="n mono" id="amt2"></td></tr>
+        </tbody></table>
+        <div class="fb" id="fb" role="status" aria-live="polite"></div>
+        <div class="row"><button class="b" id="post">Post entry</button><button class="b" id="next" hidden></button><button class="b quiet" id="hint">Hint</button><button class="b quiet" id="show">Show answer</button></div>
+        <div class="chips" id="chips"></div>
+      </section>
+      <div class="side">
+        <section class="box"><h2>T-accounts</h2><div class="ts" id="ts"></div></section>
+        <section class="box"><h2>What your entries changed</h2>
+          <div class="tot" id="tot"></div><span class="badge" id="bal"></span><p class="small" id="balnote"></p></section>
+      </div>
+    </div>
+    <section class="box finish" id="finish" hidden></section>
+  </div>
+</main>
+<footer class="site"></footer>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="ch2-adjusting-entries.gen.js"></script>
+<script>
+(() => {
+  const { num, money, parse, rounds } = Exercise, { build, grade, effect, ACCOUNTS } = Adjusting, $ = id => document.getElementById(id);
+  const GROUPS = [["Assets", "asset"], ["Liabilities", "liability"], ["Revenues", "revenue"], ["Expenses", "expense"]];
+  let P, S, cur, line, showT;
+
+  function start(round) {
+    P = build(round); cur = 0; line = "dr"; showT = false;
+    S = P.items.map(() => ({ dr: null, cr: null, raw: "", done: false, shown: false, misses: 0, fb: null }));
+    $("story").innerHTML = `You are the staff accountant at <strong>${P.company}</strong>. It's December 31, ${P.year}. No adjusting entries have been recorded this year, and the financial statements are due.`;
+    $("jdate").textContent = `December 31, ${P.year}`;
+    draw();
+  }
+
+  function tAccounts(it, s) {
+    const names = [];
+    const add = n => { if (n && n !== "Cash" && !names.includes(n)) names.push(n); };
+    if (it.original) { add(it.original.dr); add(it.original.cr); }
+    add(s.dr); add(s.cr);
+    const amt = parse(s.raw);
+    return names.map(n => {
+      const L = [], R = [];
+      if (it.original) { if (it.original.dr === n) L.push([it.original.amt, 0]); if (it.original.cr === n) R.push([it.original.amt, 0]); }
+      if (amt) { if (s.dr === n) L.push([amt, 1]); if (s.cr === n) R.push([amt, 1]); }
+      const sum = a => a.reduce((t, x) => t + x[0], 0), b = sum(L) - sum(R);
+      const col = a => a.map(x => `<div class="mono ${x[1] ? "new" : ""}">${num(x[0])}</div>`).join("");
+      return `<div class="tacc"><h3>${n}</h3><div class="sides"><div>${col(L)}</div><div>${col(R)}</div></div><div class="bal">${b === 0 ? "Balance 0" : `Balance <span class="mono">${num(b)}</span> ${b > 0 ? "debit" : "credit"}`}</div></div>`;
+    }).join("");
+  }
+
+  function draw() {
+    const it = P.items[cur], s = S[cur], done = S.filter(x => x.done).length;
+    $("prog").textContent = `${done} of 6 posted`;
+    $("tabs").innerHTML = S.map((x, i) => `<button data-i="${i}" class="${i === cur ? "on" : ""} ${x.done ? (x.shown ? "shown" : "done") : ""}" ${i === cur ? 'aria-current="true"' : ""} aria-label="Situation ${i + 1}${x.done ? (x.shown ? ", answer shown" : ", correct") : ""}">${i + 1}${x.done && !x.shown ? " ✓" : ""}</button>`).join("");
+    $("ttl").textContent = `${cur + 1}. ${it.title}`; $("sit").textContent = it.text;
+    ["dr", "cr"].forEach(k => {
+      const b = $("slot-" + k);
+      b.className = "slot" + (s[k] ? " full" : "") + (!s.done && line === k ? " on" : "");
+      b.textContent = s[k] || (k === "dr" ? "Account to debit" : "Account to credit");
+      b.setAttribute("aria-label", (k === "dr" ? "Debit: " : "Credit: ") + (s[k] || "empty") + (line === k ? ", choosing now" : ""));
+      b.disabled = s.done;
+    });
+    if ($("amt").value !== s.raw) $("amt").value = s.raw;
+    $("amt").disabled = s.done;
+    $("fb").className = "fb " + (s.fb ? s.fb.cls : ""); $("fb").textContent = s.fb ? s.fb.msg : "";
+    $("post").hidden = $("hint").hidden = $("show").hidden = s.done;
+    const nx = S.findIndex((x, i) => !x.done && i > cur), nx2 = nx < 0 ? S.findIndex(x => !x.done) : nx;
+    $("next").hidden = !s.done || nx2 < 0; $("next").textContent = `Go to situation ${nx2 + 1}`; $("next").dataset.to = nx2;
+    $("chips").hidden = s.done; $("chips").style.display = s.done ? "none" : "";
+    $("chips").innerHTML = GROUPS.map(([g, t]) => `<div><h3>${g}</h3>${Object.keys(ACCOUNTS).filter(a => ACCOUNTS[a] === t).map(a => `<button data-a="${a}" class="${a === s.dr || a === s.cr ? "used" : ""}">${a}</button>`).join("")}</div>`).join("");
+    live(); totals(); finish();
+  }
+  function live() {
+    const it = P.items[cur], s = S[cur], v = parse(s.raw);
+    $("amt2").textContent = v ? num(v) : "";
+    if (!showT && !s.done) { $("ts").innerHTML = `<p class="small" style="margin:0">See where the original entry left the balances, and watch your entry change them.</p><button class="b quiet" id="openT">Show T-accounts</button>`; return; }
+    $("ts").innerHTML = (tAccounts(it, s) || `<p class="small" style="margin:0">Nothing is recorded for this situation yet. Pick accounts and an amount to see your entry here.</p>`) +
+      `<p class="small" style="margin:0">Only this situation is shown. Your entry is in gold.${it.original ? "" : " Nothing was recorded before it."}</p>`;
+  }
+  function totals() {
+    const t = { assets: 0, liabilities: 0, income: 0 }; let n = 0;
+    P.items.forEach((it, i) => { if (S[i].done && !it.whatIf) { n++; const e = effect(it.ans); for (const k in t) t[k] += e[k]; } });
+    const f = v => (v > 0 ? "+" : "") + money(v);
+    $("tot").innerHTML = [["Assets", t.assets], ["Liabilities", t.liabilities], ["Net income (equity)", t.income]].map(([k, v]) => `<span>${k}</span><span class="mono">${n ? f(v) : "–"}</span>`).join("");
+    $("bal").className = "badge" + (n ? " ok" : "");
+    $("bal").textContent = n ? (n === 5 ? "Books adjusted. A = L + E" : "Still in balance. A = L + E") : "Post an entry to start";
+    $("balnote").textContent = "Situation 6 is a what-if, so it isn't counted here.";
+    return t;
+  }
+  function finish() {
+    const el = $("finish"); el.hidden = !S.every(x => x.done); if (el.hidden) return;
+    const t = totals(), first = S.filter(x => !x.shown && x.misses === 0).length;
+    const msg = t.income === 0 ? "Without these entries, net income would have come out the same, but the balance sheet would still be wrong."
+      : `Without entries 1 to 5, net income would have been <strong>${t.income < 0 ? "overstated" : "understated"} by ${money(Math.abs(t.income))}</strong>.`;
+    el.innerHTML = `<h2>All six are done. ${first} of 6 right on the first try.</h2><p style="margin:0 0 12px">${msg}</p><div class="scroll"><table class="je"><thead><tr><th>December 31, ${P.year}</th><th>Debit</th><th>Credit</th></tr></thead><tbody>${
+      P.items.map((it, i) => `<tr><td>${i + 1}. ${it.ans.dr}${it.whatIf ? " (what-if)" : ""}</td><td class="n mono">${num(it.ans.amt)}</td><td></td></tr><tr><td class="in">${it.ans.cr}</td><td></td><td class="n mono">${num(it.ans.amt)}</td></tr>`).join("")}</tbody></table></div><div class="row"><button class="b gold" id="again">New round</button></div>`;
+    $("again").onclick = () => document.querySelector("[data-new-round]").click();
+  }
+
+  $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); };
+  function go(i) { cur = i; line = S[i].dr && !S[i].cr ? "cr" : "dr"; draw(); $("ttl").focus({ preventScroll: true }); $("ttl").scrollIntoView({ block: "nearest" }); }
+  $("next").onclick = () => go(+$("next").dataset.to);
+  ["dr", "cr"].forEach(k => $("slot-" + k).onclick = () => { line = k; draw(); });
+  $("chips").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const s = S[cur], a = b.dataset.a; s[line] = a; s.fb = null;
+    if (line === "dr" && !s.cr) line = "cr"; else if (line === "cr" && !s.dr) line = "dr";
+    draw(); const same = [...$("chips").querySelectorAll("button")].find(x => x.dataset.a === a); if (same) same.focus({ preventScroll: true });
+  };
+  $("amt").oninput = e => { S[cur].raw = e.target.value; live(); };
+  $("amt").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("post").click(); } };
+  $("ts").onclick = e => { if (e.target.id === "openT") { showT = true; live(); } };
+  $("hint").onclick = () => { S[cur].fb = { cls: "tip", msg: P.items[cur].hint }; draw(); };
+  $("post").onclick = () => {
+    const s = S[cur], r = grade(P.items[cur], s.dr, s.cr, parse(s.raw));
+    if (r.ok) { s.done = true; s.raw = num(P.items[cur].ans.amt); } else if (!r.blank) s.misses++;
+    s.fb = { cls: r.ok ? "ok" : r.blank ? "tip" : "no", msg: (r.ok ? "Posted. " : "") + r.msg }; draw();
+    if (r.ok) ($("next").hidden ? $("ttl") : $("next")).focus({ preventScroll: true });
+  };
+  $("show").onclick = () => { const s = S[cur], a = P.items[cur].ans; Object.assign(s, { dr: a.dr, cr: a.cr, raw: num(a.amt), done: true, shown: true, fb: { cls: "tip", msg: P.items[cur].why } }); draw(); };
+  rounds(start);
+})();
+</script>
+</body></html>
