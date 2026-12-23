@@ -37,7 +37,7 @@
   /* lines: [{acct, dr, cr}] as typed.
      ans: { lines, mistakes: [{lines, msg}], why: {account: msg}, side: {account: msg}, amt: {account: msg}, missing: {account: msg} } */
   function gradeEntry(lines, ans) {
-    const used = lines.filter(l => l.acct || l.dr !== null || l.cr !== null);
+    const used = lines.filter(l => l.acct || l.dr || l.cr || l.bad);
     const tip = msg => ({ ok: false, tip: true, msg }), no = msg => ({ ok: false, msg });
     if (used.some(l => l.bad)) return tip("One amount can't be read. Use a number like 2,150 or arithmetic like 43,000-1,200.");
     if (used.length < 2) return tip("An entry needs at least one debit and one credit.");
@@ -53,7 +53,8 @@
     if (m) return no(m.msg);
     const get = (o, k) => (o || {})[k];
     for (const k in got) if (!(k in want)) return no(get(ans.why, k) || `${k} doesn't belong in this entry.`);
-    for (const k in got) if (near(got[k], 0) || Math.sign(got[k]) !== Math.sign(want[k]))
+    for (const k in got) if (near(got[k], 0)) return no(`${k} is debited and credited for the same amount, so it cancels out. Keep only one side.`);
+    for (const k in got) if (Math.sign(got[k]) !== Math.sign(want[k]))
       return no(get(ans.side, k) || `${k} is on the wrong side. It should be ${want[k] > 0 ? "debited" : "credited"} here.`);
     for (const k in want) if (!(k in got)) return no(get(ans.missing, k) || "One account is still missing. Read the facts again and ask what else changed.");
     for (const k in want) if (!near(want[k], got[k])) return no(get(ans.amt, k) || `The amount for ${k} isn't right yet.`);

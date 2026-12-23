@@ -7,7 +7,7 @@ const D = require("../widgets/intermediate-1/ch7-cash-discounts.gen.js");
 const F = require("../widgets/intermediate-1/ch7-receivables-financing.gen.js");
 const N = Number(process.argv[2] || 100000);
 
-[["2,150", 2150], ["$2,150.00", 2150], ["=43,000-1,200-1,300", 40500], ["60000*2%", 1200], ["5000-(60000*0.02)", 3800], ["\u2212806+201", -605], ["", null], ["12a", null], ["3+", null], ["(3", null], ["1/0", null], ["alert(1)", null]]
+[["2,150", 2150], ["$2,150.00", 2150], ["=43,000-1,200-1,300", 40500], ["60000*2%", 1200], ["5000-(60000*0.02)", 3800], ["\u2212806+201", -605], [".6", 0.6], ["0", 0], ["", null], ["12a", null], ["3+", null], ["(3", null], ["1/0", null], ["alert(1)", null]]
   .forEach(([s, v]) => assert.strictEqual(calc(s), v, s));
 
 const typed = l => l.map(x => ({ acct: x.acct, dr: x.dr || null, cr: x.cr || null }));
@@ -16,6 +16,7 @@ function checkEntry(ans, want, accounts, at) {
   const t = f => ans.lines.reduce((s, l) => s + (l[f] || 0), 0);
   assert(Math.abs(t("dr") - t("cr")) < 1e-6 && ans.lines.every(l => accounts.includes(l.acct) && (l.dr || l.cr) > 0 && Number.isInteger(l.dr || l.cr)), at);
   assert(gradeEntry(typed(ans.lines), ans).ok, at);
+  assert(gradeEntry(ans.lines.map(l => ({ acct: l.acct, dr: l.dr || 0, cr: l.cr || 0 })).concat({ acct: "", dr: 0, cr: 0 }), ans).ok, at + "zeros in unused boxes");
   assert(!gradeEntry(typed(ans.lines.map(l => ({ acct: l.acct, dr: l.cr, cr: l.dr }))), ans).ok, at);
   ans.mistakes.forEach(m => {
     const g = gradeEntry(typed(m.lines), ans); assert(!g.ok && g.msg === m.msg, at + m.msg + " / " + g.msg);

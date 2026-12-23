@@ -5,6 +5,7 @@
   const X = typeof module !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;
   const $ = X.money;
   const M = "January February March April May June July August September October November December".split(" ");
+  const SHORT = "Jan. Feb. March April May June July Aug. Sept. Oct. Nov. Dec.".split(" ");
   const NAMES = [["Pine Street Painting", "Pine Street Plumbing"], ["Bluebird Bakery", "Bluebird Books"], ["Harbor View Cycles", "Harbor View Cafe"], ["Oak Hollow Pottery", "Oak Hollow Pets"],
     ["Silver Creek Tile", "Silver Creek Tees"], ["Maple Row Florist", "Maple Row Framing"], ["Red Barn Guitars", "Red Barn Garden"], ["Stone Bridge Signs", "Stone Bridge Shoes"]];
   const PAYS = [["advertising", "Advertising Expense"], ["utilities", "Utilities Expense"], ["repairs", "Repairs Expense"], ["office supplies", "Supplies Expense"], ["an invoice already in accounts payable", "Accounts Payable"]];
@@ -14,7 +15,7 @@
         depCleared, dit1, chkCleared, chkOut (correct amounts), slip {no, right, wrong, what, acct},
         bankErr {type: "deposit" | "check", amt}, fee, nsf, coll null | {type: "note" | "interest", amt} */
   function solve(f) {
-    const cur = M[f.month], prev = M[f.month - 1], last = m => new Date(Date.UTC(f.year, m + 1, 0)).getUTCDate(), dCur = `${cur.slice(0, 3)}. ${last(f.month)}`, dPrev = `${prev.slice(0, 3)}. ${last(f.month - 1)}`, first = `${cur.slice(0, 3)}. 1`;
+    const cur = M[f.month], prev = M[f.month - 1], last = m => new Date(Date.UTC(f.year, m + 1, 0)).getUTCDate(), dCur = `${SHORT[f.month]} ${last(f.month)}`, dPrev = `${SHORT[f.month - 1]} ${last(f.month - 1)}`, first = `${SHORT[f.month]} 1`;
     const dep = f.bankErr.type === "deposit", E = f.bankErr.amt, coll = f.coll ? f.coll.amt : 0;
     const out0 = sum(f.checks0.map(c => c.amt)), still = sum(f.checks0.filter(c => !c.cleared).map(c => c.amt));
     const book0 = f.bank0 + f.dit0 - out0, slip = f.slip.right - f.slip.wrong;      // slip > 0: books recorded too little
@@ -92,12 +93,15 @@
       side: {
         Cash: `Cash has to go from ${$(book1)} to ${$(a.book)}. That is ${cash < 0 ? "a decrease, so credit it" : "an increase, so debit it"}.`,
         [f.slip.acct]: slip > 0 ? `Check #${f.slip.no} was recorded ${$(abs)} too low, so ${f.slip.acct} needs a debit for the missing part.` : `Check #${f.slip.no} was recorded ${$(abs)} too high, so credit ${f.slip.acct} to take out the extra.`,
-        "Accounts Receivable": "The customers owe you again, so Accounts Receivable goes up with a debit."
+        "Accounts Receivable": "The customers owe you again, so Accounts Receivable goes up with a debit.",
+        "Miscellaneous Expense": "The bank's fee is a cost to you. Record it with a debit.",
+        "Notes Receivable": "The customer paid the note, so it's no longer owed to you. Take it off with a credit.", "Interest Revenue": "Interest you earn is revenue, so credit it."
       },
       amt: {
         Cash: `Cash has to go from ${$(book1)} to ${$(a.book)}. Only the items on the book side of your reconciliation need an entry.`,
         [f.slip.acct]: `Record only the difference between ${$(f.slip.right)} and ${$(f.slip.wrong)}. The rest is already in the books.`,
-        "Miscellaneous Expense": "Use the service charges from the bank statement.", "Accounts Receivable": "Use the NSF checks from the bank statement."
+        "Miscellaneous Expense": "Use the service charges from the bank statement.", "Accounts Receivable": "Use the NSF checks from the bank statement.",
+        "Notes Receivable": "Use the note amount from the bank statement.", "Interest Revenue": "Use the interest amount from the bank statement."
       },
       missing: {
         Cash: "Every item on the book side changes cash. Add the Cash line.", "Accounts Receivable": "The NSF checks are missing. Those customers owe you again.",
@@ -148,7 +152,7 @@
       newOut: "Subtract the checks the bank paid from the checks you wrote.", out: `Add ${p.cur}'s outstanding checks and any ${p.prev} check that still hasn't cleared.`
     };
     const m = M1[key].find(x => eq(x[0]));
-    return { ok: false, msg: m ? m[1] : D[key] };
+    return { ok: false, msg: m ? m[1] : eq(-a[key]) ? "The amount is right. Enter it as a positive number, without the minus sign." : D[key] };
   }
 
   function attempt(r) {

@@ -54,14 +54,22 @@
         missing: { [F]: `The customer paid ${$(gross)}, but the receivable was only ${$(net)}. What is the extra?` },
         amt: { Cash: `The customer paid late, so the full ${$(gross)} is due.`, [AR]: `Under the net method the receivable is ${$(net)}.`, [F]: `The forfeited discount is ${pct}% of ${$(gross)}.` } }
     };
+    // Reasons that are the same in every sale entry and in every payment entry
+    Object.entries(p.entries).forEach(([k, e]) => {
+      const sale = /Sale$/.test(k);
+      e.side = sale ? { [AR]: "The customer now owes you money, so debit Accounts Receivable.", [S]: "A sale increases revenue, so credit it." }
+        : { Cash: "Cash came in, so debit it.", [AR]: "The customer no longer owes you, so credit Accounts Receivable.", [D]: "Sales Discounts reduces revenue, so debit it.", [F]: "The extra money is income, so credit it." };
+      e.missing = { ...(sale ? { [AR]: "The customer hasn't paid yet. Record what they owe you.", [S]: "You made a sale. Record the revenue." } : { Cash: "The customer paid. Record the cash.", [AR]: "The customer has settled the bill. Take the receivable off the books." }), ...e.missing };
+    });
     return p;
   }
   // n: days after the sale
   function gradeDay(p, n) {
     if (n === p.days) return { ok: true, msg: `Right. Day 1 is the day after the sale, so ${p.dates.last} is day ${p.days}. A payment on that day still gets the discount.` };
+    if (n === 0) return { ok: false, msg: "That's the day of the sale. The customer gets more time than that." };
     if (n === p.days - 1) return { ok: false, msg: "Very close. The day of the sale is day 0, so start counting the next day." };
     if (n === p.due) return { ok: false, msg: `That's when the full amount is due. The discount ends after ${p.days} days.` };
-    return { ok: false, msg: `That's day ${n}. In ${p.pct}/${p.days}, n/${p.due}, the second number is how many days the discount lasts.` };
+    return { ok: false, msg: `That's day ${n}. In ${p.pct}/${p.days}, the ${p.pct} is the percent off and the ${p.days} is how many days the discount lasts.` };
   }
   const api = { build, gradeDay, date, ACCOUNTS, DAY };
   if (typeof module !== "undefined") module.exports = api; else root.Discounts = api;

@@ -34,6 +34,7 @@
         { lines: [{ acct: "Cash", dr: b.cash }, { acct: "Interest Expense", dr: b.fee }, { acct: LIAB, cr: b.loan }], msg: "The amounts are right. This is a fee for arranging the loan, so use Financing Expense. Interest builds up later." }],
       why: { [AR]: "The receivables are only collateral. You still own them, so they stay where they are.", [RF]: "Nothing was sold to a factor. This is a loan.", [LOSS]: "Nothing was sold, so there's no gain or loss on a sale.",
         "Interest Expense": "No time has passed yet, so no interest has built up. The fee has its own account.", "Sales Revenue": "Borrowing money isn't a sale." },
+      side: { Cash: "Cash came in, so debit it.", [FE]: "The fee is a cost, so debit it.", [LIAB]: "You owe money now. A liability goes up with a credit." },
       missing: { [FE]: "The lender charges a finance fee. Record it as an expense.", [LIAB]: "You borrowed money. Record what you owe.", Cash: "How much cash came in?" },
       amt: { [LIAB]: `You have to repay everything you borrowed, ${$(b.loan)}.`, [FE]: `The fee is ${b.t / 10}% of the ${b.base === "ar" ? "receivables assigned" : "amount borrowed"}.`, Cash: "Cash is the amount borrowed minus the finance fee." }
     };
@@ -46,6 +47,7 @@
         { lines: [{ acct: "Cash", dr: s.cash }, { acct: RF, dr: s.held }, { acct: AR, cr: s.total }], msg: `You won't get all ${$(s.held)} back. Use its fair value, then take out the factor's fee.` },
         { lines: [{ acct: "Cash", dr: s.cash }, { acct: LIAB, cr: s.cash }], msg: "That records a loan. Here the sale criteria are met, so the receivables leave your books." }],
       why: { [LIAB]: "The sale criteria are met, so this isn't a loan and you owe nothing.", [FE]: "In a sale, the factor's fee becomes part of the loss.", "Interest Expense": "There's no loan, so there's no interest.", "Sales Revenue": "You're selling receivables, not products. The original sales are already recorded." },
+      side: { Cash: "Cash came in, so debit it.", [RF]: "The factor owes you this money, so it's an asset. Debit it.", [LOSS]: "A loss is a cost to you, so debit it.", [AR]: "The receivables leave your books, so credit them." },
       missing: { [AR]: "You sold the receivables. Take them off your books.", [RF]: "The factor still holds some of your money. Record what you expect to get back.", [LOSS]: "You gave up more than you received. The difference is a loss.", Cash: "How much cash came in today?" },
       amt: { Cash: `The factor pays ${100 - s.hold}% today.`, [RF]: `Take the fair value of the held amount, ${$(s.fair)}, and subtract the fee.`, [LOSS]: "The loss is what you gave up minus what you received: receivables, less cash, less the receivable from the factor.", [AR]: `All ${$(s.total)} of receivables were transferred.` }
     };
@@ -66,7 +68,7 @@
       sCash: `The factor pays ${100 - s.hold}% of ${$(s.total)} today.`, sRf: `Take the fair value, ${$(s.fair)}, and subtract the fee, which is ${s.feePct}% of ${$(s.total)}.`, sLoss: `Start with the ${$(s.total)} you gave up. Subtract the cash and the receivable from the factor.`
     };
     const m = T[key].find(x => near(x[0], v));
-    return { ok: false, msg: m ? m[1] : D[key] };
+    return { ok: false, msg: m ? m[1] : near(-v, A[key]) ? "The amount is right. Enter it as a positive number, without the minus sign." : D[key] };
   }
   const api = { build, gradeAmount, ACCOUNTS };
   if (typeof module !== "undefined") module.exports = api; else root.Financing = api;
