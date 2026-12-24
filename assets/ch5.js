@@ -21,12 +21,12 @@
   function round() {
     const m = /round=(\d{1,9})/.exec(location.hash);
     if (m) return Number(m[1]);
-    const s = 100000 + Math.floor(Math.random() * 900000);
+    const s = Progress.last() || 100000 + Math.floor(Math.random() * 900000);
     history.replaceState(null, "", "#round=" + s);
     return s;
   }
   function start(render) {
-    const go = () => { const s = round(); document.getElementById("roundNo").textContent = "Round " + s; render(s); };
+    const go = () => { const s = round(); document.getElementById("roundNo").textContent = "Round " + s; Progress.open(s, render); };   // progress.js brings back saved work
     document.getElementById("newRound").addEventListener("click", () => {
       location.hash = "round=" + (100000 + Math.floor(Math.random() * 900000));
       window.scrollTo({ top: 0 });

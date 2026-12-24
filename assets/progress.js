@@ -57,11 +57,12 @@
 
   /* ---------- what the page says ----------
      Hidden parts don't count: a section can still hold text from the round before until it opens. */
+  const SKIP = "[hidden], [data-keep], [data-round], #roundNo, script";       // the round number changes before the round does
   function print() {
     let s = "";
     const walk = n => {
       if (n.nodeType === 3) s += n.data;
-      else if (n.nodeType === 1 && !n.hidden && !n.hasAttribute("data-keep") && n.tagName !== "SCRIPT") {
+      else if (n.nodeType === 1 && !n.matches(SKIP)) {
         if (/^(INPUT|SELECT)$/.test(n.tagName)) s += "[" + (/^(radio|checkbox)$/.test(n.type) ? n.checked : n.value) + "]";
         n.childNodes.forEach(walk);
       }
@@ -74,7 +75,7 @@
 
   /* ---------- recording ----------
      An entry is [type, path, time, sameTask, ...details]. */
-  let round = null, log = [], began = 0, carried, replaying = false, dirty = false, sameTask = false, soon = 0;
+  let round = null, log = [], began = 0, carried, replaying = false, dirty = false, sameTask = false, soon = 0, typing = null;
   const toggles = n => n.tagName === "INPUT" && /^(radio|checkbox)$/.test(n.type);
   function details(e) {
     const t = e.target;
@@ -138,6 +139,7 @@
       }
     };
     let active = null, data = null, ok = true;
+    typing = null;
     frozen = began;
     try {
       for (const [type, path, at, joined, a, b, c] of entries) {
@@ -145,6 +147,7 @@
         frozen = Math.max(frozen, at);
         const n = find(path);
         if (type === "blur") {
+          if (typing && typing.n === n) typing = null;
           if (n && n === active) { active = null; send(n, new FocusEvent("blur")); send(n, new FocusEvent("focusout", { bubbles: true })); }
           continue;
         }
@@ -153,8 +156,8 @@
         if (type === "focus") active = n;
         else if (type === "click") send(n, new MouseEvent(type, { ...o, detail: a, clientX: b, clientY: c, view: window }));
         else if (type === "keydown") send(n, new KeyboardEvent(type, { ...o, key: a }));
-        else if (type === "input") { n.value = a; send(n, new Event(type, { bubbles: true })); }
-        else if (type === "change") send(n, new Event(type, { bubbles: true }));
+        else if (type === "input") { if (!typing || typing.n !== n) typing = { n, before: n.value }; n.value = a; send(n, new Event(type, { bubbles: true })); }
+        else if (type === "change") { typing = null; send(n, new Event(type, { bubbles: true })); }
         else if (/^mouse/.test(type)) send(n, new MouseEvent(type, { ...o, view: window }));
         else { if (type === "dragstart") data = new DataTransfer(); send(n, new DragEvent(type, { ...o, dataTransfer: data })); }
         if (!replaying) { ok = false; break; }
@@ -168,10 +171,21 @@
   }
   const send = (n, e) => n.dispatchEvent(e);
 
+  // The student was still typing. Type it again for real, so that leaving the box or pressing Enter counts as an edit.
+  function resume({ n, before }) {
+    if (!n.isConnected || n.readOnly || n.disabled || !n.matches("input")) return;
+    const text = n.value, quiet = e => e.stopImmediatePropagation();      // the page has already seen this text
+    n.value = before; n.focus({ preventScroll: true }); n.select();
+    window.addEventListener("input", quiet, true);
+    if (!document.execCommand(text ? "insertText" : "delete", false, text) || n.value !== text) n.value = text;
+    window.removeEventListener("input", quiet, true);
+  }
+
   function restore(saved) {
     replaying = true;
     let ok = false;
     try { ok = run(saved.log) && print() === saved.print; } catch (e) { /* counts as not restored */ }
+    if (ok && typing) resume(typing);
     replaying = false;
     if (ok) { log = saved.log; return note(); }
     const s = load(); delete s.rounds[round];
