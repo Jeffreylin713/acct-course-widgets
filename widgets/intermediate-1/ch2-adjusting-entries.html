@@ -62,7 +62,7 @@
   </div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=3"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=4"></script>
 <script src="ch2-adjusting-entries.gen.js?v=3"></script>
 <script>
 (() => {
@@ -164,6 +164,7 @@
     if (r.ok) ($("next").hidden ? $("ttl") : $("next")).focus({ preventScroll: true });
   };
   $("show").onclick = () => { const s = S[cur], a = P.items[cur].ans; Object.assign(s, { dr: a.dr, cr: a.cr, raw: num(a.amt), done: true, shown: true, fb: { cls: "tip", msg: P.items[cur].why } }); draw(); };
+  Exercise.ignoreDoublePresses();
   rounds(start);
 })();
 </script>
