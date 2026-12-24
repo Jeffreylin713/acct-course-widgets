@@ -74,6 +74,18 @@
   document.addEventListener("mouseup", () => { down = false; setTimeout(() => later.splice(0).forEach(f => f()), 0); }, true);
   const settle = f => down ? later.push(f) : f();
 
+  /* A fast double click, or Enter pressed twice, counts once. The next blank becomes active right after
+     a correct pick, so the second press would answer it before the student has seen it. New round
+     scrolls to the top, so a second click could also land on a menu link. */
+  let last = null, lastAt = 0;
+  document.addEventListener("click", e => {
+    const t = e.target.closest("a, button");
+    if (!t) return;
+    const again = e.detail > 1 || (e.detail === 0 && e.isTrusted && t === last && e.timeStamp - lastAt < 500);
+    last = t; lastAt = e.timeStamp;
+    if (again) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
   /* ---------- a box for one number ---------- */
   function numberBox(game, o) { // o: {id, label, check, answer, answerMsg, box, onOk, suffix}
     const input = el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": o.label, placeholder: o.placeholder || "?" });

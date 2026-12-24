@@ -59,7 +59,7 @@
     if (isNaN(v)) return { ok: false, blank: true, msg: "Type a number, for example 12,500." };
     if (v < 0) return { ok: false, msg: "Enter a positive amount, without a minus sign." };
     if (within(v, a)) return { ok: true, msg: typeof okMsg === "function" ? okMsg(v) : okMsg };
-    for (const [wrong, msg] of traps || []) if (Math.abs(v - wrong) <= 2 + Math.abs(wrong) * 1e-5) return { ok: false, msg };
+    for (const [wrong, msg] of traps || []) if (Math.abs(v - wrong) <= 2 + Math.max(Math.abs(wrong), a.show) * 2e-5) return { ok: false, msg };
     if (a.show >= 1e4 && (within(v * 1e6, { lo: a.lo * .995, hi: a.hi * 1.005 }) || within(v * 1e3, { lo: a.lo * .995, hi: a.hi * 1.005 })))
       return { ok: false, msg: "The idea is right, but write the amount in full dollars, with all the zeros." };
     if (v < 40 && a.show >= 400) return { ok: false, msg: "That number is too small to be the dollar amount here. " + fallback };
