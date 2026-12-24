@@ -89,7 +89,7 @@
   function check(k) {
     const e = $(k), f = F[k]; if (got.has(k) || !e.value.trim()) return false;
     const r = gradeField(f, e.value);
-    if (r.blank) { say(f.group, "tip", "Enter a plain number in millions, like 55."); return false; }
+    if (r.blank) { say(f.group, "tip", `${f.label}: ${r.msg}`); return false; }
     if (!r.ok) { if (e.dataset.last !== e.value) misses++; e.dataset.last = e.value; e.classList.add("no"); say(f.group, "no", `${f.label}: ${r.msg}`); return false; }
     lock(k, display(f)); say(f.group, "ok", r.msg || (full(f.group) ? "" : `${f.label} is right.`)); refresh(); return true;
   }

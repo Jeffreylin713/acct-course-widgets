@@ -111,3 +111,9 @@ for (let k = 0; k < 5000; k++) {
   const b = B.build(k);
   assert(b.target !== Math.abs(b.chg) && b.k * 2 !== b.n, `refund ${k}`);
 }
+
+// Units: an answer typed in full dollars gets a unit reminder, and a percentage box never asks for millions.
+for (let k = 0; k < 2000; k++) C.build(k).over.flat().forEach(f => {
+  if (f.unit) assert(/percent/i.test(G.gradeField(f, "half").msg));
+  else assert(/in millions/.test(G.gradeField(f, String(f.ans * 1e6)).msg) || f.ans === 0, `contract ${k} ${f.label}`);
+});

@@ -48,7 +48,7 @@
       wrong: [
         in1 ? { net: { [AR]: f1, [REV]: -f1 }, msg: `The regular pay is right. At ${pct1} the bonus is in the price too, so add ${d1} ${s} of it.` }
           : { net: { [AR]: f1, [BR]: d1 * bonus, [REV]: -(f1 + d1 * bonus) }, msg: `At ${pct1} the bonus isn't in the price yet, so nothing is recorded for it.` },
-        { net: { [AR]: f1, [BR]: d1 * bonus * p1 / 100, [REV]: -(f1 + d1 * bonus * p1 / 100) }, msg: `You weighted the bonus by ${pct1}. That's expected value. The most likely amount is all or nothing.` },
+        { net: { [AR]: f1, [BR]: d1 * bonus * p1 / 100, [REV]: -(f1 + d1 * bonus * p1 / 100) }, msg: `That's ${pct1} of the bonus, which would be its expected value. The most likely amount is all or nothing.` },
         { net: { [AR]: f1 + br1, [REV]: -(f1 + br1) }, msg: `Revenue is right. Keep the bonus apart in ${BR}, because it still depends on the ratings.` }
       ],
       hints: { [CASH]: cash0, [DEF]: def, [AR]: `Accounts Receivable is the regular pay: ${d1} ${s} at ${$(rate)} each.`, [BR]: in1 ? `Bonus Receivable is ${d1} ${s} at ${$(bonus)} each.` : `At ${pct1} there's no bonus to record yet.`, [REV]: in1 ? "Revenue is the regular pay plus the bonus." : "Revenue is only the regular pay for the days worked." },
@@ -59,6 +59,7 @@
     const net2 = b => ({ [AR]: f2, [BR]: b, [REV]: -(f2 + b) });
     if (path === "up") {
       wrong2.push({ net: net2(d2 * bonus), msg: `You counted the bonus for the last ${d2} ${s} only. The new estimate covers the whole month, so catch up the first ${d1} too.` },
+        { net: net2(d1 * bonus), msg: `You counted the bonus for the first ${d1} ${s} only. Nothing is recorded for the last ${d2} yet either, so record all ${days}.` },
         { net: net2(0), msg: `The bonus is now likely. Record it for all ${days} ${s} this month.` });
     } else if (path === "down") {
       wrong2.push({ net: net2(0), msg: `Right that no new bonus is recorded. But ${$(br1)} is still sitting in ${BR} from ${mon} 15, and it's no longer likely. Take it out.` },
@@ -67,12 +68,13 @@
         { net: net2(-all), msg: `Only ${$(br1)} was ever recorded in ${BR}, so that's all you can take out.` });
     } else if (path === "high") {
       wrong2.push({ net: net2(all), msg: `The first ${d1} ${s} of bonus were recorded on ${mon} 15. Add only the ${d2} new ones.` },
+        { net: net2(d1 * bonus), msg: `That's the bonus from ${mon} 15, which is already recorded. Add the bonus for the ${d2} new ${s}.` },
         { net: net2(0), msg: `At ${pct2} the bonus is still in the price. Add it for these ${d2} ${s}.` });
     } else {
       wrong2.push({ net: net2(all), msg: `At ${pct2} the bonus still isn't in the price, so nothing is recorded for it.` },
         { net: net2(d2 * bonus), msg: `At ${pct2} the bonus still isn't in the price, so nothing is recorded for it.` });
     }
-    [all * p2 / 100 - br1, all * p2 / 100, d2 * bonus * p2 / 100].forEach(b => wrong2.push({ net: net2(b), msg: `You weighted the bonus by ${pct2}. That's expected value. The most likely amount is all or nothing.` }));
+    [all * p2 / 100 - br1, all * p2 / 100, d2 * bonus * p2 / 100].forEach(b => wrong2.push({ net: net2(b), msg: `That's a share of the bonus, like expected value would give. The most likely amount is all or nothing: ${in2 ? `the full bonus for all ${days} ${s}` : "no bonus"}.` }));
     wrong2.push({ net: { [AR]: f2 + chg, [REV]: -(f2 + chg) }, msg: `Revenue is right. Keep the bonus apart in ${BR}.` },
       { net: { [AR]: f1 + f2, [BR]: br2, [REV]: -(f1 + f2 + br2) }, msg: `The first ${d1} ${s} of regular pay were recorded on ${mon} 15. Record only the ${d2} new ones.` });
     const why2 = {
@@ -101,6 +103,10 @@
     if (!br2 && !earned) wrong3.push({ net: net3(cash, -all, all), msg: `${BR} is already at zero. There's nothing left to take out.` },
       { net: net3(cash + all, 0, -all), msg: "The bonus wasn't earned, so that cash never arrived." });
     if (br2) [d1 * bonus, d2 * bonus].forEach(b => wrong3.push({ net: net3(cash, -b, -(cash - days * rate - b)), msg: `${BR} holds the bonus for all ${days} ${s}, ${$(br2)}. Clear all of it.` }));
+    wrong3.push({ net: { [AR]: days * rate, [REV]: -days * rate }, msg: `That revenue was already recorded in ${mon}. Now record the cash coming in.` },
+      { net: { [CASH]: all, [REV]: -all }, msg: earned ? `That's only the bonus. ${t.client} also pays the regular ${$(days * rate)} it owes.` : `The bonus wasn't earned. The cash is the regular ${$(days * rate)} that ${t.client} owes.` },
+      { net: { [CASH]: all, [BR]: -all }, msg: earned ? `That's only the bonus. ${t.client} also pays the regular ${$(days * rate)} it owes.` : `The bonus wasn't earned. The cash is the regular ${$(days * rate)} that ${t.client} owes.` });
+    if (earned) wrong3.push({ net: { [CASH]: cash, [AR]: -cash }, msg: `The cash is right, but ${$(all)} of it is the bonus. ${AR} only holds the regular ${$(days * rate)}.` });
     wrong3.push({ net: { [CASH]: cash, [REV]: -cash }, msg: `The revenue was recorded in ${mon} when the work was done. This cash collects what's owed.` });
     const why3 = br2 ? (earned ? `Cash is ${days} × ${$(rate + bonus)} = ${$(cash)}. Both receivables go to zero, and no new revenue is left to record.`
       : `Cash is ${days} × ${$(rate)} = ${$(cash)}. The ${$(br2)} bonus never came, so it comes out of ${BR} and out of revenue.`)

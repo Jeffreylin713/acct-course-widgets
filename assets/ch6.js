@@ -17,11 +17,13 @@
 
   function gradeField(f, raw) {
     let v = parseSigned(raw);
-    if (v === null) return { blank: true, ok: false, msg: "Enter a number." };
+    if (v === null) return { blank: true, ok: false, msg: f.unit === "%" ? "Enter a percentage as a number, like 45." : f.millions ? "Enter a plain number in millions, like 55." : "Enter a number." };
     if (f.unit === "%" && v > 0 && v <= 1 && f.ans > 1) v *= 100;      // 0.25 typed for 25%
     if (Math.abs(v - f.ans) <= (f.tol || 0) + 0.005) return { ok: true, msg: f.ok || "" };
+    if (f.millions && f.ans && Math.abs(v / 1e6 - f.ans) <= (f.tol || 0) + 0.005) return { blank: true, ok: false, msg: `Right amount, but this page is in millions. Enter ${f.ans < 0 ? "\u2212" : ""}${num(f.ans)}.` };
     for (const [w, msg] of f.wrong || []) if (Math.abs(v - w) <= 0.051) return { ok: false, msg };
     if (f.ans < 0 && Math.abs(v + f.ans) <= (f.tol || 0) + 0.005) return { ok: false, msg: "Right size, wrong sign. This one is a loss, so enter it with a minus sign." };
+    if (f.ans > 0 && Math.abs(v + f.ans) <= (f.tol || 0) + 0.005) return { ok: false, msg: "Right size, but it shouldn't be negative. Leave off the minus sign." };
     return { ok: false, msg: f.hint };
   }
 
