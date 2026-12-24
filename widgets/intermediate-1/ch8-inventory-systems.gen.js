@@ -1,4 +1,4 @@
-/* Problems and grading for "Two systems, one inventory" (type: E8-4).
+/* Problems and grading for "Perpetual and periodic inventory systems" (type: E8-4).
    Cost of goods sold is always derived from the other amounts, so both systems must agree. */
 (function (root) {
   const { rng, money } = typeof require !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;
