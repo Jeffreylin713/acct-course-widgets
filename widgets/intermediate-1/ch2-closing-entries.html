@@ -67,7 +67,7 @@
   </div></div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=3"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=4"></script>
 <script src="ch2-closing-entries.gen.js?v=2"></script>
 <script>
 (() => {
@@ -197,6 +197,7 @@
   }
   $("show3").onclick = () => finish3("tip");
   $("again").onclick = () => document.querySelector("[data-new-round]").click();
+  Exercise.ignoreDoublePresses();
   rounds(start);
 })();
 </script>

@@ -140,6 +140,13 @@
     return el("div", { class: "stp entry" }, el("div", { class: "lab" }, o.title), el("p", { class: "date" }, o.date), table, el("div", { class: "row" }, post, none, show), box, notes);
   }
 
+  // A question that just appeared ignores clicks for a moment, so a double-click or double Enter can't answer it unseen.
+  function shield(node) {
+    const t = performance.now();
+    node.addEventListener("click", e => { if (e.isTrusted && performance.now() - t < 450) { e.preventDefault(); e.stopPropagation(); } }, true);
+    return node;
+  }
+
   /* ---------- steps open one after another ----------
      steps: functions that take next() and return a node */
   function flow(host, steps, after) {
@@ -156,7 +163,7 @@
           m.scrollIntoView({ block: "nearest" });
         }, 30);
       });
-      host.append(n);
+      host.append(k ? shield(n) : n);
       return n;
     };
     open(0);
@@ -173,5 +180,5 @@
       <div class="ex-tools"><span>Round <b data-round></b></span><span class="track"><i id="fill"></i></span><span id="prog"></span><button type="button" class="b gold" data-new-round>New round</button></div></div>`;
   }
 
-  window.Ch11 = { el, html, Game, number, choice, entry, flow, finish, head, num, money, rounds };
+  window.Ch11 = { el, html, Game, number, choice, entry, flow, shield, finish, head, num, money, rounds };
 })();
