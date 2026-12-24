@@ -91,7 +91,7 @@
     draw();
   }
   function draw() { docs(); stepSort(1); stepSort(2); stepRec(); stepEntry(); $("prog").textContent = step > 4 ? "Finished" : `Step ${step} of 4`; }
-  const go = id => { const h = $(id).querySelector("h2"); if (!h) return; h.tabIndex = -1; h.focus({ preventScroll: true }); $(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: innerWidth > 940 ? "start" : "center" }); };
+  const go = id => { const h = $(id).querySelector("h2"); if (!h) return; h.tabIndex = -1; h.focus({ preventScroll: true }); $(id).scrollIntoView({ behavior: "auto", block: innerWidth > 940 ? "start" : "center" }); };
 
   /* Documents */
   function docs() {
