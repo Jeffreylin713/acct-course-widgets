@@ -52,7 +52,8 @@
   </div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="../../assets/progress.js?v=1"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=1225"></script>
 <script src="ch8-inventory-systems.gen.js"></script>
 <script>
 (() => {
@@ -146,7 +147,7 @@
     if (again || e.detail > 1) { e.stopPropagation(); e.preventDefault(); }
   }, true);
   document.addEventListener("keydown", e => {
-    if (e.key !== "Enter") return;
+    if (!e.isTrusted || e.key !== "Enter") return;
     const again = e.repeat || e.timeStamp - enter < 500; enter = e.timeStamp;
     if (again) { e.stopPropagation(); e.preventDefault(); }
   }, true);

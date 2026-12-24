@@ -54,14 +54,14 @@
       now = n;
       history.replaceState(null, "", "#round=" + n);
       document.querySelectorAll("[data-round]").forEach(e => e.textContent = n);
-      start(n);
+      if (window.Progress) Progress.open(n, start); else start(n);   // progress.js brings back saved work
     };
     document.querySelectorAll("[data-new-round]").forEach(b => b.addEventListener("click", () => {
       go(newRound(now)); window.scrollTo({ top: 0 });
     }));
     window.addEventListener("hashchange", () => { const n = currentRound(); if (n !== null && n !== now) go(n); });
-    const n = currentRound();
-    go(n === null ? newRound() : n);
+    const n = currentRound(), last = window.Progress ? Progress.last() : null;
+    go(n !== null ? n : last !== null ? last : newRound());
   }
   // Opt-in: the second click of a double-click never reaches a button. Without this it can land
   // on whatever moved into that spot, so an explanation or the next question is skipped.
@@ -69,13 +69,14 @@
   function ignoreDoublePresses() {
     let last = null;
     document.addEventListener("click", e => {
-      if (!e.detail || !e.target.closest) return;
+      if (!e.isTrusted || !e.detail || !e.target.closest) return;
       const repeat = last && e.timeStamp - last.t < 400 && Math.abs(e.clientX - last.x) < 12 && Math.abs(e.clientY - last.y) < 12;
       if (repeat && e.target.closest("button, a")) { e.preventDefault(); e.stopPropagation(); return; }
       if (e.target.closest("button")) last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     }, true);
     let key = -1000;
     document.addEventListener("keydown", e => {
+      if (!e.isTrusted) return;                     // saved work being replayed
       const press = e.key === "Enter" || (e.key === " " && e.target.closest && e.target.closest("button"));
       if (!press) { key = -1000; return; }          // Tab or typing in between means it was on purpose
       if (e.repeat || e.timeStamp - key < 400) { e.preventDefault(); e.stopPropagation(); return; }

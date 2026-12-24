@@ -43,6 +43,7 @@
     <tr><td>4. Inventory value</td><td>The lower of cost or market</td></tr>
     <tr><td>Shortcut</td><td>Market is always the middle number of replacement cost, ceiling and floor</td></tr></table></details>
 </main>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/ch9-problems.js?v=2"></script>
 <script src="../../assets/ch9.js?v=2"></script>
 <script>
@@ -108,6 +109,6 @@ function table(){
   t.innerHTML=fin?`<span class="badge">&#10003; All 5 products valued</span><div class="score">${w} of the 5 need a write-down. The total write-down would also need the number of units on hand.<br>You got <b>${first} of ${total}</b> right on the first try.</div>`
     :`<div><div class="lbl">Products valued</div><div class="val">${n} / ${P.items.length}</div></div><span class="badge">In progress</span>`;
 }
-Ch9.header("Lower of cost or market",start); start();
+const deal=Progress.deal(start); Ch9.header("Lower of cost or market",deal); deal();
 </script>
 </body></html>

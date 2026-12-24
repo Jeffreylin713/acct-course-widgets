@@ -46,8 +46,9 @@
 </div>
 </div></main>
 <footer class="site"></footer>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script src="../../assets/ch3-problems.js?v=1225"></script><script src="../../assets/ch3.js?v=1225"></script>
 <script>
 (function(){
 const {$,esc,money,bar,progress,say,refocus}=C3, CATS=Ch3Problems.CATS, AS=["ca","inv","ppe","intan","oth"], LS=["cl","ltl","pic","re"];
@@ -97,7 +98,7 @@ function file(k){
   say($("#fb"),"no",m); $("#fb").scrollTop=0;
 }
 $("#skip").onclick=()=>{ const it=p.items[idx]; if(!tries) missed.push(it); place(it,`${esc(it.name)}: ${where(it)}. ${esc(it.why)}`,"tip"); };
-bar("E3-2","Balance sheet classification",start); start();
+const deal=Progress.deal(start); bar("E3-2","Balance sheet classification",deal); deal();
 })();
 </script>
 </body></html>

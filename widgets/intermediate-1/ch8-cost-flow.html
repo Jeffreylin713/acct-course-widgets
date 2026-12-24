@@ -63,14 +63,14 @@
 <main>
   <div class="ex-head"><div class="wrap">
     <div><p class="sub">Intermediate Accounting I, Chapter 8</p><h1>Inventory cost flow: FIFO, LIFO, and average cost</h1></div>
-    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" id="draw">New round</button></div>
+    <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog" data-keep></span><button class="b gold" id="draw">New round</button></div>
   </div></div>
   <div class="story"><div class="wrap"><p id="story"></p><p class="task" id="task"></p></div></div>
   <div class="wrap">
     <div class="top">
       <section class="box" aria-labelledby="rec"><h2 id="rec"></h2><table class="t"><thead><tr><th>Date</th><th>Transaction</th><th>Units</th><th>Unit $</th><th>Total cost</th></tr></thead><tbody id="ev"></tbody></table>
         <p class="small">Sales rows show the selling price.</p></section>
-      <section class="box"><p class="small" style="margin:0">Your draw this round</p><p class="combo" id="combo"></p><table class="draw" id="grid"></table>
+      <section class="box"><p class="small" style="margin:0">Your draw this round</p><p class="combo" id="combo"></p><table class="draw" id="grid" data-keep></table>
         <p class="small">New round draws one you haven't finished yet. Tap a box to practice that one.</p></section>
     </div>
     <section class="box step" id="s1" aria-label="Step 1"></section>
@@ -80,12 +80,14 @@
   </div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script>
+<script src="../../assets/progress.js?v=1"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=1225"></script>
 <script src="ch8-cost-flow.gen.js"></script>
 <script>
 (() => {
   const { num, money, parse, parseSigned, rounds } = Exercise, C = CostFlow, { NAME, SYSTEMS, METHODS, avgText } = C, $ = id => document.getElementById(id), esc = Site.esc;
-  const won = new Set(), key = (s, m) => s + "-" + m, price = c => (c / 100).toFixed(2);
+  const won = new Set(Progress.keep("won")),   // combinations finished, also after a refresh
+     key = (s, m) => s + "-" + m, price = c => (c / 100).toFixed(2);
   const taken = v => parse(String(v).trim().replace(/^[-\u2212]/, ""));    // the class worksheet writes units sold as negatives, so -2,000 means 2,000 taken
   let P, st;                       // st: the student's work this round
 
@@ -196,14 +198,14 @@
       <h2 style="margin-top:20px">Same goods, six answers</h2><div class="scroll"><table class="t cmp"><thead><tr><th>Method</th><th>COGS, periodic</th><th>COGS, perpetual</th><th>Inventory, periodic</th><th>Inventory, perpetual</th></tr></thead><tbody>${
         METHODS.map(m => `<tr><td>${NAME[m]}</td>${cell("periodic", m, "cogs")}${cell("perpetual", m, "cogs")}${cell("periodic", m, "ei")}${cell("perpetual", m, "ei")}</tr>`).join("")}</tbody></table></div>
       <p class="small" style="color:var(--ink)">Unit costs ${P.rising ? "rose" : "fell"} this month, so LIFO puts ${money(gap)} ${P.rising ? "more" : "less"} into cost of goods sold than FIFO does under the ${NAME[P.sys].toLowerCase()} system. FIFO gives the same answer under both systems, because the oldest units are the oldest no matter when you count.</p>
-      ${st.shown ? `<p class="small">You used a shown answer, so this combination isn't checked off yet.</p>` : won.size === 6 ? `<p style="margin:12px 0 0"><span class="badge ok">All six combinations done</span></p>` : ""}
+      ${st.shown ? `<p class="small">You used a shown answer, so this combination isn't checked off yet.</p>` : won.size === 6 ? `<p data-keep style="margin:12px 0 0"><span class="badge ok">All six combinations done</span></p>` : ""}
       <div class="row"><button class="b gold" id="again">New round</button></div>`;
     $("again").onclick = () => draw();
   }
 
   /* ---------- actions ---------- */
   function done(k) {
-    st.step = k + 1; if (st.step === 4 && !st.shown) won.add(key(P.sys, P.method));
+    st.step = k + 1; if (st.step === 4 && !st.shown) { won.add(key(P.sys, P.method)); Progress.keep("won", [...won]); }
   }
   function check(k) {
     let r; const typed = k === 1 ? st.a : k === 3 ? st.f : P.method !== "average" ? [] : P.sys === "periodic" ? [st.avg] : [st.run[st.row]];
@@ -278,7 +280,7 @@
     if (again || e.detail > 1) { e.stopPropagation(); e.preventDefault(); }
   }, true);
   document.addEventListener("keydown", e => {
-    if (e.key !== "Enter") return;
+    if (!e.isTrusted || e.key !== "Enter") return;
     const again = e.repeat || e.timeStamp - enter < 500; enter = e.timeStamp;
     if (again) { e.stopPropagation(); e.preventDefault(); }
   }, true);

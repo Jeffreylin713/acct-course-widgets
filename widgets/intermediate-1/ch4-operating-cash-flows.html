@@ -32,6 +32,7 @@
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/ch4.js?v=3"></script>
 <script>
 const {el,money,field,coach}=Ch4, $=id=>document.getElementById(id);
@@ -105,6 +106,6 @@ function start(){
   $("story").innerHTML=`<h2>${P.company}, December 31, ${P.year}</h2><p>${P.company} uses the indirect method. Net income was <span class="amt">${money(P.ni)}</span>, and operating expenses included <span class="amt">${money(P.da)}</span> of depreciation and amortization. The owner asks: "If we earned that much, how much cash did we actually bring in?"</p><p class="task">Choose + or &minus; for each line, then calculate the totals.</p>`;
   tAcct(null); render(); coach("info","For each line, ask: is cash higher or lower than net income because of this?");
 }
-Ch4.header("Operating cash flows: indirect method",start); start();
+const deal=Progress.deal(start); Ch4.header("Operating cash flows: indirect method",deal); deal();
 </script>
 </body></html>

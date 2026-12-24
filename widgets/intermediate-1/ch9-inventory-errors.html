@@ -26,6 +26,7 @@
     <tr><td>In the next year</td><td>The wrong number is now beginning inventory, so net income is wrong the other way by the same amount.</td></tr>
     <tr><td>After two years</td><td>The two income errors cancel, so ending retained earnings is correct again.</td></tr></table></details>
 </main>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/ch9-problems.js?v=2"></script>
 <script src="../../assets/ch9.js?v=2"></script>
 <script>
@@ -114,6 +115,6 @@ function tie(){
     :`<div><div class="lbl">Retained earnings error, January 1, 2027</div><div class="val">?</div></div><span class="badge">In progress</span>`;
   if(fin) t.append(el("div","score",`You got <b>${first} of ${total}</b> right on the first try.`));
 }
-Ch9.header("Inventory errors",start); start();
+const deal=Progress.deal(start); Ch9.header("Inventory errors",deal); deal();
 </script>
 </body></html>

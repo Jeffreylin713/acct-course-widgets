@@ -29,7 +29,7 @@
   /* A double click or a held key must not answer the next question too, because the next
      button often appears in the same place. Ignore input in the page for a moment after each step. */
   let stepped = -1e9;
-  const tooSoon = e => performance.now()-stepped<300 && e.target.closest && e.target.closest("main");
+  const tooSoon = e => e.isTrusted && performance.now()-stepped<300 && e.target.closest && e.target.closest("main");
   document.addEventListener("click",e=>{ if(tooSoon(e)){ e.preventDefault(); e.stopPropagation(); } },true);
   document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&(e.repeat||tooSoon(e))&&e.target.closest("main")){ e.preventDefault(); e.stopPropagation(); } },true);
   // Scroll just enough that the message bar doesn't cover the question the student has to answer next.

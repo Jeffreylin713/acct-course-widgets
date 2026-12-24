@@ -2,7 +2,7 @@
    The generators are plain functions with no page access, so they can be tested on their own. */
 (function(){
   const YEAR = 2027;
-  const rnd = Math.random;
+  const rnd = () => Math.random();   // looked up each time, because progress.js swaps it for each round
   const int = (a,b) => Math.floor(rnd()*(b-a+1))+a;
   const step = (a,b,s) => int(Math.ceil(a/s),Math.floor(b/s))*s;
   const pick = a => a[int(0,a.length-1)];

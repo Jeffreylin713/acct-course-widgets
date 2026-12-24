@@ -34,8 +34,9 @@
 <div class="fs"><div class="box"><h2>Balance sheet</h2><div id="bs"></div></div><div class="box"><h2>Income statement</h2><div id="is"></div></div></div>
 </div></main>
 <footer class="site"></footer>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script src="../../assets/ch3-problems.js?v=1225"></script><script src="../../assets/ch3.js?v=1225"></script>
 <script>
 (function(){
 const {$,bar,progress,num,say,frac,refocus}=C3, K=["cr","at","de","tie"];
@@ -109,7 +110,7 @@ function finish(){
     <p style="margin-bottom:0"><b>${both("de","tie","Solvency")}</b> ${why("de")} ${why("tie")}</p>`;
 }
 const again=()=>{ $("#act").style.flex=""; $("#work").classList.add("work"); start(); };
-bar("E3-17","Financial ratio analysis",again); start();
+const deal=Progress.deal(again); bar("E3-17","Financial ratio analysis",deal); deal();
 })();
 </script>
 </body></html>

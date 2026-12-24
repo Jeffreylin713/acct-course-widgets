@@ -29,6 +29,7 @@ button.yr{color:var(--ink)}button.yr:not(:disabled){cursor:pointer}button.yr:not
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/ch9-problems.js?v=2"></script>
 <script src="../../assets/ch9.js?v=2"></script>
 <script>
@@ -109,6 +110,6 @@ function tie(){
   t.innerHTML=box("2027 entry amount",done>1?M(P.ans.entry):"?")+box("2026 cost of goods sold",done>5?`${M(P.ans.dCGS)} ${hl(P.ans.dCGS)}`:"?")+`<span class="badge">${fin?"&#10003; Change recorded":"In progress"}</span>`+
     (fin?`<div class="score">You got <b>${first} of ${total}</b> right on the first try.</div>`:"");
 }
-Ch9.header("Change in inventory method",start); start();
+const deal=Progress.deal(start); Ch9.header("Change in inventory method",deal); deal();
 </script>
 </body></html>

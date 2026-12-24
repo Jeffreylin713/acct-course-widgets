@@ -33,6 +33,7 @@
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/ch4.js?v=3"></script>
 <script>
 const {el,money,coach,cashEffect}=Ch4, $=id=>document.getElementById(id);
@@ -89,6 +90,6 @@ function start(){
   $("story").innerHTML=`<h2>${P.company}, December 31, ${P.year}</h2><p>You are preparing the statement of cash flows with the indirect method. Net income was <span class="amt">${money(P.ni)}</span>. Everything else that belongs on the statement is in a stack of ${P.items.length} transactions.</p><p class="task">Classify each transaction. The statement builds itself as you go, and cash should tie out at the end.</p>`;
   next();
 }
-Ch4.header("Cash flow classification",start); start();
+const deal=Progress.deal(start); Ch4.header("Cash flow classification",deal); deal();
 </script>
 </body></html>

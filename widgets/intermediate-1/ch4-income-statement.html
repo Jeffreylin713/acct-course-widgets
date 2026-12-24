@@ -39,6 +39,7 @@
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/ch4.js?v=3"></script>
 <script>
 const {el,money,num,field,coach}=Ch4, $=id=>document.getElementById(id);
@@ -154,6 +155,6 @@ function start(){
   $("story").innerHTML=`<h2>${P.company}, December 31, ${P.year}</h2><p>You are the staff accountant. ${P.company} ${P.business}. The year is over, and the CFO wants to see the same results in two formats.</p><p class="task">Prepare a single-step and a multiple-step income statement. Click an account, then its section.<span class="mouse"> You can also drag it.</span></p>`;
   go("single"); coach("info","Start with the single-step statement. Pick any account from the trial balance.");
 }
-Ch4.header("Single-step and multiple-step income statements",start); start();
+const deal=Progress.deal(start); Ch4.header("Single-step and multiple-step income statements",deal); deal();
 </script>
 </body></html>

@@ -94,7 +94,7 @@
     tap = { t, x: e.clientX, y: e.clientY };
   }, true);
   document.addEventListener("keydown", e => {
-    if (e.key !== "Enter" || e.target.closest(".addl, [data-tab], a")) return;
+    if (!e.isTrusted || e.key !== "Enter" || e.target.closest(".addl, [data-tab], a")) return;
     const t = e.timeStamp;
     if (e.repeat || t - enter < QUICK) drop(e);
     enter = t;

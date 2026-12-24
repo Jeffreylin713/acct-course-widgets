@@ -257,8 +257,10 @@
     split: [[0.3, 0.45], [0.2, 0.4], [0.55, 0.95]],   // current ratio above, acid-test below
     above: [[0.65, 0.95], [0.4, 0.7], [0.3, 0.6]] };  // both above 1.0
   let lastStart = "";
-  function effects(count) {
+  // before: how the last round started, if the page knows it.
+  function effects(count, before) {
     count = count || 8;
+    if (before) lastStart = before;
     // A new round never starts the same way as the last one, so the same action can have a different answer.
     const start = lastStart = pick(Object.keys(STARTS).filter(x => x !== lastStart)), S = STARTS[start], deAbove = Math.random() < 0.5;
     for (;;) {

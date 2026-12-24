@@ -35,8 +35,9 @@
 </div>
 </div></main>
 <footer class="site"></footer>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script src="../../assets/ch3-problems.js?v=1225"></script><script src="../../assets/ch3.js?v=1225"></script>
 <script>
 (function(){
 const {$,money,bar,progress,num,say,frac} = C3;
@@ -119,7 +120,7 @@ function draw(){
   $("#badge").textContent=done?`In balance: ${money(p.ta)} = ${money(p.ta)}`:"Fill in every blank to balance it";
   $("#hint").disabled=$("#fill").disabled=done;
 }
-bar("E3-1","Balance sheet: missing amounts",start); start();
+const deal=Progress.deal(start); bar("E3-1","Balance sheet: missing amounts",deal); deal();
 })();
 </script>
 </body></html>

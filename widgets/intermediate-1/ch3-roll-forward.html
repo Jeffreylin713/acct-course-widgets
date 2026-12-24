@@ -38,8 +38,9 @@ h2.sec{font-size:18px;margin:26px 0 10px}
 </div>
 </div></main>
 <footer class="site"></footer>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script src="../../assets/ch3-problems.js?v=1225"></script><script src="../../assets/ch3.js?v=1225"></script>
 <script>
 (function(){
 const {$,money,bar,progress,num,say}=C3;
@@ -129,7 +130,7 @@ $("#chk").onclick=()=>{
 $("#showall").onclick=()=>{ helped++; document.querySelectorAll("#part2 input").forEach(i=>{i.value=p.end[i.dataset.k].toLocaleString("en-US");i.className="amt right";}); $("#cls").value=p.noteCurrent?"c":"l"; $("#cls").className="sel right";
   finish(`Net income was ${money(p.ni)}: retained earnings went from ${money(p.open.re)} to ${money(p.end.re)}. ${CLS()}`,"tip"); };
 function finish(m,k){ solved=true; totals(); prog(); say($("#fb"),k,m); $("#chk").disabled=$("#showall").disabled=true; document.querySelectorAll("#part2 input").forEach(i=>i.readOnly=true); $("#cls").disabled=true; }
-bar("E3-9","Balance sheet preparation",start); start();
+const deal=Progress.deal(start); bar("E3-9","Balance sheet preparation",deal); deal();
 })();
 </script>
 </body></html>

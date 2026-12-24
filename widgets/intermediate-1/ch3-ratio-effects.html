@@ -43,8 +43,9 @@
 <p class="badge" id="badge" role="status"></p>
 </div></main>
 <footer class="site"></footer>
+<script src="../../assets/progress.js?v=1"></script>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
+<script src="../../assets/ch3-problems.js?v=1225"></script><script src="../../assets/ch3.js?v=1225"></script>
 <script>
 (function(){
 const {$,money,bar,progress,frac}=C3, RN={cr:"Current ratio",at:"Acid-test ratio",de:"Debt to equity"}, PARTS={cr:["Current assets","current liabilities"],at:["Quick assets","current liabilities"],de:["Total liabilities","equity"]};
@@ -64,8 +65,8 @@ function why(k,s,act){
 }
 const calc=(s,open)=>`<div class="calc"><small>Before</small>${frac(n(s.before[0]),n(s.before[1]))}<span class="m">= ${two(s.before)}</span></div>
   <div class="calc then"><small>After</small>${open?`${frac(n(s.after[0]),n(s.after[1]))}<span class="m">= ${two(s.after)} ${ARROW[s.dir]}</span>`:`<span class="q">?</span>`}</div>`;
-function start(){
-  p=Ch3Problems.effects(); done=0; right=0; const b=p.b, f=Ch3Problems.fracs(b);
+function start(before){
+  p=Ch3Problems.effects(8,before); done=0; right=0; const b=p.b, f=Ch3Problems.fracs(b);
   $("#story").innerHTML=`<h2>${p.company}</h2><p>Managers' decisions move the ratios that lenders watch. For each action, decide whether each ratio will <b>increase (I)</b>, <b>decrease (D)</b>, or show <b>no effect (N)</b> right away. As soon as you answer, you see the new fraction and whether you were right.</p>
     <p class="task">Every action starts from the balance sheet below, not from the action before it. Check whether each ratio starts above or below 1.0. For some actions, that decides the answer.</p>`;
   $("#nums").innerHTML=[[["Cash",b.cash],["Accounts receivable",b.ar],["Inventory and prepaids",b.i],["Long-term assets",b.lta],["Total assets",b.cash+b.ar+b.i+b.lta,1]],
@@ -86,7 +87,7 @@ function cell(i,k,g){
   else el.querySelectorAll("button").forEach(b=>b.onclick=()=>{ done++; if(b.dataset.x===s.dir) right++; if(!--p.actions[i].left) $("#f"+i).textContent=p.actions[i].say; cell(i,k,b.dataset.x); tally(); });
 }
 function tally(){ const t=p.actions.length*3, end=done===t; progress(done,t,`${right} right`); $("#badge").className="badge"+(end?" done":""); $("#badge").textContent=end?`Finished: ${right} of ${t} right`:`${right} right, ${t-done} left`; }
-bar("E3-20","Effects of transactions on financial ratios",start); start();
+const deal=Progress.deal(start,()=>p&&p.start); bar("E3-20","Effects of transactions on financial ratios",deal); deal();
 })();
 </script>
 </body></html>
