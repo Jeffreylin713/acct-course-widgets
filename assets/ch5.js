@@ -74,6 +74,18 @@
   document.addEventListener("mouseup", () => { down = false; setTimeout(() => later.splice(0).forEach(f => f()), 0); }, true);
   const settle = f => down ? later.push(f) : f();
 
+  /* A fast double click, or Enter pressed twice, counts once. The next blank becomes active right after
+     a correct pick, so the second press would answer it before the student has seen it. New round
+     scrolls to the top, so a second click could also land on a menu link. */
+  let last = null, lastAt = 0;
+  document.addEventListener("click", e => {
+    const t = e.target.closest("a, button");
+    if (!t) return;
+    const again = e.detail > 1 || (e.detail === 0 && e.isTrusted && t === last && e.timeStamp - lastAt < 500);
+    last = t; lastAt = e.timeStamp;
+    if (again) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
   /* ---------- a box for one number ---------- */
   function numberBox(game, o) { // o: {id, label, check, answer, answerMsg, box, onOk, suffix}
     const input = el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": o.label, placeholder: o.placeholder || "?" });
@@ -82,9 +94,11 @@
       say(o.box, msg, true); if (o.onOk) o.onOk(L.readNumber(input.value.replace(/%$/, ""))); game.hit(o.id, wasShown);
     };
     const show = shower(() => { input.value = val(o.answer); finish(val(o.answerMsg), true); });
+    let edited = false; // grade once per edit, even if the student types the same number again
     const grade = () => {
-      if (!input.isConnected || input.readOnly || !input.value.trim()) return;
-      const v = L.readNumber(input.value.replace(/%$/, "")), r = o.check(v);
+      if (!edited || !input.isConnected || input.readOnly || !input.value.trim()) return;
+      edited = false;
+      const v = L.readNumber(input.value.replace(/%$/, "")), r = o.money && /[%％]\s*$/.test(input.value) ? { ok: false, msg: "This box needs a dollar amount, not a percent." } : o.check(v);
       if (r.ok) {
         if (o.money && Math.abs(v) >= 1000) input.value = v.toLocaleString("en-US", { maximumFractionDigits: 2 });
         return finish(r.msg, false);
@@ -92,8 +106,8 @@
       input.classList.add("bad"); say(o.box, r.msg, false);
       if (!r.blank && game.miss(o.id) >= 2) show.hidden = false;
     };
-    input.addEventListener("change", () => settle(grade));
-    input.addEventListener("input", () => { if (input.classList.contains("bad")) { input.classList.remove("bad"); o.box.textContent = ""; } });
+    input.addEventListener("blur", () => settle(grade));
+    input.addEventListener("input", () => { edited = true; if (input.classList.contains("bad")) { input.classList.remove("bad"); o.box.textContent = ""; } });
     input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); });
     return el("span", { class: "fld" }, input, show);
   }

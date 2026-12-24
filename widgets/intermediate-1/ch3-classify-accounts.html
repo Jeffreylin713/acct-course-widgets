@@ -20,6 +20,10 @@
 .shelf.bad{border-color:var(--bad)}
 .tot{display:flex;justify-content:space-between;font-weight:700;padding:10px 14px;border-top:2px solid var(--dark)}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.hold{top:0}.hold .in{padding:8px 14px}.hold h2{padding:5px 14px;font-size:14px}.hold .say{font-size:14.5px;padding:7px 10px;margin-top:8px}.seg{margin-top:8px}.acct{font-size:18px}}
+/* The card stays in view while filing, so on phones it is kept small. Once everything is filed it scrolls away normally. */
+@media(max-width:860px){.hold:not(.end) h2{display:none}.hold:not(.end) .acct,.hold:not(.end) #amt{display:inline;margin-right:8px}.hold:not(.end) .say{max-height:24vh;overflow:auto;font-size:14px;line-height:1.4}.hold:not(.end) #skip{min-height:32px;padding-top:3px;padding-bottom:0;font-size:14px}}
+@media(max-height:520px){.hold{position:static}}
+.hold.end{position:static}
 @media(max-width:560px){.shelves{grid-template-columns:minmax(0,1fr);gap:8px}}
 </style></head>
 <body data-active="intermediate-1">
@@ -59,6 +63,7 @@ function start(){
 }
 function show(){
   tries=0; contra=false; const it=p.items[idx], done=!it;
+  document.querySelector(".hold").classList.toggle("end",done);
   $("#count").textContent=done?"All filed":`Account ${idx+1} of ${p.items.length}`;
   $("#acct").textContent=done?`${first} of ${p.items.length} right on the first try`:it.name;
   $("#amt").textContent=done?"":money(it.amt);
@@ -89,7 +94,7 @@ function file(k){
   else { m=(AS.includes(k)!==AS.includes(it.cat)?`Wrong side of the balance sheet. This account belongs with the ${AS.includes(it.cat)?"assets":"liabilities and equity"}. `:`Not ${CATS[k].toLowerCase()}. `)+RULE[k];
     if(it.contra!==contra) m+=it.contra?" Also check whether this account adds to its group or reduces it.":" Also, this is not a contra account.";
     if(tries>1) m+=` <b>Hint:</b> ${esc(it.why)}`; }
-  say($("#fb"),"no",m);
+  say($("#fb"),"no",m); $("#fb").scrollTop=0;
 }
 $("#skip").onclick=()=>{ const it=p.items[idx]; if(!tries) missed.push(it); place(it,`${esc(it.name)}: ${where(it)}. ${esc(it.why)}`,"tip"); };
 bar("E3-2","Balance sheet classification",start); start();
