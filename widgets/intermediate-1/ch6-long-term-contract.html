@@ -4,7 +4,7 @@
 <title>Long-term contracts · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../assets/exercise.css">
-<link rel="stylesheet" href="../../assets/ch6.css?v=2">
+<link rel="stylesheet" href="../../assets/ch6.css?v=3">
 <style>
   .data{width:100%;border-collapse:collapse;font-size:15px}
   .data th,.data td{padding:7px 8px;text-align:right;border-bottom:1px solid #eee7dc}
@@ -53,12 +53,13 @@
   </div></div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch6.js?v=2"></script>
-<script src="ch6-long-term-contract.gen.js?v=2"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js"></script><script src="../../assets/ch6.js?v=3"></script>
+<script src="ch6-long-term-contract.gen.js?v=3"></script>
 <script>
 (() => {
-  const { rounds } = Exercise, { gradeField, score } = Ch6, { build, n$ } = LongTerm, $ = id => document.getElementById(id);
+  const { rounds } = Exercise, { gradeField, guard, score } = Ch6, { build, n$ } = LongTerm, $ = id => document.getElementById(id);
   const n = v => (v < 0 ? "\u2212" : "") + Exercise.num(v);
+  const dbl = guard();
   let P, F, got, misses, shown;      // F: every field by id; got: ids answered
 
   function start(round) {
@@ -143,7 +144,8 @@
     if (check(e.target.id) || got.has(e.target.id)) { const all = [...main.querySelectorAll("input.amt")], nx = all.slice(all.indexOf(e.target) + 1).find(x => !x.readOnly && !x.disabled); if (nx) nx.focus(); }
   });
   main.addEventListener("click", e => {
-    const b = e.target.closest("[data-show]"); if (!b) return;
+    const b = e.target.closest("[data-show]"); if (!b || dbl.early()) return;
+    dbl.moved();
     const g = b.dataset.show; shown = true; ids(g).filter(k => !got.has(k)).forEach(k => lock(k, display(F[k])));
     say(g, "tip", g === "D" ? `Nothing is recorded until ${P.years[2]}. Then the whole price and all the costs come in together.`
       : +g === 2 ? `The project is finished, so revenue to date is the full price. ${P.years[2]} gets what earlier years didn't record.`

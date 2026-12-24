@@ -23,7 +23,7 @@
     if (f.millions && f.ans && Math.abs(v / 1e6 - f.ans) <= (f.tol || 0) + 0.005) return { blank: true, ok: false, msg: `Right amount, but this page is in millions. Enter ${f.ans < 0 ? "\u2212" : ""}${num(f.ans)}.` };
     for (const [w, msg] of f.wrong || []) if (Math.abs(v - w) <= 0.051) return { ok: false, msg };
     if (f.ans < 0 && Math.abs(v + f.ans) <= (f.tol || 0) + 0.005) return { ok: false, msg: "Right size, wrong sign. This one is a loss, so enter it with a minus sign." };
-    if (f.ans > 0 && Math.abs(v + f.ans) <= (f.tol || 0) + 0.005) return { ok: false, msg: "Right size, but it shouldn't be negative. Leave off the minus sign." };
+    if (f.ans > 0 && Math.abs(v + f.ans) <= (f.tol || 0) + 0.005) return { ok: false, msg: "Right size, but it shouldn't be negative. Leave off the minus sign or parentheses." };
     return { ok: false, msg: f.hint };
   }
 
@@ -64,10 +64,18 @@
   const entryTable = (e, cap) => `<table class="je">${cap ? `<caption>${cap}</caption>` : ""}<thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>${
     entryLines(e).map(l => `<tr><td class="${l.cr ? "in" : ""}">${l.account}</td><td class="n mono">${l.dr ? num(l.dr) : ""}</td><td class="n mono">${l.cr ? num(l.cr) : ""}</td></tr>`).join("")}</tbody></table>`;
 
+  // Drops the second half of a double click, double Enter or held Enter after the page has moved on,
+  // so it can't answer a question the student hasn't seen. Call moved() whenever the page changes under the pointer.
+  function guard(ms = 600) {
+    let t = -Infinity;
+    return { moved: () => { t = performance.now(); }, early: () => performance.now() - t < ms };
+  }
+
   /* Draws the steps into el. onChange(doneCount) runs after each finished phase;
      doneCount(i) is how many phases of step i are finished. finish(stats) returns the closing box. */
   function stepper({ el, steps, onChange, finish, onAgain }) {
     const S = steps.map(() => ({ at: 0, shown: false, fbs: [] }));
+    const g = guard();
     let misses = 0, shownAny = false, last = "";
     const miss = key => { if (key !== last) misses++; last = key; };      // pressing Check twice on the same answer counts once
     const cur = () => S.findIndex((s, i) => s.at < steps[i].phases.length);
@@ -99,7 +107,7 @@
     }
     function advance(i, p, cls, msg) {
       S[i].at = p + 1; S[i].fbs[p] = { cls, msg };
-      draw(); onChange(progress);
+      draw(); g.moved(); onChange(progress);
       const c = cur(), sec = c < 0 ? el.querySelector(".finish") : el.querySelector(`[data-i="${c}"]`);
       const next = c < 0 ? sec : c === i ? sec.querySelector(`[data-p="${p + 1}"] input, [data-p="${p + 1}"] button`) : sec.querySelector("h2");
       next.focus({ preventScroll: true });
@@ -111,12 +119,12 @@
     function check(i, p) {
       const ph = steps[i].phases[p], $ = k => document.getElementById(id(i, p, k));
       if (ph.type === "fields") {
-        const g = ph.fields.map((f, k) => gradeField(f, $(k).value));
-        g.forEach((r, k) => mark($(k), r.blank ? null : r.ok));
-        if (g.every(r => r.ok)) return advance(i, p, "ok", ph.why || "Right.");
-        const k = g.findIndex(r => !r.ok && !r.blank);
+        const res = ph.fields.map((f, k) => gradeField(f, $(k).value));
+        res.forEach((r, k) => mark($(k), r.blank ? null : r.ok));
+        if (res.every(r => r.ok)) return advance(i, p, "ok", ph.why || "Right.");
+        const k = res.findIndex(r => !r.ok && !r.blank);
         if (k < 0) return say(i, p, "tip", "Fill in the empty boxes with numbers, like 12,000.");
-        miss(id(i, p, "") + ph.fields.map((f, k) => $(k).value).join("|")); return say(i, p, "no", (ph.fields.length > 1 ? ph.fields[k].label + ": " : "") + g[k].msg);
+        miss(id(i, p, "") + ph.fields.map((f, k) => $(k).value).join("|")); return say(i, p, "no", (ph.fields.length > 1 ? ph.fields[k].label + ": " : "") + res[k].msg);
       }
       const net = {}; let bad = false;
       ph.accounts.forEach((a, k) => ["d", "c"].forEach(sd => {
@@ -133,7 +141,7 @@
       say(i, p, "no", r.msg);
     }
     el.onclick = e => {
-      const b = e.target.closest("button"); if (!b) return;
+      const b = e.target.closest("button"); if (!b || g.early()) return;
       if ("again" in b.dataset) return onAgain();
       const i = +b.closest("[data-i]").dataset.i, p = +b.closest("[data-p]").dataset.p, ph = steps[i].phases[p];
       if (b.dataset.o) {
@@ -145,10 +153,12 @@
       if ("show" in b.dataset) { S[i].shown = shownAny = true; advance(i, p, "tip", ph.why || "Look at how each number was built, then go on."); }
     };
     el.onkeydown = e => {
-      if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+      if (e.key !== "Enter") return;
+      if (e.repeat || g.early()) return e.preventDefault();
+      if (e.target.tagName !== "INPUT") return;
       e.preventDefault(); check(+e.target.closest("[data-i]").dataset.i, +e.target.closest("[data-p]").dataset.p);
     };
-    draw(); onChange(progress);
+    draw(); g.moved(); onChange(progress);
   }
 
   const score = ({ misses, shown }) => shown ? "You used a shown answer this round. Try a new one on your own." : misses === 0 ? "No mistakes this round." : `${misses} ${misses === 1 ? "mistake" : "mistakes"} along the way.`;
@@ -162,5 +172,5 @@
     });
     return `<div class="tacc"><h3>${name}</h3><div class="sides"><div>${L.join("")}</div><div>${R.join("")}</div></div><div class="bal">${Math.abs(b) < 0.005 ? "Balance 0" : `Balance <span class="mono">${num(b)}</span> ${b > 0 ? "debit" : "credit"}`}</div></div>`;
   }
-  root.Ch6 = Object.assign(api, { stepper, entryTable, tAccount, score });
+  root.Ch6 = Object.assign(api, { stepper, guard, entryTable, tAccount, score });
 })(typeof window !== "undefined" ? window : globalThis);
