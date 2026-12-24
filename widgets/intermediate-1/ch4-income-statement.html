@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>One Company, Two Income Statements · Chapter 4</title>
-<link rel="stylesheet" href="../../assets/ch4.css?v=2">
+<link rel="stylesheet" href="../../assets/ch4.css?v=3">
 <style>
 .cols{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:24px;align-items:start}
 .tb{position:sticky;top:12px}
@@ -39,7 +39,7 @@
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
-<script src="../../assets/ch4.js?v=2"></script>
+<script src="../../assets/ch4.js?v=3"></script>
 <script>
 const {el,money,num,field,coach}=Ch4, $=id=>document.getElementById(id);
 const ZONES={
@@ -65,7 +65,7 @@ const SUBS={
     pretax:["Income before income taxes","Operating income plus total other income (expense)."],
     ni:["Net income","Income before income taxes minus income tax expense."]}
 };
-let P,S,mode,sel;
+let P,S,mode,sel,placedAt=-1e4;
 function wrongZone(a,z){
   if(mode==="single"){
     if(a.id==="tax") return "Even a single-step statement shows income tax on its own line, after income before taxes.";
@@ -89,15 +89,16 @@ function rightZone(a){
     other:"Not part of the main business, so it goes below operating income.",tax:"Income tax comes after income before taxes."}[a.multi];
 }
 function place(z){
+  if(!sel && performance.now()-placedAt<500) return;   // second half of a double-click: keep the explanation on screen
   if(!sel) return coach("info","Pick an account from the trial balance first, then choose its section.");
   const st=S[mode], a=sel;
   if(a[mode]===z){
     st.placed[a.id]=1; if(!st.missed[a.id]) st.first++;
-    sel=null;
+    sel=null; placedAt=performance.now();
     const all=P.accounts.every(x=>st.placed[x.id]);
     coach("ok",`<b>${a.name}: correct.</b> ${rightZone(a)}${all?" <b>All accounts are placed. Now fill in the totals.</b>":""}`);
     render();
-    const next=document.querySelector(all?".field input:not(:disabled)":".acct:not(:disabled)"); if(next) next.focus({preventScroll:true});
+    const next=document.querySelector(all?".field input:not(:disabled)":".acct:not(:disabled)"); if(next) Ch4.focus(next);
   }else{ st.missed[a.id]=1; coach("err",`<b>"${a.name}" doesn't go in "${ZONES[mode][z]}".</b> ${wrongZone(a,z)}`); }
 }
 function diag(k,g){ const A=P.ans[mode];
@@ -113,7 +114,7 @@ function render(){
   $("accts").replaceChildren(...P.accounts.map(a=>{
     const b=el("button","acct"+(sel===a?" sel":""),`<span class="nm">${a.name}</span><span class="amt dr">${a.side==="dr"?num(a.amt):""}</span><span class="amt cr">${a.side==="cr"?num(a.amt):""}</span>`);
     b.type="button"; b.disabled=!!st.placed[a.id]; b.draggable=!b.disabled; b.setAttribute("aria-pressed",sel===a);
-    b.onclick=()=>{ sel=sel===a?null:a; if(sel) coach("info",`<b>${a.name}</b> selected. Choose its section on the income statement.`); render(); [...$("accts").children][P.accounts.indexOf(a)].focus({preventScroll:true}); };
+    b.onclick=()=>{ if(performance.now()-placedAt<400) return; sel=a; coach("info",`<b>${a.name}</b> selected. Choose its section on the income statement.`); render(); [...$("accts").children][P.accounts.indexOf(a)].focus({preventScroll:true}); };
     b.ondragstart=e=>{ sel=a; e.dataTransfer.setData("text/plain",a.id); e.dataTransfer.effectAllowed="move"; $("stmt").classList.add("armed"); };
     return b;
   }));
