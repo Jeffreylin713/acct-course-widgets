@@ -83,7 +83,7 @@
 <script src="ch8-cost-flow.gen.js"></script>
 <script>
 (() => {
-  const { num, money, parse, rounds } = Exercise, C = CostFlow, { NAME, SYSTEMS, METHODS, avgText } = C, $ = id => document.getElementById(id), esc = Site.esc;
+  const { num, money, parse, parseSigned, rounds } = Exercise, C = CostFlow, { NAME, SYSTEMS, METHODS, avgText } = C, $ = id => document.getElementById(id), esc = Site.esc;
   const won = new Set(), key = (s, m) => s + "-" + m, price = c => (c / 100).toFixed(2);
   const taken = v => parse(String(v).trim().replace(/^[-\u2212]/, ""));    // the class worksheet writes units sold as negatives, so -2,000 means 2,000 taken
   let P, st;                       // st: the student's work this round
@@ -205,7 +205,8 @@
     st.step = k + 1; if (st.step === 4 && !st.shown) won.add(key(P.sys, P.method));
   }
   function check(k) {
-    let r;
+    let r; const typed = k === 1 ? st.a : k === 3 ? st.f : P.method !== "average" ? [] : P.sys === "periodic" ? [st.avg] : [st.run[st.row]];
+    if (typed.some(v => parseSigned(v) < 0)) { st.fb[k] = { cls: "tip", msg: "Leave off the minus sign and enter a positive number." }; return draw_(); }
     if (k === 1) { r = C.gradeAvailable(P, parse(st.a[0]), parse(st.a[1])); if (!r.blank) st.mark.a0 = r.u, st.mark.a1 = r.c; }
     if (k === 2 && P.method !== "average") {
       const typo = st.cols.some(c => c.some(v => v.trim() && taken(v) === null));
