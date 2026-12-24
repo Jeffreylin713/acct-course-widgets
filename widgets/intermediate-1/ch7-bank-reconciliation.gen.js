@@ -3,6 +3,7 @@
    Everything follows from what really happened, so both sides always reconcile. */
 (function (root) {
   const X = typeof module !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;
+  const an = n => /^(8|1[18](,|$))/.test(Math.round(n).toLocaleString("en-US")) ? "an" : "a"; // an $830 check, a $280 check
   const $ = X.money;
   const M = "January February March April May June July August September October November December".split(" ");
   const SHORT = "Jan. Feb. March April May June July Aug. Sept. Oct. Nov. Dec.".split(" ");
@@ -38,8 +39,8 @@
       notes: [
         [`Every check outstanding at the end of ${prev} cleared in ${cur}, except ${f.checks0.filter(c => !c.cleared).map(c => "#" + c.no).join(" and ")}. Some checks written in ${cur} haven't cleared either.`],
         [`Check #${f.slip.no} paid for ${f.slip.what}. It was written for `, { id: "right", amt: f.slip.right }, ` and the bank paid that amount, but your books show `, { id: "wrong", amt: f.slip.wrong }, "."],
-        dep ? [`The bank put a `, { id: "bankErr", amt: E }, ` deposit into your account by mistake. It belongs to ${f.other}. It's included in the bank's deposits received.`]
-          : [`The bank charged your account for a `, { id: "bankErr", amt: E }, ` check written by ${f.other}. It's included in the bank's checks processed.`],
+        dep ? [`The bank put ${an(E)} `, { id: "bankErr", amt: E }, ` deposit into your account by mistake. It belongs to ${f.other}. It's included in the bank's deposits received.`]
+          : [`The bank charged your account for ${an(E)} `, { id: "bankErr", amt: E }, ` check written by ${f.other}. It's included in the bank's checks processed.`],
         ["The NSF checks have not been redeposited. You will collect from the customers."],
         ...(f.coll ? [[f.coll.type === "note" ? "The bank collected a customer's note for you. You haven't recorded it yet." : "You haven't recorded the interest the bank paid you."]] : [])
       ]
@@ -144,7 +145,7 @@
     const M1 = {
       depCleared: [[p.bankRec, "That's the bank's whole total. Take out the amounts you found first."]],
       dit: [[p.bookRec - p.bankRec, "You compared your books with the bank's whole total. Use the bank amount after the other deposits are taken out."], [-a.dit, "Turn it around: your books' deposits minus the ones the bank has."], [p.dit0, `That's last month's amount. The bank received it in ${p.cur}.`]],
-      disb: [[p.bookDisb, `Check #${p.slip.no} still needs fixing. The books show ${$(p.slip.wrong)}, but it was written for ${$(p.slip.right)}.`], [p.bookDisb - s, `Wrong direction. The books show ${$(p.slip.wrong)} for a ${$(p.slip.right)} check, so the total is ${$(gap)} too ${s > 0 ? "low" : "high"}.`],
+      disb: [[p.bookDisb, `Check #${p.slip.no} still needs fixing. The books show ${$(p.slip.wrong)}, but it was written for ${$(p.slip.right)}.`], [p.bookDisb - s, `Wrong direction. The books show ${$(p.slip.wrong)} for ${an(p.slip.right)} ${$(p.slip.right)} check, so the total is ${$(gap)} too ${s > 0 ? "low" : "high"}.`],
         [p.bookDisb + p.slip.right, "The check is already in the total at the wrong amount. Adjust only for the difference."]],
       chkCleared: [[p.bankChk, "That's the bank's whole total. Take out the amounts you found first."], [p.bankChk - p.out0 - (p.dep ? 0 : p.bankErr.amt), `Take out only the ${p.prev} checks that cleared. ${p.checks0.filter(c => !c.cleared).map(c => "#" + c.no).join(" and ")} never reached the bank.`]],
       newOut: [[p.bookDisb - a.chkCleared, `Use your books' total after fixing check #${p.slip.no}.`], [-a.newOut, "Turn it around: checks you wrote minus checks the bank paid."]],

@@ -34,7 +34,7 @@ function solveBank(p) {
   const prior = p.docs.rec.filter(l => /check #/.test(l[1])).map(l => ({ no: /#(\d+)/.exec(l[1])[1], amt: -l[2] }));
   const total = f => prior.filter(f).reduce((s, c) => s + c.amt, 0);
   const clearedPrior = total(c => !open.includes(c.no)), stillOpen = total(c => open.includes(c.no));
-  const strayDep = Number((/put a \$(\d+) deposit/.exec(text) || [0, 0])[1]), strayChk = Number((/for a \$(\d+) check written by/.exec(text) || [0, 0])[1]);
+  const strayDep = Number((/put an? \$(\d+) deposit/.exec(text) || [0, 0])[1]), strayChk = Number((/for an? \$(\d+) check written by/.exec(text) || [0, 0])[1]);
   const [, right, wrong] = /written for \$(\d+) and the bank paid that amount, but your books show \$(\d+)/.exec(text).map(Number);
   const dit = doc.bookRec - (doc.bankRec - doc.dit0 - strayDep);
   const newOut = -doc.bookDisb - wrong + right - (-doc.bankChk - clearedPrior - strayChk);

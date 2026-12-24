@@ -68,7 +68,37 @@
   const api = { calc, net, equal, gradeEntry };
   if (typeof module !== "undefined") { module.exports = api; return; }
 
-  const say = (el, cls, msg) => { el.className = "fb " + (cls || ""); el.textContent = msg || ""; };
+  // Scrolls only as far as needed to show el, clear of anything pinned over it (mark that with data-cover).
+  function reveal(el, top) {
+    const c = document.querySelector("[data-cover]"), r = el.getBoundingClientRect();
+    let from = 8;
+    if (c && !c.contains(el)) {
+      const s = getComputedStyle(c), k = c.getBoundingClientRect();
+      if (s.position === "sticky" && k.left < r.right && r.left < k.right) from += k.height + parseFloat(s.top);
+    }
+    const to = innerHeight - 8;
+    if (top || r.top < from || r.height > to - from) scrollBy({ top: r.top - from, behavior: "auto" });
+    else if (r.bottom > to) scrollBy({ top: r.bottom - to, behavior: "auto" });
+  }
+  const say = (el, cls, msg) => { el.className = "fb " + (cls || ""); el.textContent = msg || ""; if (msg) reveal(el); };
+
+  // A double-click or a quick second Enter counts once. Otherwise it would answer the next question, or count a mistake twice.
+  const QUICK = 400;
+  let tap = { t: -1e9, x: 0, y: 0 }, key = -1e9, enter = -1e9;
+  const drop = e => { e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener("click", e => {
+    if (!e.isTrusted || !e.target.closest("button") || e.target.closest(".addl, [data-tab]")) return;
+    const t = e.timeStamp;
+    if (e.detail === 0) { if (t - key < QUICK) drop(e); key = t; return; }
+    if (e.detail > 1 || (t - tap.t < QUICK && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 24)) drop(e);
+    tap = { t, x: e.clientX, y: e.clientY };
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.target.closest(".addl, [data-tab], a")) return;
+    const t = e.timeStamp;
+    if (e.repeat || t - enter < QUICK) drop(e);
+    enter = t;
+  }, true);
   // Turns typed arithmetic into its result when the student leaves the box.
   document.addEventListener("focusout", e => {
     if (!e.target.matches || !e.target.matches("input.amt")) return;
@@ -106,6 +136,7 @@
     const finish = (how, msg) => {
       el.innerHTML = entryTable(o.ans.lines) + `<div class="fb ${how === "ok" ? "ok" : "tip"}" role="status">${msg}</div>`;
       o.onDone(how);
+      reveal(el.querySelector(".fb"));
     };
     el.oninput = totals;
     el.querySelector(".addl").onclick = () => { add(); body.lastChild.querySelector("select").focus(); };
@@ -119,6 +150,6 @@
     show.onclick = () => finish("shown", o.good);
   }
   const summary = (miss, shown) => shown ? "You used a shown answer this round. Try a new one on your own." : miss === 0 ? "No mistakes this round." : `${miss} ${miss === 1 ? "mistake" : "mistakes"} along the way.`;
-  Object.assign(api, { say, journal, entryTable, summary });
+  Object.assign(api, { say, reveal, journal, entryTable, summary });
   root.Ch7 = api;
 })(typeof window !== "undefined" ? window : globalThis);
