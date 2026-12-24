@@ -20,6 +20,12 @@
   const message = () => el("p", { class: "msg", "aria-live": "polite" });
   const say = (box, text, cls) => { box.textContent = text; box.className = "msg " + cls; };
 
+  // Feedback for a known mistake. If two different mistakes give the same number, say neither, since we can't tell which it was.
+  const mistake = (traps, v, tol) => {
+    const hits = new Set((traps || []).filter(t => Math.abs(v - t[0]) <= tol).map(t => t[1]));
+    return hits.size === 1 ? [...hits][0] : null;
+  };
+
   /* ---------- score: only first tries count ---------- */
   class Game {
     constructor(total, onDone) { Object.assign(this, { total, onDone, done: 0, clean: 0, shown: 0 }); this.paint(); }
@@ -56,13 +62,13 @@
     input.addEventListener("change", () => {
       if (input.readOnly || !input.value.trim()) return;
       const v = parse(input.value);
-      if (v === null) { input.className = "amt no"; return say(box, "Enter a plain positive number, like 12,500.", "tip"); }
+      if (v === null) { input.className = "amt no"; return say(box, /^\s*\$?\s*[-\u2212(]/.test(input.value) ? "Enter it as a positive number, with no minus sign or parentheses." : `Enter numbers only, like ${o.unit ? "8" : "12,500"}.`, "tip"); }
       if (Math.abs(v - o.want) <= tol) return finish(false);
       input.className = "amt no";
-      const t = (o.traps || []).find(x => Math.abs(v - x[0]) <= tol);
+      const t = mistake(o.traps, v, tol);
       if (o.millions && o.want && Math.abs(v - o.want * 1e6) < 1) return say(box, "Right idea. Enter it in millions, like the numbers in the problem.", "tip");
       const twice = rec.miss() >= 2;
-      say(box, t ? t[1] : o.hint, "no"); show.hidden = !twice;
+      say(box, t || o.hint, "no"); show.hidden = !twice;
     });
     input.addEventListener("input", () => { if (!input.readOnly) input.className = "amt"; });
     input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } });
@@ -109,15 +115,16 @@
     const show = el("button", { type: "button", class: "link", hidden: true, onclick: fill }, "Show me");
     const post = el("button", { type: "button", class: "b", onclick: () => {
       const got = lines(), e = L.checkEntry(got, o.want, o.tol);
+      notes.replaceChildren(); // nothing from the last try stays behind
       if (e.ok) return lock(false);
       if (o.tol === 0 && got.some(l => Math.max(l.dr, l.cr) >= 1e6)) return say(box, "Enter the amounts in millions, like the numbers in the problem.", "tip");
-      if (e.lines.every(x => x.blank)) return say(box, "Pick the accounts and amounts first.", "tip");
+      if (got.every(l => !l.account && l.dr === null && l.cr === null)) return say(box, "Pick the accounts and amounts first.", "tip");
       if (!o.want.length) { rec.miss(); show.hidden = rec.misses < 2; return say(box, o.noneMsg, "no"); }
       rows.forEach((r, k) => r.node.className = e.lines[k].ok ? "ok" : "no");
       notes.replaceChildren(...e.lines.flatMap((x, k) => {
         if (x.ok) return [];
-        const v = got[k].dr !== null ? got[k].dr : got[k].cr, t = /is off/.test(x.msg) && ((o.traps || {})[got[k].account] || []).find(y => Math.abs(y[0] - v) <= (o.tol == null ? 1 : o.tol));
-        return [el("li", null, `Line ${k + 1}: ${t ? t[1] : x.msg}`)];
+        const v = got[k].dr !== null ? got[k].dr : got[k].cr, t = /is off/.test(x.msg) && mistake((o.traps || {})[got[k].account], v, o.tol == null ? 1 : o.tol);
+        return [el("li", null, `Line ${k + 1}: ${t || x.msg}`)];
       }));
       const wrong = e.lines.some(x => !x.ok && !x.blank), close = e.lines.every(x => x.ok);
       say(box, close ? `Every line is within rounding, but debits and credits differ by ${money(Math.abs(e.dr - e.cr))}.` : "Not posted yet.", "no");

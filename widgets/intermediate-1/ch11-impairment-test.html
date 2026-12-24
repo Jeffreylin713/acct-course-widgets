@@ -2,7 +2,7 @@
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Test assets for impairment · Course Widgets</title>
-<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch11.css">
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css?v=2"><link rel="stylesheet" href="../../assets/ch11.css?v=2">
 <style>
 .cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 .cases .box{display:flex;flex-direction:column;gap:12px}
@@ -28,7 +28,7 @@
 </main>
 <footer class="site"></footer>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/exercise.js"></script><script src="../../assets/ch11-logic.js"></script><script src="../../assets/ch11.js"></script>
+<script src="../../assets/exercise.js?v=2"></script><script src="../../assets/ch11-logic.js?v=2"></script><script src="../../assets/ch11.js?v=2"></script>
 <script>
 (() => {
   const { el, html, Game, number, choice, flow, finish } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id);
@@ -53,7 +53,7 @@
           { t: "No, not recoverable", ok: !c.recoverable, msg: c.recoverable ? (c.kind === "trap" ? "Step 1 uses undiscounted cash flows, not fair value. Compare those with book value." : `Look again: cash flows of ${f(c.cash)} are more than the book value of ${f(c.book)}.`) : `Cash flows of ${f(c.cash)} fall short of the book value of ${f(c.book)}.` }], onOk: next }),
         next => number(game, { label: "Step 2. Impairment loss", unit: "million", want: c.loss / 10, tol: .001, millions: true, fmt: v => v.toFixed(1), hint: c.recoverable ? "What does passing step 1 tell you?" : "Take book value minus fair value.",
           traps: c.recoverable ? [[Math.abs(c.book - c.fair) / 10, "Fair value doesn't matter once the book value is recoverable. The test already stopped."], [(c.cash - c.book) / 10, "That's how much room there is in step 1. It isn't a loss."]]
-            : [[(c.book - c.cash) / 10, "Cash flows only decide whether there is a loss. Measure it with fair value."], [0, "The book value isn't recoverable, so there is a loss."], [(c.cash - c.fair) / 10, "Start from book value, not cash flows."]],
+            : [[(c.book - c.cash) / 10, "Cash flows only decide whether there is a loss. Measure it with fair value."], [0, "The book value isn't recoverable, so there is a loss."]],
           ok: c.recoverable ? "No loss. The test stopped at step 1." : `${f(c.book)} − ${f(c.fair)} = ${f(c.loss)}. The new book value is ${f(c.after)}.`,
           onOk: () => {
             stamp.textContent = c.loss ? `Loss ${f(c.loss)}` : "No loss"; stamp.className = "stamp " + (c.loss ? "loss" : "none"); card.classList.add("ok");
