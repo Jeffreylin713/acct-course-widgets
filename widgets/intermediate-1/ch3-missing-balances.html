@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Find the missing balances · Course Widgets</title>
+<title>Balance sheet: missing amounts · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/ch3.css">
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
@@ -112,7 +112,7 @@ function draw(){
   $("#badge").textContent=done?`In balance: ${money(p.ta)} = ${money(p.ta)}`:"Fill in every blank to balance it";
   $("#hint").disabled=$("#fill").disabled=done;
 }
-bar("E3-1","Find the missing balances",start); start();
+bar("E3-1","Balance sheet: missing amounts",start); start();
 })();
 </script>
 </body></html>

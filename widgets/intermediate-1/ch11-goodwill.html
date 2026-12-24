@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Goodwill: buy it, then test it · Course Widgets</title>
-<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch11.css">
+<title>Goodwill impairment · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css?v=2"><link rel="stylesheet" href="../../assets/ch11.css?v=2">
 <style>
 .figs{display:grid;gap:8px;margin-top:8px}
 .figs button{display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;border:1.5px solid #a8a095;border-radius:8px;background:#fff;color:var(--ink);padding:11px 14px;font-size:15px;cursor:pointer;min-height:44px}
@@ -28,11 +28,11 @@
 </main>
 <footer class="site"></footer>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/exercise.js"></script><script src="../../assets/ch11-logic.js"></script><script src="../../assets/ch11.js"></script>
+<script src="../../assets/exercise.js?v=2"></script><script src="../../assets/ch11-logic.js?v=2"></script><script src="../../assets/ch11.js?v=2"></script>
 <script>
 (() => {
   const { el, Game, number, entry, flow, finish, num } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id), M = v => `$${num(v)} million`;
-  Ch11.head("Goodwill: buy it, then test it");
+  Ch11.head("Goodwill impairment");
   Ch11.rounds(round => {
     const P = L.goodwill(round), see = { net: false, gw: false, done: false }, none = P.loss === 0;
     $("story").innerHTML = `<p>On ${L.MONTHS[P.month - 1]} ${P.day}, ${P.year}, ${P.buyer} buys all of the stock of ${P.target} for <b>${M(P.price)}</b> in cash. The identifiable assets of ${P.target} have a fair value of <b>${M(P.assets)}</b>, and the liabilities taken on have a fair value of <b>${M(P.liabilities)}</b>.</p>
@@ -79,7 +79,7 @@
       next => number(game, { label: "Impairment loss", note: `Goodwill on the books is ${num(P.goodwill)}. Enter 0 if there is no loss.`, want: P.loss, tol: 0, millions: true, unit: "million",
         hint: none ? "Is the company worth less than its book value?" : "Take book value minus fair value, then check it against the goodwill on the books.",
         traps: [...(none ? [[-P.gap, "Fair value is higher than book value, so nothing is impaired."]] : [[0, "Fair value is below book value, so there is a loss."]]), [P.gap, "The loss can't be more than the goodwill on the books."],
-          ...(P.implied ? [[P.implied, "That comes from implied goodwill, which the current test doesn't use."]] : []), [P.left, "That's the goodwill left afterward."]].filter(t => t[0] >= 0 && t[0] !== P.loss),
+          ...(P.implied ? [[P.implied, "That comes from implied goodwill, which the current test doesn't use."]] : []), ...(P.left && P.left !== P.implied && P.left !== P.gap ? [[P.left, "That's the goodwill left afterward."]] : [])].filter(t => t[0] >= 0 && t[0] !== P.loss),
         ok: none ? `Fair value of ${num(P.fair)} is above book value of ${num(P.book)}. No loss.` : P.kind === "capped" ? `The shortfall is ${num(P.book)} − ${num(P.fair)} = ${num(P.gap)}, but the loss stops at the goodwill balance of ${num(P.goodwill)}.` : `${num(P.book)} − ${num(P.fair)} = ${num(P.loss)}.`,
         onOk: () => { see.done = true; test(); next(); } }),
       next => entry(game, { title: "Record the loss, in millions, or say that no entry is needed.", date: `December 31, ${P.year}`, rows: 2, tol: 0, none: true, accounts: ["Loss on Impairment of Goodwill", "Goodwill", "Accumulated Amortization", "Cash", "Retained Earnings"],

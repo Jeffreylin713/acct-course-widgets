@@ -54,10 +54,14 @@
     const get = (o, k) => (o || {})[k];
     for (const k in got) if (!(k in want)) return no(get(ans.why, k) || `${k} doesn't belong in this entry.`);
     for (const k in got) if (near(got[k], 0)) return no(`${k} is debited and credited for the same amount, so it cancels out. Keep only one side.`);
+    // A forgotten account often throws Cash off too, so name the forgotten one first
+    for (const k in want) if (!(k in got)) return no(get(ans.missing, k) || "One account is still missing. Read the facts again and ask what else changed.");
     for (const k in got) if (Math.sign(got[k]) !== Math.sign(want[k]))
       return no(get(ans.side, k) || `${k} is on the wrong side. It should be ${want[k] > 0 ? "debited" : "credited"} here.`);
-    for (const k in want) if (!(k in got)) return no(get(ans.missing, k) || "One account is still missing. Read the facts again and ask what else changed.");
-    for (const k in want) if (!near(want[k], got[k])) return no(get(ans.amt, k) || `The amount for ${k} isn't right yet.`);
+    for (const k in want) if (!near(want[k], got[k])) {
+      const times = used.filter(l => l.acct === k).length;
+      return no((times > 1 ? `${k} is on ${times} lines that add up to ${money(Math.abs(got[k]))}. ` : "") + (get(ans.amt, k) || `The amount for ${k} isn't right yet.`));
+    }
     return no("Not yet. Compare each line with the facts.");
   }
 

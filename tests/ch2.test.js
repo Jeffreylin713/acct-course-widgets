@@ -33,7 +33,7 @@ function solve(it, text5) {
 }
 
 const X = require("../assets/exercise.js");
-[["12,000", 12000], ["$12,000.00", 12000], ["12000.", 12000], [".5", 0.5], ["-500", -500], ["\u2212500", -500], ["($500)", -500], ["12k", null], ["", null], ["-", null], [".", null], ["()", null]]
+[["12,000", 12000], ["\uff11\uff12\uff0c\uff10\uff10\uff10", 12000], ["$12,000.00", 12000], ["12000.", 12000], [".5", 0.5], ["-500", -500], ["\u2212500", -500], ["($500)", -500], ["12k", null], ["", null], ["-", null], [".", null], ["()", null]]
   .forEach(([s, v]) => assert.strictEqual(X.parseSigned(s), v, s));
 ["-500", "(500)", "abc", ""].forEach(s => assert.strictEqual(X.parse(s), null, s));
 assert.strictEqual(X.parse(".6"), 0.6);

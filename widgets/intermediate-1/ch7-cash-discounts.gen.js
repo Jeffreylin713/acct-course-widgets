@@ -1,4 +1,4 @@
-/* Problem generator for "Cash discounts: gross and net". One sale, two methods, two possible payment dates. */
+/* Problem generator for "Cash discounts: gross and net methods". One sale, two methods, two possible payment dates. */
 (function (root) {
   const X = typeof module !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;
   const $ = X.money, DAY = 86400000;
@@ -17,7 +17,7 @@
     const p = { seller, buyer: r.pick(BUYERS), item, units, price, pct, days, due, year, sale, early, late, gross, disc, net, last: at(days),
       dates: { sale: date(sale), last: date(at(days)), due: date(at(due)), early: date(at(early)), late: date(at(late)) } };
     const AR = "Accounts Receivable", S = "Sales Revenue", D = "Sales Discounts", F = "Sales Discounts Forfeited";
-    const noInt = { "Interest Expense": "No one borrowed money here. The discount has its own account." };
+    const noInt = { "Interest Expense": "No one borrowed money here, so there's no interest." }, ownInt = { "Interest Expense": "No one borrowed money here. The difference has its own account." };
     p.entries = {
       grossSale: { lines: [{ acct: AR, dr: gross }, { acct: S, cr: gross }], good: "The gross method records the full price and waits to see if the customer takes the discount.",
         mistakes: [{ lines: [{ acct: AR, dr: net }, { acct: S, cr: net }], msg: `${$(net)} is the net method. The gross method starts with the full price.` },
@@ -32,7 +32,7 @@
       grossEarly: { lines: [{ acct: "Cash", dr: net }, { acct: D, dr: disc }, { acct: AR, cr: gross }], good: `The customer paid less, but the whole ${$(gross)} receivable is settled. The difference is a sales discount.`,
         mistakes: [{ lines: [{ acct: "Cash", dr: gross }, { acct: AR, cr: gross }], msg: `Check the date. The customer paid on day ${early}, inside the ${days}-day discount period, so you received less cash.` },
           { lines: [{ acct: "Cash", dr: net }, { acct: AR, cr: net }], msg: `The receivable is on the books at ${$(gross)}. This would leave ${$(disc)} that nobody owes.` }],
-        why: { ...noInt, [S]: "The sale is already recorded. The discount goes in its own contra revenue account.", [F]: "The customer paid in time, so nothing was forfeited." },
+        why: { ...ownInt, [S]: "The sale is already recorded. The discount goes in its own contra revenue account.", [F]: "The customer paid in time, so nothing was forfeited." },
         missing: { [D]: `The customer paid ${$(net)} to settle ${$(gross)}. Where does the difference go?` },
         amt: { Cash: `The customer keeps ${pct}% of ${$(gross)} and pays the rest.`, [AR]: `The receivable was recorded at the full ${$(gross)}, and all of it is settled.`, [D]: `The discount is ${pct}% of ${$(gross)}.` } },
       netEarly: { lines: [{ acct: "Cash", dr: net }, { acct: AR, cr: net }], good: "The customer paid exactly what the net method recorded, so there is nothing else to explain.",
@@ -50,7 +50,7 @@
         mistakes: [{ lines: [{ acct: "Cash", dr: gross }, { acct: AR, cr: gross }], msg: `The receivable is only ${$(net)} under the net method. You can't take more than that out of it.` },
           { lines: [{ acct: "Cash", dr: net }, { acct: AR, cr: net }], msg: `Check the date. The customer paid on day ${late}, too late for the discount, so the full price is due.` },
           { lines: [{ acct: "Cash", dr: gross }, { acct: AR, cr: net }, { acct: S, cr: disc }], msg: "Close. The extra isn't from a new sale. It has its own account." }],
-        why: { ...noInt, [S]: "The extra isn't from a new sale. It has its own account.", [D]: "The customer didn't get a discount. They lost it." },
+        why: { ...ownInt, [S]: "The sale is already recorded. Any extra money has its own account.", [D]: "The customer didn't get a discount. They lost it." },
         missing: { [F]: `The customer paid ${$(gross)}, but the receivable was only ${$(net)}. What is the extra?` },
         amt: { Cash: `The customer paid late, so the full ${$(gross)} is due.`, [AR]: `Under the net method the receivable is ${$(net)}.`, [F]: `The forfeited discount is ${pct}% of ${$(gross)}.` } }
     };
