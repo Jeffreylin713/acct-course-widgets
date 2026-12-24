@@ -82,9 +82,14 @@
 
   /* lines: [{account, dr, cr}] with NaN for an empty box.
      want: [{account, side, amount: accept(), traps, amountWhy, sideWhy}]. notes: {account: why it does not belong} */
-  function checkEntry(lines, want, notes) {
+  function checkEntry(lines, want, notes, mayLeaveEmpty) {
     lines = lines.map(l => ({ ...l, dr: l.dr === 0 ? NaN : l.dr, cr: l.cr === 0 ? NaN : l.cr })); // a typed 0 is an empty box
+    // Some forms let students leave a line empty, so the form does not give away how many lines the entry needs.
+    const empty = l => !l.account && isNaN(l.dr) && isNaN(l.cr);
+    const spare = mayLeaveEmpty && !lines.every(empty);
+    const missing = want.filter(w => !lines.some(l => l.account === w.account)).map(w => w.account);
     const out = lines.map(l => {
+      if (spare && empty(l)) return { ok: true, blank: true, msg: "" };
       if (!l.account) return { ok: false, blank: true, msg: "Choose an account." };
       const w = want.find(x => x.account === l.account);
       if (!w) return { ok: false, msg: (notes && notes[l.account]) || l.account + " is not part of this entry." };
@@ -98,8 +103,8 @@
     });
     const sum = k => lines.reduce((s, l) => s + (isNaN(l[k]) ? 0 : l[k]), 0);
     const gap = sum("dr") - sum("cr");
-    const ok = out.every(o => o.ok) && Math.abs(gap) <= 1;
-    return { ok, lines: out, dr: sum("dr"), cr: sum("cr"), gap };
+    const ok = out.every(o => o.ok) && !missing.length && Math.abs(gap) <= 1;
+    return { ok, missing, lines: out, dr: sum("dr"), cr: sum("cr"), gap };
   }
 
   /* ---------- E5-4 type: several single payments, one present value ---------- */
@@ -149,7 +154,10 @@
     };
     const oa = route("PVOA"), ad = route("PVAD");
     const note = accept([oa.today.show, ad.today.show, payment * exactFactor("PVOA", count, rate) * exactFactor("PV1", oa.back, rate)]);
-    return { seed, buyer, seller, item, day, year, wait, count, rate, payment, first: year + wait, last: year + wait + count - 1,
+    // How the company records the note. The problem text says which, and the entry is graded to match.
+    const method = r.int(1, 3) === 1 ? "face" : "net";
+    const discount = { lo: payment * count - note.hi, hi: payment * count - note.lo, show: payment * count - note.show };
+    return { method, discount, seed, buyer, seller, item, day, year, wait, count, rate, payment, first: year + wait, last: year + wait + count - 1,
       oa, ad, note, cash: payment * count };
   }
 

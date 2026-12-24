@@ -1,4 +1,4 @@
-/* Problems and grading for "Cost flow lab" (types: E8-13 periodic, E8-14 perpetual).
+/* Problems and grading for "Inventory cost flow: FIFO, LIFO, and average cost" (types: E8-13 periodic, E8-14 perpetual).
    Money is kept in whole cents and averages in tenths of a cent. A draw is kept only when
    every average used to cost a sale comes out exactly, so no answer depends on rounding. */
 (function (root) {

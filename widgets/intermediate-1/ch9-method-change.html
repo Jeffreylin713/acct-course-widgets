@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Changing the Inventory Method · Chapter 9</title>
+<title>Change in inventory method · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/ch9.css">
 <style>
 .cols{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;align-items:start}
@@ -109,6 +109,6 @@ function tie(){
   t.innerHTML=box("2027 entry amount",done>1?M(P.ans.entry):"?")+box("2026 cost of goods sold",done>5?`${M(P.ans.dCGS)} ${hl(P.ans.dCGS)}`:"?")+`<span class="badge">${fin?"&#10003; Change recorded":"In progress"}</span>`+
     (fin?`<div class="score">You got <b>${first} of ${total}</b> right on the first try.</div>`:"");
 }
-Ch9.header("Changing the Inventory Method",start); start();
+Ch9.header("Change in inventory method",start); start();
 </script>
 </body></html>
