@@ -1,4 +1,4 @@
-/* Problem generator for "Cash discounts: gross and net". One sale, two methods, two possible payment dates. */
+/* Problem generator for "Cash discounts: gross and net methods". One sale, two methods, two possible payment dates. */
 (function (root) {
   const X = typeof module !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;
   const $ = X.money, DAY = 86400000;

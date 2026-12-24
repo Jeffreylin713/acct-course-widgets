@@ -26,12 +26,12 @@
   const money = n => (n < 0 ? "\u2212" : "") + "$" + num(n);
   // Accepts 12000, 12,000, $12,000.00, .5. Anything else, including a negative, is null.
   function parse(s) {
-    const t = String(s).replace(/[$,\s]/g, "");
+    const t = String(s).normalize("NFKC").replace(/[$,\s]/g, "");   // NFKC: full-width digits from an Asian keyboard
     return /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
   }
   // Same, but also reads -500, \u2212500 and (500), so a page can explain what's wrong with a negative.
   function parseSigned(s) {
-    const t = String(s).replace(/[$,\s]/g, ""), m = /^(?:[-\u2212](.+)|\((.+)\))$/.exec(t);
+    const t = String(s).normalize("NFKC").replace(/[$,\s]/g, ""), m = /^(?:[-\u2212](.+)|\((.+)\))$/.exec(t);
     if (!m) return parse(t);
     const v = parse(m[1] || m[2]);
     return v === null ? null : -v;
