@@ -17,6 +17,14 @@
   const say = (box, text, ok) => { box.textContent = text; box.className = "msg " + (ok ? "ok" : "no"); };
   const msgBox = () => el("p", { class: "msg", role: "status" });
 
+  // A new step can slide in under the pointer. The second press of a double click belongs to the first thing clicked, so drop it.
+  let pressed = null;
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button") || e.target;
+    if (e.detail > 1 && t !== pressed) { e.preventDefault(); e.stopPropagation(); return; }
+    pressed = t;
+  }, true);
+
   /* Steps open one after another. Each step is (box, done) => {...}. */
   class Lesson {
     constructor(root, total, finish) {
@@ -28,7 +36,13 @@
       if (shown) this.shown++; else if (!this.misses[id]) this.clean++;
       this.paint();
     }
-    miss(id) { return (this.misses[id] = (this.misses[id] || 0) + 1); }
+    // The same answer sent twice within a second is one try (a double click or a double Enter).
+    miss(id, answer) {
+      const now = performance.now(), last = this.last || {};
+      this.last = { id, answer, now };
+      if (answer != null && last.id === id && last.answer === answer && now - last.now < 1000) return this.misses[id];
+      return (this.misses[id] = (this.misses[id] || 0) + 1);
+    }
     paint() {
       document.getElementById("fill").style.width = this.done / this.total * 100 + "%";
       document.getElementById("prog").textContent = `${this.done} of ${this.total}`;
@@ -69,14 +83,16 @@
         if (r.blank) r.msg = L.blankMsg(input.value);
         if (r.ok) return right(false);
         input.className = "amt no"; say(msg, r.msg, false);
-        if (!r.blank && this.miss(b.id) >= 2) show.hidden = false;
+        if (!r.blank && this.miss(b.id, input.value) >= 2) show.hidden = false;
       };
       input.addEventListener("blur", () => { if (input.value !== last) check(); });
       input.addEventListener("keydown", e => {
         if (e.key !== "Enter") return;
         e.preventDefault(); check();
         const next = input.readOnly ? [...this.root.querySelectorAll(".amt")].find(x => !x.readOnly && !x.disabled) : input;
-        if (next) next.focus({ preventScroll: next !== input });
+        if (!next) return;
+        next.focus({ preventScroll: true });
+        next.closest(".ask, tr").scrollIntoView({ block: "nearest" });
       });
       return el("div", { class: "ask" }, el("label", { for: id }, b.label),
         el("div", { class: "fld" }, show, b.unit === "$" ? el("span", { class: "u" }, "$") : null, input, b.unit === "%" ? el("span", { class: "u" }, "%") : null), msg);
@@ -140,7 +156,7 @@
         rows.forEach((r, i) => r.tr.className = e.notes[i].ok ? "ok" : "no");
         list.replaceChildren(...e.notes.filter(n => !n.ok).map(n => el("li", null, n.msg)));
         say(msg, "Not posted yet.", false);
-        if (e.notes.some(n => !n.ok && !n.blank) && this.miss(o.id) >= 2) show.hidden = false;
+        if (e.notes.some(n => !n.ok && !n.blank) && this.miss(o.id, JSON.stringify(rows.map(r => [r.acct(), r.dr.value, r.cr.value]))) >= 2) show.hidden = false;
       } }, "Post entry");
       total();
       return el("div", { class: "entry" }, el("table", { class: "je" }, el("thead", null, el("tr", null, el("th", null, o.date), el("th", null, "Debit"), el("th", null, "Credit"))),

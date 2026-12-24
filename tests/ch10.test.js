@@ -19,7 +19,7 @@ const d = (m, end = false) => ({ m, end });
   [[s.cap1, 205000], [s.cap2, 271980], [s.cost, 5231980], [s.exp1, 815000], [s.exp2, 748020]].forEach(([a, b], i) => near(a, b, "P10-9 " + i));
 }
 
-assert.deepStrictEqual(['.5', '0.5', '7.6%', '$1,200', '0', '-5', '(5)', 'abc', ''].map(L.read), [0.5, 0.5, 7.6, 1200, 0, null, null, null, null]);
+assert.deepStrictEqual(['.5', '0.5', '7.6%', '１２３', '$1,200', '0', '-5', '(5)', 'abc', ''].map(L.read), [0.5, 0.5, 7.6, 123, 1200, 0, null, null, null, null]);
 
 function blanks(list, round) {
   for (const b of list) {
