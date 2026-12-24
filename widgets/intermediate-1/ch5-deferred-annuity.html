@@ -43,17 +43,20 @@
 const L = Ch5Logic, { el, numberBox } = Ch5, $ = id => document.getElementById(id);
 
 Ch5.start(seed => {
-  const P = L.deferred(seed), landed = {}, today = {}, at = {};
+  const P = L.deferred(seed), landed = {}, today = {}, at = {}, face = P.method === "face";
   let recorded;
   const yrs = n => `${n} year${n === 1 ? "" : "s"}`;
   $("story").innerHTML = `<h2>${P.buyer}, ${P.day}, ${P.year}</h2>
     <p>${P.buyer} bought ${P.item.text} from ${P.seller} today and signed a noninterest-bearing note. The note calls for <b>${P.count}</b> annual payments of <b>${L.money(P.payment)}</b> each ${P.day}. The first payment is due <b>${P.day}, ${P.first}</b>. A fair interest rate for this note is <b>${P.rate}%</b>.</p>
-    <p class="task">You keep the books at ${P.buyer}. Find the amount to record today. Do it by two routes and see if they meet.</p>`;
+    <p>${face ? `${P.buyer} records notes payable at face amount, which is the total of all the payments, and keeps the discount in a separate account.` : `${P.buyer} records the note payable and the purchase at the present value of the payments, with no separate discount account.`}</p>
+    <p class="task">You keep the books at ${P.buyer}. Find what the note is worth today, by two routes, and see if they meet. Then record the purchase the way this company does it.</p>`;
   const game = new Ch5.Game(11, g => {
     end.hidden = false;
-    end.replaceChildren(el("h2", null, "Entry posted"), el("p", null,
+    end.replaceChildren(el("h2", null, "Entry posted"), ...(face ? [el("p", null,
+      `The note is recorded at its face amount of ${L.money(P.cash)}, less a discount of ${L.money(P.cash - recorded)}. The net liability is ${L.money(recorded)}, the same as the cost of the ${P.item.text}.`),
+      el("p", null, `The discount becomes interest expense over the life of the note.`)] : [el("p", null,
       `The ${P.count} payments add up to ${L.money(P.cash)}, but the note is recorded at ${L.money(recorded)}. The other ${L.money(P.cash - recorded)} is interest expense over the life of the note.`),
-      el("p", null, `Some companies credit Notes payable for the full ${L.money(P.cash)} and debit Discount on notes payable for the difference. The net liability is the same.`), el("p", null, g.summary()));
+      el("p", null, `Other companies credit Notes payable for the full ${L.money(P.cash)} and debit Discount on notes payable for the difference. The net liability is the same.`)]), el("p", null, g.summary()));
   });
   const table = new Ch5.FactorTable($("table"), game, { kinds: ["PV1", "PVOA", "PVAD"], rates: [4, 5, 6, 7, 8, 9, 10, 11, 12], rows: 15 });
 
@@ -132,17 +135,19 @@ Ch5.start(seed => {
 
   const traps = [[P.cash, "That is the total cash paid. It includes interest, which is not part of the cost today."]], why = "Use the present value you found above.";
   const own = () => today.a || today.b || P.note.show;
-  const je = Ch5.journal(game, { id: "je", onOk: ls => { recorded = ls.find(l => l.account === "Notes payable").cr; },
-    notes: { "Accounts payable": "They signed a note, so the liability is Notes payable.", Cash: "No cash is paid today.", "Interest expense": "No time has passed yet, so there is no interest to record today." }, date: `${P.day}, ${P.year}`, box: Ch5.messageBox(),
-    accounts: ["Accounts payable", "Cash", "Equipment", "Interest expense", "Inventory", "Notes payable"],
+  const je = Ch5.journal(game, { id: "je", onOk: ls => { recorded = ls.find(l => l.account === P.item.account).dr; },
+    rows: 3, notes: { "Discount on notes payable": "This company does not use a separate discount account. Read how it records its notes.", "Accounts payable": "They signed a note, so the liability is Notes payable.", Cash: "No cash is paid today.", "Interest expense": "No time has passed yet, so there is no interest to record today." }, date: `${P.day}, ${P.year}`, box: Ch5.messageBox(),
+    accounts: ["Accounts payable", "Cash", "Discount on notes payable", "Equipment", "Interest expense", "Inventory", "Notes payable"],
     want: [{ account: P.item.account, side: "dr", amount: P.note, show: own, traps, amountWhy: why, sideWhy: `${P.item.account} is an asset and it goes up, so debit it.` },
-      { account: "Notes payable", side: "cr", amount: P.note, show: own, traps, amountWhy: why, sideWhy: "Notes payable is a liability and it goes up, so credit it." }],
-    doneMsg: `Posted. ${P.item.account} and the note are both recorded at present value.` });
+      ...(face ? [{ account: "Discount on notes payable", side: "dr", amount: P.discount, show: () => P.cash - Math.round(own()), traps: [], amountWhy: "It is the face amount minus the present value.", sideWhy: "The discount reduces the note liability, so debit it." }] : []),
+      face ? { account: "Notes payable", side: "cr", amount: L.exactly(P.cash), traps: [[P.note.show, "That is the present value. This company records the note at face and puts the difference in Discount on notes payable."]], amountWhy: "Face amount is the total of all the payments.", sideWhy: "Notes payable is a liability and it goes up, so credit it." }
+        : { account: "Notes payable", side: "cr", amount: P.note, show: own, traps: [[P.cash, "That is the face amount. This company records the note at present value."]], amountWhy: why, sideWhy: "Notes payable is a liability and it goes up, so credit it." }],
+    doneMsg: face ? `Posted. ${P.item.account} is recorded at present value, and the note at face less the discount.` : `Posted. ${P.item.account} and the note are both recorded at present value.` });
   const end = el("section", { class: "finish", "aria-live": "polite", hidden: true });
   $("work").replaceChildren(
     el("section", { class: "sheet" }, el("h2", null, "Timeline"), el("p", { class: "how" }, `Every date is ${P.day}.`), el("div", { class: "line-scroll" }, line), lineBox),
     el("div", { class: "routes" }, A.node, B.node), el("section", { class: "sheet meet" }, ma, el("span", null, "="), mb, badge),
-    el("section", { class: "sheet" }, el("h2", null, "Record the purchase"), el("p", { class: "how" }, "Round to the nearest dollar. An answer from either route is fine."), je), end);
+    el("section", { class: "sheet" }, el("h2", null, "Record the purchase"), el("p", { class: "how" }, "The problem says how this company records its notes. Leave a line empty if you do not need it. Round to the nearest dollar; an answer from either route is fine."), je), end);
   draw();
 });
 </script>
