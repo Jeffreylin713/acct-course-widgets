@@ -87,7 +87,7 @@ function setup(){
   say($("#fb"),"no",m);
 }
 function value(){
-  const k=K[r], v=num($("#v").value); if(isNaN(v)) return say($("#fb"),"no","Enter a number, such as 1.25.");
+  const k=K[r], v=num($("#v").value.replace(/\s*(x|times|:\s*1|to\s*1)\s*$/i,"")); if(isNaN(v)) return say($("#fb"),"no","Enter a number, such as 1.25.");
   if(two(v)===two(p.val[k])){ stage="read"; draw(); return say($("#fb"),"ok",`Correct: ${f(total("num"))} ÷ ${f(total("den"))} = ${two(p.val[k])}.`); }
   miss=true; $("#v").classList.add("wrong");
   say($("#fb"),"no",Math.abs(v-p.val[k])<0.016?"Very close. Check your rounding: look at the third decimal.":Math.abs(v-1/p.val[k])<=0.0101?"That is upside down. Divide the top by the bottom.":`Divide ${f(total("num"))} by ${f(total("den"))} and round to two decimals.`);
