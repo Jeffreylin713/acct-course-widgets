@@ -99,8 +99,8 @@
     if (!invOk) fail("Inventory", near(id, a.beg) && near(ic, a.end) ? "Inventory is backwards. Credit out the beginning balance and debit in the ending count."
       : near(id, a.end) && !ic ? "You added the ending count, but the beginning balance is still in Inventory. Credit it out."
       : near(ic, a.beg) && !id ? "You took out the beginning balance. Now debit Inventory for the ending count."
-      : near(id, Math.abs(net)) || near(ic, Math.abs(net)) ? `Inventory went from ${money(a.beg)} to ${money(a.end)}. Check which direction that is.`
-      : "Inventory must go from its beginning balance to the ending count.");
+      : (near(id, Math.abs(net)) && !ic) || (near(ic, Math.abs(net)) && !id) ? `Inventory went from ${money(a.beg)} to ${money(a.end)}. Check which direction that is.`
+      : `Take Inventory from ${money(a.beg)} to ${money(a.end)}: credit the whole beginning balance and debit the whole ending count.`);
     [["Purchases", a.purchases, 1], ["Freight-In", a.freight, 1], ["Purchase Returns", a.returns, 0]].forEach(([n, v, side]) => {
       const g = get(n);
       if (near(g[side], v) && !g[1 - side]) return;

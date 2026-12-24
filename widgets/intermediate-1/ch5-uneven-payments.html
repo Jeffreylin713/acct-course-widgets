@@ -75,6 +75,7 @@ Ch5.start(seed => {
       check: v => L.checkCount(v, p.n, `Right. From ${P.base} to ${p.year} is ${p.n} year${p.n > 1 ? "s" : ""}.`,
         [[p.n + 1, `One too many. Count the gaps between dates, so ${P.base} itself is year 0.`],
          [k + 1, `${k + 1} is this payment's place in line. What matters is how many years pass before it arrives.`],
+         ...(k ? [[p.n - P.payments[k - 1].n, "That counts from the previous payment. Count from today."]] : []),
          [p.n - 1, "One short. Count each full year between today and the payment."]],
         `Count the years from ${day}, ${P.base} to ${when}.`) });
     nBox.querySelector("input").classList.add("short");
@@ -87,6 +88,7 @@ Ch5.start(seed => {
       onOk: v => { mine[k] = v; draw(); },
       check: v => L.checkAmount(v, p.pv, x => `Right. ${L.money(p.amount)} in ${p.year} is worth ${L.money(x)} today.`,
         [[p.amount, "That is the full payment. It has not been discounted yet."],
+         ...(p.n > 1 ? [p.amount / (1 + P.rate / 100 * p.n), p.amount * (1 - P.rate / 100 * p.n)].map(x => [x, "That treats interest as simple. Here it compounds every year, so use the PV of $1 factor."]) : []),
          [p.amount * L.exactFactor("FV1", p.n, P.rate), "You moved the cash forward in time. Today's value has to be smaller than the payment."],
          [p.amount * L.exactFactor("PVOA", p.n, P.rate), "That uses an annuity factor. This payment arrives only once."]],
         "Multiply the payment by its PV of $1 factor.") });
@@ -97,7 +99,7 @@ Ch5.start(seed => {
   const sum = numberBox(game, { id: "sum", money: true, label: "Combined present value", box: sumBox, answer: () => L.money(ownSum()), onOk: v => { total = v; },
     answerMsg: () => `The present values add up to ${L.money(ownSum())}.`,
     check: v => L.checkAmount(v, L.accept([P.total.lo + 2, P.total.hi - 2, ownSum()]), x => `Right. Combined present value: ${L.money(x)}.`,
-      [[P.nominal, "That adds the payments before discounting. Add the present values."]], `Add the ${P.payments.length} present values above.`, `Close. Check that you added all ${P.payments.length} present values.`) });
+      [[P.nominal, "That adds the payments before discounting. Add the present values."]], `Add the ${P.payments.length} present values above.`, `Close, but not exact. Check that the sum has all ${P.payments.length} present values and no payment that was not discounted.`) });
   const end = el("section", { class: "finish", "aria-live": "polite", hidden: true });
   work.replaceChildren(
     el("section", { class: "sheet" }, el("h2", null, "Timeline"), el("p", { class: "how" }, "Each present value you get right moves back to today. Watch how much it shrinks."), el("div", { class: "line-scroll" }, line)),

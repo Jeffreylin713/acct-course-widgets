@@ -50,7 +50,7 @@
 <script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
 <script>
 (function(){
-const {$,esc,money,bar,progress,say}=C3, CATS=Ch3Problems.CATS, AS=["ca","inv","ppe","intan","oth"], LS=["cl","ltl","pic","re"];
+const {$,esc,money,bar,progress,say,refocus}=C3, CATS=Ch3Problems.CATS, AS=["ca","inv","ppe","intan","oth"], LS=["cl","ltl","pic","re"];
 const RULE={ca:"Current assets are cash the company can use now, or items that become cash or get used up within a year.",inv:"Investments are held long-term and not used in operations.",ppe:"Property, plant, and equipment is tangible, long-lived, and used in operations.",
   intan:"Intangible assets are rights with no physical substance.",oth:"Other assets are long-term items that fit nowhere else, such as long-term prepaids.",cl:"Current liabilities are amounts the company owes and must settle within a year.",
   ltl:"Long-term liabilities are amounts the company owes after more than a year.",pic:"Paid-in capital is what shareholders put in.",re:"Retained earnings is income the business kept, not money shareholders put in."};
@@ -79,7 +79,7 @@ function shelves(){
   const mk=k=>`<div class="shelf" id="s-${k}"><button data-k="${k}" ${done?"disabled":""}><span>${CATS[k]}</span><span class="m">${placed.some(i=>i.cat===k)?money(tot([k])):""}</span></button>${placed.filter(i=>i.cat===k).map(i=>`<div class="it"><span>${esc(i.name)}</span><span class="m">${show$(i)}</span></div>`).join("")}</div>`;
   $("#sa").innerHTML=AS.map(mk).join("")+`<div class="tot"><span>Total assets</span><span class="m">${money(tot(AS))}</span></div>`;
   $("#sl").innerHTML=LS.map(mk).join("")+`<div class="tot"><span>Total</span><span class="m">${money(tot(LS))}</span></div>`;
-  document.querySelectorAll(".shelf>button").forEach(b=>b.onclick=()=>file(b.dataset.k));
+  document.querySelectorAll(".shelf>button").forEach(b=>b.onclick=()=>{ const k=b.dataset.k; file(k); refocus(`#s-${k}>button`); });
   $("#badge").className="badge"+(done?" done":""); $("#badge").textContent=done?`In balance: ${money(tot(AS))} = ${money(tot(LS))}`:`${p.items.length-idx} left to file`;
 }
 function place(it,msg,kind){ placed.push(it); idx++; show(); if(idx<p.items.length||!missed.length) say($("#fb"),kind,msg); else $("#fb").insertAdjacentHTML("afterbegin",msg+"<br><br>"); }

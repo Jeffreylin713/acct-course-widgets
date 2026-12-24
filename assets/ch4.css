@@ -2,6 +2,7 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#f7f3ed;--panel:#f0ebe3;--ink:#1c1917;--muted:#6b645d;--rule:#d6cfc4;--gold:#d97706;--gold-ink:#92400e;--gold-l:#fef3c7;
 --green:#15803d;--green-l:#dcfce7;--red:#b91c1c;--red-l:#fee2e2;--blue:#1d4ed8;--blue-l:#eff6ff;--violet:#7c3aed;--violet-l:#f5f3ff;--mono:'Courier New',monospace}
+html{scroll-padding-top:12px}
 body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.5;font-size:16px;padding-bottom:90px}
 button,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled,input:disabled{cursor:not-allowed}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}

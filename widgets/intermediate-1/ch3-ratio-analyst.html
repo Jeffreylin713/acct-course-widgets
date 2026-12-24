@@ -38,7 +38,7 @@
 <script src="../../assets/ch3-problems.js"></script><script src="../../assets/ch3.js"></script>
 <script>
 (function(){
-const {$,bar,progress,num,say,frac}=C3, K=["cr","at","de","tie"];
+const {$,bar,progress,num,say,frac,refocus}=C3, K=["cr","at","de","tie"];
 const NAME={cr:"Current ratio",at:"Acid-test ratio",de:"Debt to equity ratio",tie:"Times interest earned"};
 const TIP={cr:{num:"The top is everything current that the company owns.",den:"The bottom is what the company owes within a year."},
   at:{num:"The top is quick assets only: cash, short-term investments, and receivables. Leave out inventory and prepaids.",den:"The bottom is the same as in the current ratio."},
@@ -56,7 +56,7 @@ function start(){
   document.querySelectorAll(".fs button").forEach(b=>b.onclick=()=>tap(b.dataset.id));
   say($("#fb"),"",""); begin();
 }
-function begin(){ stage="build"; side="num"; pickd={num:[],den:[]}; miss=false; draw(); }
+function begin(){ stage="build"; side="num"; pickd={num:[],den:[]}; miss=false; draw(); refocus("#num"); }
 const total=s=>pickd[s].reduce((t,i)=>t+p.lines[i].amt,0);
 function tap(id){ if(stage!=="build"||r>3) return; const a=pickd[side], i=a.indexOf(id); i<0?a.push(id):a.splice(i,1); $("#"+side).classList.remove("wrong"); draw(); }
 ["num","den"].forEach(s=>$("#"+s).onclick=()=>{ if(stage==="build"){ side=s; draw(); } });
@@ -72,13 +72,13 @@ function draw(){
   const A=$("#act");
   if(end) return finish();
   if(stage==="build"){ A.innerHTML=`<button class="b main" id="cb">Check the setup</button> <button class="b link" id="sh">Show me</button>`; $("#cb").onclick=setup; $("#sh").onclick=()=>{ miss=true; pickd={cr:{num:["tca"],den:["tcl"]},at:{num:["cash","sti","ar"].filter(i=>p.lines[i]),den:["tcl"]},de:{num:["tcl","ltl"],den:["eq"]},tie:{num:["pre","int"],den:["int"]}}[k]; stage="value"; draw(); say($("#fb"),"tip",TIP[k].num+" "+TIP[k].den); }; }
-  if(stage==="value"){ A.innerHTML=`<label for="v">${NAME[k]} (two decimals)</label><br><input class="amt" id="v" inputmode="decimal" autocomplete="off"> <button class="b main" id="cv">Check</button>`; $("#cv").onclick=value; $("#v").onkeydown=e=>{if(e.key==="Enter")value();}; }
+  if(stage==="value"){ A.innerHTML=`<label for="v">${NAME[k]} (two decimals)</label><br><input class="amt" id="v" inputmode="decimal" autocomplete="off"> <button class="b main" id="cv">Check</button>`; $("#cv").onclick=value; $("#v").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();value();}}; }
   if(stage==="read"){ A.innerHTML=`<p style="margin:0 0 8px">${p.company}: <b class="m">${two(p.val[k])}</b><br>Industry: <b class="m">${two(p.ind[k])}</b></p><p style="margin:0 0 8px">As a lender, does this ratio make the company look stronger or weaker than its industry?</p><button class="b" data-s="1">Stronger</button> <button class="b" data-s="0">Weaker</button>`;
     A.querySelectorAll("button").forEach(b=>b.onclick=()=>read(b.dataset.s==="1")); }
 }
 function setup(){
   const k=K[r], bad=["num","den"].filter(s=>!Ch3Problems.samePieces(pickd[s],p.lines,p.target[k][s]));
-  if(!bad.length){ stage="value"; draw(); return say($("#fb"),"ok","The setup is right. Now divide."); }
+  if(!bad.length){ stage="value"; draw(); refocus("#v"); return say($("#fb"),"ok","The setup is right. Now divide."); }
   miss=true; side=bad[0]; draw(); bad.forEach(s=>$("#"+s).classList.add("wrong"));
   let m=pickd[side].length?TIP[k][side]:`Nothing is on the ${side==="num"?"top":"bottom"} yet. ${TIP[k][side]}`;
   if(k==="tie"&&side==="num"&&pickd.num.includes("op")) m=pickd.num.includes("int")?"Operating income is already before interest, so adding interest counts it twice. It also leaves out other income. Start with income before income taxes and add interest back.":"Close, but operating income leaves out other income. Start with income before income taxes and add interest back.";
@@ -88,7 +88,7 @@ function setup(){
 }
 function value(){
   const k=K[r], v=num($("#v").value.replace(/\s*(x|times|:\s*1|to\s*1)\s*$/i,"")); if(isNaN(v)) return say($("#fb"),"no","Enter a number, such as 1.25.");
-  if(two(v)===two(p.val[k])){ stage="read"; draw(); return say($("#fb"),"ok",`Correct: ${f(total("num"))} ÷ ${f(total("den"))} = ${two(p.val[k])}.`); }
+  if(two(v)===two(p.val[k])){ stage="read"; draw(); refocus("#act button"); return say($("#fb"),"ok",`Correct: ${f(total("num"))} ÷ ${f(total("den"))} = ${two(p.val[k])}.`); }
   miss=true; $("#v").classList.add("wrong");
   say($("#fb"),"no",Math.abs(v-p.val[k])<0.016?"Very close. Check your rounding: look at the third decimal.":Math.abs(v-1/p.val[k])<=0.0101?"That is upside down. Divide the top by the bottom.":`Divide ${f(total("num"))} by ${f(total("den"))} and round to two decimals.`);
 }

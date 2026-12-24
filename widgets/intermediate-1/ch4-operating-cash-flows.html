@@ -2,14 +2,14 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Operating cash flows: indirect method · Course Widgets</title>
-<link rel="stylesheet" href="../../assets/ch4.css?v=2">
+<link rel="stylesheet" href="../../assets/ch4.css?v=3">
 <style>
 .cols{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:start}
 .r{display:grid;grid-template-columns:1fr 96px 120px;gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--panel);font-size:15px}
 .r .amt{text-align:right}.r.sub{font-weight:bold;background:#fafaf9;display:block;font-size:14px;color:var(--muted)}
 .pm{display:flex;gap:6px;justify-content:flex-end}.pm button{width:44px;height:38px;font:bold 20px var(--mono);border:2px solid #a8a29e;border-radius:8px;background:#fff}
 .pm .p:hover:not(:disabled){background:var(--green-l);border-color:var(--green)}.pm .m:hover:not(:disabled){background:var(--red-l);border-color:var(--red)}.pm button:disabled{opacity:.35}
-.r.good{background:var(--green-l)}.r.bad{background:var(--red-l)}
+.r:focus{outline:none}.r:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}.r.good{background:var(--green-l)}.r.bad{background:var(--red-l)}
 .nm{border:0;background:none;text-align:left;text-decoration:underline dotted;text-underline-offset:4px;padding:2px 0}
 .tp{background:#fff;border:2px solid var(--rule);border-radius:10px;padding:16px 18px;position:sticky;top:12px}
 .tp h3{text-align:center;font-size:1.05rem;border-bottom:2px solid var(--ink);padding-bottom:6px;text-transform:capitalize}
@@ -32,7 +32,7 @@
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
-<script src="../../assets/ch4.js?v=2"></script>
+<script src="../../assets/ch4.js?v=3"></script>
 <script>
 const {el,money,field,coach}=Ch4, $=id=>document.getElementById(id);
 let P,ok,first,bad,solved,F,total;
@@ -67,11 +67,14 @@ function pickSign(l,s){
     coach("err",l.id==="da"?"<b>Not quite.</b> This expense already lowered net income. Did the company pay cash for it this year?":`<b>Not quite.</b> ${story(l)} The T-account shows it.`);
   }
   if(l.id!=="da") tAcct(l); render();
+  // Keep the place for students who use the keyboard: same line after a miss, next open line after a hit.
+  const next=(ok[l.id]?null:document.querySelector(`[data-line="${l.id}"]`))||document.querySelector(".r[data-line]:not(.good)")||document.querySelector(".field input:not(:disabled)"); if(next) Ch4.focus(next);
 }
 function render(){
   const all=lines().every(l=>ok[l.id]);
   const row=l=>{
     const r=el("div","r"+(ok[l.id]?" good":bad[l.id]?" bad":""));
+    r.dataset.line=l.id; r.tabIndex=-1;
     if(l.id==="da") r.append(el("span","",l.label)); else { const b=el("button","nm",l.label); b.type="button"; b.onclick=()=>tAcct(l); r.append(b); }
     r.append(el("span","amt",ok[l.id]?"":money(l.change)));
     if(ok[l.id]) r.append(el("span","amt "+(l.sign<0?"neg":""),money(l.sign*l.change)));

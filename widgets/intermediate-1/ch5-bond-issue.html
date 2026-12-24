@@ -95,6 +95,9 @@ Ch5.start(seed => {
   ];
 
   /* 3. price */
+  // What common mistakes come to, so the reply can name the mistake.
+  const f = L.exactFactor, yearly = "That treats the bonds as paying once a year. Use six-month periods: twice the years and half the market rate.";
+  const mixed = "That mixes years with a six-month rate. n has to count six-month periods too.", due = "That uses the annuity due factor. The first interest payment comes in six months, so it is an ordinary annuity.";
   const rateWhy = "Wrong column. Discount at the market rate per six months, not at the stated rate or the annual rate.";
   const nWhy = g => g === P.years ? "That row counts years. Count six-month periods." : "Wrong row. n is the number of six-month periods.";
   const priceRows = [
@@ -102,15 +105,22 @@ Ch5.start(seed => {
       kind: "Wrong table. The interest is a series of equal payments and the first comes at the end of the period, so it is an ordinary annuity.", pct: rateWhy, n: nWhy } } })),
     step("PV of the interest payments", "Payment x factor", box => num(box, "pi", { money: true, label: "Present value of the interest payments", answer: L.money(P.pvInterest.show), onOk: v => { got.i = v; draw(); },
       answerMsg: `${L.money(P.interest)} x ${P.fi.toFixed(5)} = ${L.money(P.pvInterest.show)}.`,
-      check: v => L.checkAmount(v, P.pvInterest, `Right. ${L.money(P.interest)} x ${P.fi.toFixed(5)}.`, [[P.interest * P.n, "That is the total interest paid, with no discounting."], [P.face * P.fi, "You used the face amount. Use one interest payment."]], "Multiply one interest payment by its annuity factor.") })),
+      check: v => L.checkAmount(v, P.pvInterest, `Right. ${L.money(P.interest)} x ${P.fi.toFixed(5)}.`, [[P.interest * P.n, "That is the total interest paid, with no discounting."], [P.face * P.fi, "You used the face amount. Use one interest payment."],
+        [P.pvInterest.show * 2, "That uses a full year of interest. Each payment covers six months."], [P.interest * f("PV1", P.n, P.pct), "That uses the PV of $1 factor. The interest is a series of payments, so it needs the annuity factor."],
+        [P.interest * f("PVAD", P.n, P.pct), due], [P.interest * 2 * f("PVOA", P.years, P.market), yearly], [P.interest * f("PVOA", P.years, P.pct), mixed],
+        [P.face * P.market / 200 * f("PVOA", P.n, P.pct), "That uses the market rate to find the payment. The cash paid depends on the stated rate."]], "Multiply one interest payment by its annuity factor.") })),
     step("Factor for the face amount", "One payment, at maturity", box => table.slot({ id: "fp", name: "face amount", box, want: { kind: "PV1", n: P.n, pct: P.pct, why: {
       kind: "Wrong table. The face amount is paid once, at maturity, so use the PV of $1.", pct: rateWhy, n: nWhy } } })),
     step("PV of the face amount", "Face x factor", box => num(box, "pp", { money: true, label: "Present value of the face amount", answer: L.money(P.pvFace.show), onOk: v => { got.p = v; draw(); },
       answerMsg: `${L.money(P.face)} x ${P.fp.toFixed(5)} = ${L.money(P.pvFace.show)}.`,
-      check: v => L.checkAmount(v, P.pvFace, `Right. ${L.money(P.face)} x ${P.fp.toFixed(5)}.`, [[P.face, "That is the face amount before discounting."]], "Multiply the face amount by its PV of $1 factor.") })),
+      check: v => L.checkAmount(v, P.pvFace, `Right. ${L.money(P.face)} x ${P.fp.toFixed(5)}.`, [[P.face, "That is the face amount before discounting."], [P.face * f("PV1", P.years, P.market), yearly], [P.face * f("PV1", P.years, P.pct), mixed],
+        [P.face * f("PVOA", P.n, P.pct), "That uses the annuity factor. The face amount is paid once, so it needs the PV of $1 factor."]], "Multiply the face amount by its PV of $1 factor.") })),
     step("Price of the bonds", "Cash received today", box => num(box, "price", { money: true, label: "Price of the bonds", answer: () => L.money(ownPrice()), onOk: v => { got.price = v; draw(); },
       answerMsg: () => `${L.money(got.i || P.pvInterest.show)} + ${L.money(got.p || P.pvFace.show)} = ${L.money(ownPrice())}.`,
-      check: v => L.checkAmount(v, L.accept([P.price.lo + 2, P.price.hi - 2, ownPrice()]), x => `Right. The price is ${L.money(x)}, ${disc ? "below" : "above"} face as the rates suggest.`, [[P.face, "That is the face amount. The price is what investors pay today."], [P.pvInterest.show, "That is only the interest. Add the present value of the face amount."], [P.pvFace.show, "That is only the face amount. Add the present value of the interest."]], "Add the two present values.", "Close. Check that you added the two present values above.") }))
+      check: v => L.checkAmount(v, L.accept([P.price.lo + 2, P.price.hi - 2, ownPrice()]), x => `Right. The price is ${L.money(x)}, ${disc ? "below" : "above"} face as the rates suggest.`, [[P.face, "That is the face amount. The price is what investors pay today."], [P.pvInterest.show, "That is only the interest. Add the present value of the face amount."], [P.pvFace.show, "That is only the face amount. Add the present value of the interest."],
+        [P.interest * 2 * f("PVOA", P.years, P.market) + P.face * f("PV1", P.years, P.market), yearly], [P.interest * f("PVOA", P.years, P.pct) + P.face * f("PV1", P.years, P.pct), mixed],
+        [P.interest * f("PVAD", P.n, P.pct) + P.pvFace.show, due], [P.face + P.interest * P.n, "That adds all the cash with no discounting. Add the present values."],
+        [P.adj.show, `That is the ${P.kind}, the gap between face and price. The price is the two present values added together.`]], "Add the two present values.", "Close. Check that you added the two present values above.") }))
   ];
   priceRows[4].classList.add("price");
 

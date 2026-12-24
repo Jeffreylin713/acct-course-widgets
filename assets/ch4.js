@@ -12,9 +12,10 @@
   const money = n => n<0 ? `($${num(n)})` : `$${num(n)}`;
   // Accepts 1200, 1,200, $1,200, -1200 and (1,200)
   function parse(s){
-    s = String(s).trim().replace(/[\u2212\u2013]/g,"-").replace(/[$,\s]/g,"");
+    s = String(s).normalize("NFKC").trim().replace(/[\u2212\u2013]/g,"-").replace(/[$,\s]/g,"");
     let neg = false;
     const m = s.match(/^\((.*)\)$/); if(m){ neg = true; s = m[1]; }
+    s = s.replace(/^\+/,"");
     if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
     return neg ? -Math.abs(+s) : +s;
   }
@@ -94,8 +95,8 @@
     {id:"buyInv",cat:3,sign:-1,t:"Bought another company's stock as a long-term investment",l:"Purchase of long-term investment",r:[10,60],why:"The company is investing in someone else's stock, not issuing its own. That is an investing outflow."},
     {id:"lend",cat:3,sign:-1,t:"Lent cash to another company on a two-year note",l:"Loan to another company",r:[10,50],why:"Making a loan is investing. Taking out a loan would be financing."},
     {id:"issueCS",cat:4,sign:1,t:"Issued common stock for cash",l:"Issuance of common stock",r:[40,150],why:"Raising cash from owners is a financing inflow."},
-    {id:"issueB",cat:4,sign:1,t:"Issued bonds for cash",l:"Issuance of bonds",r:[50,180],grp:"bond",why:"Borrowing cash from lenders is a financing inflow."},
-    {id:"redeemB",cat:4,sign:-1,t:"Redeemed bonds at face value",l:"Redemption of bonds",r:[30,100],grp:"bond",why:"Paying back the amount borrowed is a financing outflow."},
+    {id:"issueB",cat:4,sign:1,t:"Issued bonds for cash",l:"Issuance of bonds",r:[50,180],why:"Borrowing cash from lenders is a financing inflow."},
+    {id:"redeemB",cat:4,sign:-1,t:"Redeemed bonds at face value",l:"Redemption of bonds",r:[30,100],why:"Paying back the amount borrowed is a financing outflow."},
     {id:"div",cat:4,sign:-1,t:"Paid cash dividends to shareholders",l:"Payment of cash dividends",r:[5,30],why:"Paying a return to owners is a financing outflow. Dividends are not an expense, so they are not in net income."},
     {id:"ts",cat:4,sign:-1,t:"Purchased treasury stock",l:"Purchase of treasury stock",r:[8,40],why:"The company is buying back its own shares from owners. That is financing, not investing."},
     {id:"loan",cat:4,sign:1,t:"Borrowed cash from a bank on a five-year note",l:"Bank borrowing",r:[30,120],why:"Borrowing cash from a lender is a financing inflow."},
@@ -121,7 +122,10 @@
     const items = shuffle(chosen).map(x=>({...x,amt:step(x.r[0]*1000,x.r[1]*1000,500)}));
     const ni = step(80000,260000,1000);
     const ans = solveSCF(ni,items);
-    const begin = Math.max(step(30000,90000,1000), step(15000,40000,1000)-ans.change);
+    // Keep the year believable: money goes out as well as in, and cash doesn't multiply overnight.
+    const pays = c => items.some(x=>x.cat===c && x.sign<0);
+    if(!pays(3) || !pays(4) || Math.abs(ans.change)>120000) return genSCF();
+    const begin = Math.max(step(60000,150000,1000), step(20000,50000,1000)-ans.change);
     return {company:pick(SCF_COMPANIES),year:YEAR,ni,items,begin,end:begin+ans.change,ans};
   }
   const cashEffect = x => x.cat===1 ? x.amt : x.cat===2 ? -x.amt : x.cat===5 ? 0 : x.sign*x.amt;
@@ -200,7 +204,11 @@
     c.className = "coach "+kind;
     c.innerHTML = `<span class="ico">${kind==="ok"?"&#10003;":kind==="err"?"&#10007;":"&#9998;"}</span><div>${html}</div>`;
     document.body.style.paddingBottom = (c.offsetHeight+24)+"px";
+    document.documentElement.style.scrollPaddingBottom = (c.offsetHeight+12)+"px";
   };
+  // Move to the next thing to do, and scroll only if the message bar would cover it.
+  let movedAt = -1e4;
+  api.focus = function(e){ movedAt = performance.now(); e.focus({preventScroll:true}); e.scrollIntoView({block:"nearest",inline:"nearest"}); };
   // One amount to calculate. After two misses the student can ask for the answer.
   // either: accept the amount with or without a minus sign. show: how to display it if not as typed.
   api.field = function(o){
@@ -209,19 +217,21 @@
     const btn = el("button","check","Check"); btn.type="button";
     const ctl = el("span","ctl"); ctl.append(inp,btn);
     row.append(el("span","lab",o.label),ctl);
-    let miss = 0; const shownAmt = o.show==null ? o.answer : o.show;
+    let miss = 0, lastWrong = null, wrongAt = -1e4; const shownAmt = o.show==null ? o.answer : o.show;
     const finish = shown => { row.classList.remove("bad"); row.classList.add("good"); ctl.replaceChildren(el("span","amt",money(shownAmt)));
-      const next = [...document.querySelectorAll(".field input:not(:disabled)")][0]; if(next) next.focus({preventScroll:true});
+      const next = [...document.querySelectorAll(".field input:not(:disabled)")][0]; if(next) api.focus(next);
       o.done(miss===0&&!shown); };
     const check = () => {
       const g = parse(inp.value);
+      if(!inp.value.trim() && performance.now()-movedAt<500) return;   // second half of a double Enter
       if(isNaN(g)) return api.coach("info","Type a number first. For a negative amount, use a minus sign or parentheses.");
       if(g===o.answer || (o.either && g===-o.answer)){ api.coach("ok",`<b>${o.label}: ${money(shownAmt)}.</b> ${o.formula}`); return finish(false); }
-      miss++; row.classList.add("bad");
+      if(g!==lastWrong || performance.now()-wrongAt>500) miss++;   // a double Enter counts once
+      lastWrong = g; wrongAt = performance.now(); row.classList.add("bad");
       const special = o.diag && o.diag(g);
       const why = g===-o.answer ? "The size is right, but the sign is wrong." : special || o.formula;
       api.coach("err",`<b>${money(g)} isn't right.</b> ${why}`);
-      if(miss===2){ const s=el("button","show","Show"); s.type="button"; ctl.append(s);
+      if(miss===2 && !ctl.querySelector(".show")){ const s=el("button","show","Show"); s.type="button"; ctl.append(s);
         s.onclick=()=>{ api.coach("info",`<b>${o.label}: ${money(shownAmt)}.</b> ${o.formula}`); finish(true); }; }
     };
     btn.onclick = check;

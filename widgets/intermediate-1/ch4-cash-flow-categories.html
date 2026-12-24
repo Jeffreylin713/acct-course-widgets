@@ -2,7 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cash flow classification · Course Widgets</title>
-<link rel="stylesheet" href="../../assets/ch4.css?v=2">
+<link rel="stylesheet" href="../../assets/ch4.css?v=3">
 <style>
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
 .slip{background:#fff;border:2px solid var(--rule);border-top:4px solid var(--gold);border-radius:10px;padding:18px 20px;min-height:128px}
@@ -17,6 +17,7 @@
 .line,.tot{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:2px 0 2px 14px}.tot{font-weight:bold;padding-left:0}
 .line.fresh{background:var(--gold-l)}.empty{font-size:14px;color:var(--muted);padding-left:14px}
 .review{margin-top:14px;font-size:15px}.review li{margin:6px 0 6px 20px}
+@media(hover:none){.keys{display:none}}
 @media(max-width:820px){.cols{grid-template-columns:1fr}.cats button{padding:9px 12px;font-size:15px}.slip{min-height:0;padding:14px 16px}.slip .t{font-size:1.1rem}}
 </style></head>
 <body>
@@ -32,11 +33,11 @@
   </div>
   <div class="tie" id="tie" aria-live="polite"></div>
 </main>
-<script src="../../assets/ch4.js?v=2"></script>
+<script src="../../assets/ch4.js?v=3"></script>
 <script>
 const {el,money,coach,cashEffect}=Ch4, $=id=>document.getElementById(id);
 const CATS={1:"Operating: add to net income",2:"Operating: deduct from net income",3:"Investing activity",4:"Financing activity",5:"Significant noncash activity"};
-let P,i,tried,answered,first,missed;
+let answeredAt=0, nextAt=-1e4, P,i,tried,answered,first,missed;
 function hint(x,c){
   if(x.cat===5 && c<=2) return "This deal did not affect net income, so there is nothing to adjust. Now ask whether any cash changed hands.";
   if(x.cat===5) return "Look for the cash. Did any change hands?";
@@ -52,18 +53,20 @@ function hint(x,c){
 function answer(c){
   const x=P.items[i]; if(answered||tried.includes(c)) return;
   if(c===x.cat){
-    answered=true; if(!tried.length) first++; else missed.push(x);
+    answered=true; answeredAt=performance.now(); if(!tried.length) first++; else missed.push(x);
     coach("ok",`<b>Correct: ${CATS[c]}.</b> ${x.why}`);
   }else{ tried.push(c); coach("err",`<b>Not "${CATS[c]}".</b> ${hint(x,c)}`); }
   render();
 }
-function next(){ i++; tried=[]; answered=false; coach("info","Which category does this one belong to? You can also press 1 to 5."); render(); }
+function next(){ i++; tried=[]; answered=false; coach("info","Which category does this one belong to? <span class='keys'>You can also press 1 to 5.</span>"); render();
+  if(i){ nextAt=performance.now(); document.querySelector(".slip").scrollIntoView({block:"nearest"}); } }
 function render(){
   const n=P.items.length, done=i+(answered?1:0), fin=done===n, x=P.items[i];
   Ch4.progress(done,n);
   const d=$("desk"); d.replaceChildren(el("div","slip",`<div class="n">Transaction ${i+1} of ${n}</div><div class="t">${x.t}</div><div class="amt">${money(x.amt)}</div>`));
-  if(!answered){ const cs=el("div","cats"); for(let c=1;c<=5;c++){ const b=el("button","c"+c,`<span class="k">${c}</span><span>${CATS[c]}</span>`); b.type="button"; b.disabled=tried.includes(c); b.onclick=()=>answer(c); cs.append(b); } d.append(cs); }
-  else if(!fin){ const b=el("button","next","Next transaction"); b.type="button"; b.onclick=next; d.append(b); b.focus({preventScroll:true}); }
+  if(!answered){ const cs=el("div","cats"); for(let c=1;c<=5;c++){ const b=el("button","c"+c,`<span class="k">${c}</span><span>${CATS[c]}</span>`); b.type="button"; b.disabled=tried.includes(c); b.onclick=e=>{ if(e.detail && performance.now()-nextAt<400) return; answer(c); }; cs.append(b); } d.append(cs); }
+  else if(!fin){ const b=el("button","next","Next transaction"); b.type="button"; b.onclick=()=>{ if(performance.now()-answeredAt<400) return; next(); }; d.append(b);   // a double-click or double Enter on the answer must not skip the explanation
+     Ch4.focus(b); }
   else if(missed.length) d.append(el("div","review",`<p class="cap">Worth another look</p><ul>${missed.map(m=>`<li><b>${m.t}</b>: ${CATS[m.cat]}. ${m.why}</li>`).join("")}</ul>`));
   const seen=P.items.slice(0,done), a=Ch4.solveSCF(P.ni,seen);
   const amt=v=>`<span class="amt ${v<0?"neg":""}">${money(v)}</span>`;

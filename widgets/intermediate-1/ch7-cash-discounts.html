@@ -47,7 +47,7 @@
 <script src="ch7-cash-discounts.gen.js"></script>
 <script>
 (() => {
-  const { num, money, rounds } = Exercise, { build, gradeDay, date, ACCOUNTS, DAY } = Discounts, { say, journal, summary } = Ch7, $ = id => document.getElementById(id);
+  const { num, money, rounds } = Exercise, { build, gradeDay, date, ACCOUNTS, DAY } = Discounts, { say, reveal, journal, summary } = Ch7, $ = id => document.getElementById(id);
   let P, dayOk, done, miss, shown;
   function start(round) {
     P = build(round); dayOk = false; done = new Set(); miss = 0; shown = false;
@@ -80,7 +80,7 @@
   }
   function openRows(cls, msg) {
     dayOk = true; calendar(); say($("fc"), cls, msg); rows();
-    const h = $("r1").querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true });
+    const h = $("r1").querySelector("h2"); h.tabIndex = -1; h.focus({ preventScroll: true }); reveal(h);
   }
   function rows() {
     [["r1", "Sale", "2. The day of the sale", () => `${P.dates.sale}: ${num(P.units)} ${P.item} at ${money(P.price)} each, on account.`],
