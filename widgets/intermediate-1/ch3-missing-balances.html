@@ -77,10 +77,17 @@ function start(){
     +I("tca","Total current assets","total star")+R("Property, plant, and equipment (net)",p.ppe)+I("ta","Total assets","total")
     +H(`<span id="lh">Liabilities (current and long-term, not yet sorted)</span>`)+R("Accounts payable",p.ap)+R("Salaries payable",p.sal)+R(`Interest payable (due in ${p.interestTerm})`,p.interest)+noteRow
     +I("tcl","Total current liabilities","total")+I("tl","Total liabilities","total")+H("Shareholders' equity")+R("Paid-in capital",p.pic)+I("re","Retained earnings","star");
-  document.querySelectorAll("#sheet input").forEach(i=>{ i.onchange=()=>check(i); i.oninput=()=>i.classList.remove("wrong"); });
+  document.querySelectorAll("#sheet input").forEach(i=>{ i.onchange=()=>{ if(down) held=i; else check(i); }; i.oninput=()=>i.classList.remove("wrong"); });
   $("#fb").className="say tip"; $("#fb").textContent="Start with total current liabilities. The current ratio needs it. Press Enter after each number to check it.";
   draw();
 }
+// Leaving a blank by pressing a button: wait for the press to finish. Otherwise the message moves the button and the press is lost.
+let down=false, held=null;
+const release=()=>{ down=false; const i=held; held=null; if(i&&i.isConnected) check(i); };
+document.addEventListener("mousedown",()=>{ down=true; },true);
+document.addEventListener("click",release,true);
+document.addEventListener("mouseup",()=>setTimeout(release),true);
+document.addEventListener("dragend",release,true);
 // The message sits right under the line it is about.
 const seen=()=>$("#fb").scrollIntoView({block:"nearest"});
 const at=k=>$("#i-"+k).closest(".row").after($("#fb"));
