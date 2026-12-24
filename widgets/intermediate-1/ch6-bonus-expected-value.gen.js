@@ -1,4 +1,4 @@
-/* Problem generator for "Bonus or refund" (variable consideration, expected value).
+/* Problem generator for "Variable consideration: expected value" (variable consideration, expected value).
    build(round) returns the story, every answer, and every message the page shows. */
 (function (root) {
   const node = typeof module !== "undefined";

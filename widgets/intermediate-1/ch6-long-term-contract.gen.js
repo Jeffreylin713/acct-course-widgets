@@ -1,4 +1,4 @@
-/* Problem generator for "Build it over three years" (long-term contract, $ in millions).
+/* Problem generator for "Long-term contracts" (long-term contract, $ in millions).
    build(round) returns the cost data and every answer, for revenue over time and at completion.
    Revenue to date is always a whole number. The estimated total cost always stays below the
    price, so the contract as a whole never expects a loss (that needs a different rule). */

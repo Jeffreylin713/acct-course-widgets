@@ -99,7 +99,7 @@
     const fair = book - gap, fairNet = fair - r.int(3, Math.max(4, Math.floor(gw * .8)));
     const p = solveGoodwill({ buyer, target, price, assets: net + liabilities, liabilities, fair, fairNet, book, month: r.int(2, 9), day: r.int(2, 27), year: r.int(2026, 2029) });
     // Keep the outdated "implied goodwill" answer different from the right one.
-    if (p.kind !== kind || p.implied === p.loss || new Set([fair, fairNet, book, price]).size < 4) return null;
+    if (p.kind !== kind || p.implied === p.loss || Math.abs(p.price - p.assets) === p.goodwill || new Set([fair, fairNet, book, price]).size < 4) return null;
     return p;
   });
 
@@ -136,6 +136,7 @@
     if (!whole(s.depA) || s.depA === s.machines[0].perYear) return null;
     f.price = Math.round((s.bBook + r.pick([-1, 1]) * r.step(2000, 12000, 500)) / 100) * 100;
     if (f.price === s.bBook || f.price >= machines[1].cost) return null;
+    if (Math.abs(machines[1].cost - f.price - Math.abs(f.price - s.bBook)) <= 1) return null; // comparing with cost must not give the right gain
     return solvePpe(f);
   });
 

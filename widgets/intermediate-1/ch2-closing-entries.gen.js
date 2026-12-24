@@ -1,4 +1,4 @@
-/* Problem generator for "Closing the books". build(round) returns a partial
+/* Problem generator for "Closing entries". build(round) returns a partial
    adjusted trial balance and every answer the page checks. */
 (function (root) {
   const X = typeof module !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;

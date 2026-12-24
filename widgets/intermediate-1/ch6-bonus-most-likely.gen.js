@@ -1,4 +1,4 @@
-/* Problem generator for "Will we get the bonus?" (variable consideration, most likely amount).
+/* Problem generator for "Variable consideration: most likely amount" (variable consideration, most likely amount).
    build(round) returns the story, the three entries, and every message the page shows. */
 (function (root) {
   const node = typeof module !== "undefined";

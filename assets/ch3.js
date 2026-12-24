@@ -7,6 +7,8 @@
     $("#new").onclick = () => { onNew(); window.scrollTo(0,0); };
   }
   function progress(done, total, note){ $("#pf").style.width = (100*done/total)+"%"; $("#pt").textContent = `${done} of ${total}` + (note ? ` · ${note}` : ""); }
+  // A double-click counts once. Otherwise the second click lands on the next question, or on a menu link after the page scrolls up.
+  document.addEventListener("click", e => { if(e.detail > 1 && e.target.closest("a, button")){ e.stopPropagation(); e.preventDefault(); } }, true);
   // Reads "90,000", "$90,000", "(5,000)" and "-5000". Returns NaN for anything else.
   function num(s){
     s = String(s).trim().replace(/[$,\s]/g,"").replace(/^\((.+)\)$/,"-$1").replace(/[−–]/,"-");
