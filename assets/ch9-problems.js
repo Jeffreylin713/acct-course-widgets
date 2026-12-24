@@ -89,7 +89,7 @@
   ];
   function genErrors(){
     for(;;){
-      const a = step(40000,240000,5000), b = step(40000,240000,5000);
+      const a = step(40000,240000,1000), b = step(40000,240000,1000);
       // Neither amount may equal the other, twice the other, or half of it.
       if(a===b || a===2*b || b===2*a) continue;
       const e25 = pick([1,-1])*a, e26 = pick([1,-1])*b;

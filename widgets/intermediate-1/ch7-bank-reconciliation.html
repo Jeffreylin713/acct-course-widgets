@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bank reconciliation from the documents · Course Widgets</title>
+<title>Bank reconciliation · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../assets/exercise.css">
 <link rel="stylesheet" href="../../assets/ch7.css">
@@ -62,12 +62,12 @@
 <header class="site"></header>
 <main>
   <div class="ex-head"><div class="wrap">
-    <div><p class="sub">Intermediate Accounting I, Chapter 7</p><h1>Bank reconciliation from the documents</h1></div>
+    <div><p class="sub">Intermediate Accounting I, Chapter 7</p><h1>Bank reconciliation</h1></div>
     <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
   </div></div>
   <div class="story"><div class="wrap"><p id="story"></p><p class="task">Nobody made you a list of differences. Find them in the documents, reconcile the account, and record what's missing.</p></div></div>
   <div class="wrap"><div class="cols">
-    <aside class="docs" id="docs" aria-label="Documents"></aside>
+    <aside class="docs" id="docs" data-cover aria-label="Documents"></aside>
     <div class="stack">
       <section class="box" id="s1"></section>
       <section class="box" id="s2"></section>
@@ -81,7 +81,7 @@
 <script src="ch7-bank-reconciliation.gen.js"></script>
 <script>
 (() => {
-  const { num, money, rounds } = Exercise, { build, judge, gradeAmount } = BankRec, { calc, say, journal, summary } = Ch7, $ = id => document.getElementById(id);
+  const { num, money, rounds } = Exercise, { build, judge, gradeAmount } = BankRec, { calc, say, reveal, journal, summary } = Ch7, $ = id => document.getElementById(id);
   const mono = n => `<span class="mono">${n < 0 ? "\u2212" : ""}${num(n)}</span>`;
   let P, step, part, found, typed, placed, sel, miss, shown, tab;
 
@@ -91,7 +91,7 @@
     draw();
   }
   function draw() { docs(); stepSort(1); stepSort(2); stepRec(); stepEntry(); $("prog").textContent = step > 4 ? "Finished" : `Step ${step} of 4`; }
-  const go = id => { const h = $(id).querySelector("h2"); if (!h) return; h.tabIndex = -1; h.focus({ preventScroll: true }); $(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: innerWidth > 940 ? "start" : "center" }); };
+  const go = id => { const h = $(id).querySelector("h2"); if (!h) return; h.tabIndex = -1; h.focus({ preventScroll: true }); reveal($(id), true); };
 
   /* Documents */
   function docs() {
@@ -121,8 +121,8 @@
     if (all) part = "calc";
     docs(); stepSort(step);
     say($(`f${step}`), j.ok ? "ok" : "no", j.msg + (all ? " That's everything. Now work out the amounts below." : ""));
-    if (all) { const i = $(`s${step}`).querySelector("input"); i.focus({ preventScroll: innerWidth > 940 }); }
-    else { const n = $("docs").querySelector(`[data-id="${id}"]`) || [...$("docs").querySelectorAll(".pickable")].find(x => x.offsetParent); if (n) n.focus({ preventScroll: true }); $(`f${step}`).scrollIntoView({ block: "nearest" }); }
+    if (all) { const i = $(`s${step}`).querySelector("input"); i.focus({ preventScroll: true }); reveal(i); }
+    else { const n = $("docs").querySelector(`[data-id="${id}"]`) || [...$("docs").querySelectorAll(".pickable")].find(x => x.offsetParent); if (n) n.focus({ preventScroll: true }); }
   };
 
   /* Steps 1 and 2: take apart the bank's total, then compare it with the books */

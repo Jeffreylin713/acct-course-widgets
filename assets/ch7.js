@@ -54,17 +54,51 @@
     const get = (o, k) => (o || {})[k];
     for (const k in got) if (!(k in want)) return no(get(ans.why, k) || `${k} doesn't belong in this entry.`);
     for (const k in got) if (near(got[k], 0)) return no(`${k} is debited and credited for the same amount, so it cancels out. Keep only one side.`);
+    // A forgotten account often throws Cash off too, so name the forgotten one first
+    for (const k in want) if (!(k in got)) return no(get(ans.missing, k) || "One account is still missing. Read the facts again and ask what else changed.");
     for (const k in got) if (Math.sign(got[k]) !== Math.sign(want[k]))
       return no(get(ans.side, k) || `${k} is on the wrong side. It should be ${want[k] > 0 ? "debited" : "credited"} here.`);
-    for (const k in want) if (!(k in got)) return no(get(ans.missing, k) || "One account is still missing. Read the facts again and ask what else changed.");
-    for (const k in want) if (!near(want[k], got[k])) return no(get(ans.amt, k) || `The amount for ${k} isn't right yet.`);
+    for (const k in want) if (!near(want[k], got[k])) {
+      const times = used.filter(l => l.acct === k).length;
+      return no((times > 1 ? `${k} is on ${times} lines that add up to ${money(Math.abs(got[k]))}. ` : "") + (get(ans.amt, k) || `The amount for ${k} isn't right yet.`));
+    }
     return no("Not yet. Compare each line with the facts.");
   }
 
   const api = { calc, net, equal, gradeEntry };
   if (typeof module !== "undefined") { module.exports = api; return; }
 
-  const say = (el, cls, msg) => { el.className = "fb " + (cls || ""); el.textContent = msg || ""; };
+  // Scrolls only as far as needed to show el, clear of anything pinned over it (mark that with data-cover).
+  function reveal(el, top) {
+    const c = document.querySelector("[data-cover]"), r = el.getBoundingClientRect();
+    let from = 8;
+    if (c && !c.contains(el)) {
+      const s = getComputedStyle(c), k = c.getBoundingClientRect();
+      if (s.position === "sticky" && k.left < r.right && r.left < k.right) from += k.height + parseFloat(s.top);
+    }
+    const to = innerHeight - 8;
+    if (top || r.top < from || r.height > to - from) scrollBy({ top: r.top - from, behavior: "auto" });
+    else if (r.bottom > to) scrollBy({ top: r.bottom - to, behavior: "auto" });
+  }
+  const say = (el, cls, msg) => { el.className = "fb " + (cls || ""); el.textContent = msg || ""; if (msg) reveal(el); };
+
+  // A double-click or a quick second Enter counts once. Otherwise it would answer the next question, or count a mistake twice.
+  const QUICK = 400;
+  let tap = { t: -1e9, x: 0, y: 0 }, key = -1e9, enter = -1e9;
+  const drop = e => { e.preventDefault(); e.stopPropagation(); };
+  document.addEventListener("click", e => {
+    if (!e.isTrusted || !e.target.closest("button") || e.target.closest(".addl, [data-tab]")) return;
+    const t = e.timeStamp;
+    if (e.detail === 0) { if (t - key < QUICK) drop(e); key = t; return; }
+    if (e.detail > 1 || (t - tap.t < QUICK && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 24)) drop(e);
+    tap = { t, x: e.clientX, y: e.clientY };
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.target.closest(".addl, [data-tab], a")) return;
+    const t = e.timeStamp;
+    if (e.repeat || t - enter < QUICK) drop(e);
+    enter = t;
+  }, true);
   // Turns typed arithmetic into its result when the student leaves the box.
   document.addEventListener("focusout", e => {
     if (!e.target.matches || !e.target.matches("input.amt")) return;
@@ -102,6 +136,7 @@
     const finish = (how, msg) => {
       el.innerHTML = entryTable(o.ans.lines) + `<div class="fb ${how === "ok" ? "ok" : "tip"}" role="status">${msg}</div>`;
       o.onDone(how);
+      reveal(el.querySelector(".fb"));
     };
     el.oninput = totals;
     el.querySelector(".addl").onclick = () => { add(); body.lastChild.querySelector("select").focus(); };
@@ -115,6 +150,6 @@
     show.onclick = () => finish("shown", o.good);
   }
   const summary = (miss, shown) => shown ? "You used a shown answer this round. Try a new one on your own." : miss === 0 ? "No mistakes this round." : `${miss} ${miss === 1 ? "mistake" : "mistakes"} along the way.`;
-  Object.assign(api, { say, journal, entryTable, summary });
+  Object.assign(api, { say, reveal, journal, entryTable, summary });
   root.Ch7 = api;
 })(typeof window !== "undefined" ? window : globalThis);

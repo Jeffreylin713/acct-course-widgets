@@ -10,7 +10,7 @@ for (const [k, n, i, f] of [["PV1", 1, 8, .92593], ["PV1", 2, 8, .85734], ["PV1"
 // Independent value: discount each cash flow one period at a time, no annuity formula
 const walk = (flows, pct) => flows.reduceRight((v, f) => v / (1 + pct / 100) + f, 0); // flows[0] is today
 const right = (v, a) => { assert(L.within(v, a), `${v} not in ${a.lo}..${a.hi}`); };
-let disc = 0, prem = 0;
+let disc = 0, prem = 0, faceCount = 0;
 for (let s = FROM; s <= TO; s++) {
   let p = L.uneven(s), flows = Array(p.payments.at(-1).n + 1).fill(0);
   p.payments.forEach(x => { flows[x.n] += x.amount; assert(x.year === p.base + x.n && x.amount > 0 && x.n <= 12);
@@ -32,6 +32,8 @@ for (let s = FROM; s <= TO; s++) {
   assert(L.checkEntry([{ account: "Y", dr: 0, cr: amt }, { account: "X", dr: amt, cr: 0 }], want).ok); // zeros in the unused column
   assert(!L.checkEntry([{ account: "Y", dr: amt, cr: NaN }, { account: "X", dr: NaN, cr: amt }], want).ok);
 
+  const cost = Math.round(v); right(p.cash - cost, p.discount); assert(p.discount.lo > 0); if (p.method === "face") faceCount++;
+
   p = L.bond(s); flows = Array(p.n + 1).fill(p.interest); flows[0] = 0; flows[p.n] += p.face;
   const x = walk(flows, p.pct), t = Math.round(p.interest * p.fi) + Math.round(p.face * p.fp);
   assert(Number.isInteger(p.interest) && p.n <= 40 && p.pct >= 2.5 && p.pct <= 6 && p.stated >= 3);
@@ -40,5 +42,5 @@ for (let s = FROM; s <= TO; s++) {
   p.kind === "discount" ? disc++ : prem++;
 }
 // Reading what students type
-for (const [t, v] of [["$12,500", 12500], ["12500.50", 12500.5], [".05", .05], ["", NaN], ["12x", NaN], ["1.2.3", NaN]]) assert.deepEqual(L.readNumber(t), v);
-console.log(`ok: ${N} rounds of each widget (bonds: ${disc} discount, ${prem} premium)`);
+for (const [t, v] of [["$12,500", 12500], ["12500.50", 12500.5], [".05", .05], ["", NaN], ["１２，５００", 12500], ["12x", NaN], ["1.2.3", NaN]]) assert.deepEqual(L.readNumber(t), v);
+console.log(`ok: ${N} rounds of each widget (bonds: ${disc} discount, ${prem} premium; notes: ${faceCount} at face)`);

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Property, plant, and equipment: one full year · Course Widgets</title>
-<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css"><link rel="stylesheet" href="../../assets/ch11.css">
+<title>Property, plant, and equipment: comprehensive problem · Course Widgets</title>
+<link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css?v=2"><link rel="stylesheet" href="../../assets/ch11.css?v=2">
 <style>
 .year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:14px;border-top:3px solid var(--ink)}
 .year div{padding:10px 16px 0 0;position:relative;font-size:15px;line-height:1.45}
@@ -60,13 +60,13 @@
 </main>
 <footer class="site"></footer>
 <script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script>
-<script src="../../assets/exercise.js"></script><script src="../../assets/ch11-logic.js"></script><script src="../../assets/ch11.js"></script>
+<script src="../../assets/exercise.js?v=2"></script><script src="../../assets/ch11-logic.js?v=2"></script><script src="../../assets/ch11.js?v=3"></script>
 <script>
 (() => {
-  const { el, html, Game, number, choice, entry, flow, finish, num, money } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id);
+  const { el, html, Game, number, choice, entry, flow, shield, finish, num, money } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id);
   const PARTS = ["Equipment depreciation so far", "Update the machine being sold", "Gain or loss", "Record the sale", "Year-end depreciation"];
   const ADE = "Accum. Depreciation, Equipment", ADB = "Accum. Depreciation, Building", DEP = "Depreciation Expense", GAIN = "Gain on Sale of Equipment", LOSS = "Loss on Sale of Equipment";
-  Ch11.head("Property, plant, and equipment: one full year");
+  Ch11.head("Property, plant, and equipment: comprehensive problem");
   Ch11.rounds(round => {
     const P = L.ppe(round), Y = P.next, open = `December 31, ${P.year}`, close = `December 31, ${Y}`, saleDay = L.endOf(P.sellMonth, Y), names = ["101", "102", "103"];
     const [a, b, c] = P.machines, bld = P.building, size = Math.abs(P.gain), months = n => `${n} month${n === 1 ? "" : "s"}`;
@@ -108,7 +108,7 @@
     function go(k) { part = k; holders.forEach((h, i) => h.hidden = i !== k); on = [on, 1, 1, 1, 0][k]; tabs(); file(); }
     // The finished part stays on screen, so the last explanation can be read before moving on.
     const nextPart = k => () => { reached = Math.max(reached, k); tabs();
-      const btn = el("button", { type: "button", class: "b gold", onclick: () => { btn.remove(); go(k); const f = holders[k].querySelector("input,select,button"); if (f) f.focus({ preventScroll: true }); $("parts").scrollIntoView({ block: "nearest" }); } }, `Go to part ${k + 1}`);
+      const btn = el("button", { type: "button", class: "b gold", onclick: () => { btn.remove(); go(k); shield(holders[k]); const f = holders[k].querySelector("input,select,button"); if (f) f.focus({ preventScroll: true }); $("parts").scrollIntoView({ block: "nearest" }); } }, `Go to part ${k + 1}`);
       holders[k - 1].append(el("div", { class: "row" }, btn)); };
 
     /* 1. accumulated depreciation, machine by machine */

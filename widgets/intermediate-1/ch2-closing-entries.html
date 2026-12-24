@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Closing the books · Course Widgets</title>
+<title>Closing entries · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../assets/exercise.css">
 <style>
@@ -39,7 +39,7 @@
 <header class="site"></header>
 <main>
   <div class="ex-head"><div class="wrap">
-    <div><p class="sub">Intermediate Accounting I, Chapter 2</p><h1>Closing the books</h1></div>
+    <div><p class="sub">Intermediate Accounting I, Chapter 2</p><h1>Closing entries</h1></div>
     <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" data-new-round>New round</button></div>
   </div></div>
   <div class="story"><div class="wrap"><p id="story"></p><p class="task">Decide what happens to each account, finish the closing entries, then find ending retained earnings.</p></div></div>
@@ -67,7 +67,7 @@
   </div></div>
 </main>
 <footer class="site"></footer>
-<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=2"></script>
+<script src="../../assets/courses.js"></script><script src="../../assets/site.js"></script><script src="../../assets/exercise.js?v=4"></script>
 <script src="ch2-closing-entries.gen.js?v=2"></script>
 <script>
 (() => {
@@ -197,6 +197,7 @@
   }
   $("show3").onclick = () => finish3("tip");
   $("again").onclick = () => document.querySelector("[data-new-round]").click();
+  Exercise.ignoreDoublePresses();
   rounds(start);
 })();
 </script>

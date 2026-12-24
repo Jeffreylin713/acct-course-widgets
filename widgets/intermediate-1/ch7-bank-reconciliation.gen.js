@@ -3,6 +3,7 @@
    Everything follows from what really happened, so both sides always reconcile. */
 (function (root) {
   const X = typeof module !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;
+  const an = n => /^(8|1[18](,|$))/.test(Math.round(n).toLocaleString("en-US")) ? "an" : "a"; // an $830 check, a $280 check
   const $ = X.money;
   const M = "January February March April May June July August September October November December".split(" ");
   const SHORT = "Jan. Feb. March April May June July Aug. Sept. Oct. Nov. Dec.".split(" ");
@@ -38,8 +39,8 @@
       notes: [
         [`Every check outstanding at the end of ${prev} cleared in ${cur}, except ${f.checks0.filter(c => !c.cleared).map(c => "#" + c.no).join(" and ")}. Some checks written in ${cur} haven't cleared either.`],
         [`Check #${f.slip.no} paid for ${f.slip.what}. It was written for `, { id: "right", amt: f.slip.right }, ` and the bank paid that amount, but your books show `, { id: "wrong", amt: f.slip.wrong }, "."],
-        dep ? [`The bank put a `, { id: "bankErr", amt: E }, ` deposit into your account by mistake. It belongs to ${f.other}. It's included in the bank's deposits received.`]
-          : [`The bank charged your account for a `, { id: "bankErr", amt: E }, ` check written by ${f.other}. It's included in the bank's checks processed.`],
+        dep ? [`The bank put ${an(E)} `, { id: "bankErr", amt: E }, ` deposit into your account by mistake. It belongs to ${f.other}. It's included in the bank's deposits received.`]
+          : [`The bank charged your account for ${an(E)} `, { id: "bankErr", amt: E }, ` check written by ${f.other}. It's included in the bank's checks processed.`],
         ["The NSF checks have not been redeposited. You will collect from the customers."],
         ...(f.coll ? [[f.coll.type === "note" ? "The bank collected a customer's note for you. You haven't recorded it yet." : "You haven't recorded the interest the bank paid you."]] : [])
       ]
@@ -79,12 +80,16 @@
     raw.push(L("Cash", cash));
     const lines = raw.filter(l => l.dr).concat(raw.filter(l => l.cr));
     const flipSlip = cash + 2 * slip;
+    const others = drop => raw.filter(l => l.acct !== "Cash" && !drop.includes(l.acct)), nz = ls => ls.filter(l => l.dr || l.cr);
+    const extra = [{ lines: nz([...others([]), L("Accounts Receivable", dep ? E : -E), L("Cash", cash + (dep ? -E : E))]), msg: `The ${f.other} ${dep ? "deposit" : "check"} is the bank's mistake. The bank will fix it, so your books need nothing for it.` }];
+    if (f.coll) extra.push({ lines: nz([...others(["Notes Receivable", "Interest Revenue", "Accounts Receivable"]), L("Accounts Receivable", f.nsf - coll), L("Cash", cash)]),
+      msg: f.coll.type === "note" ? "The bank collected a note, so credit Notes Receivable, not Accounts Receivable." : "Interest from the bank isn't a payment from a customer. Credit Interest Revenue, not Accounts Receivable." });
     const entry = {
       lines,
-      mistakes: flipSlip === 0 ? [] : [{ lines: raw.map(l => l.acct === f.slip.acct ? L(l.acct, -slip) : l.acct === "Cash" ? L("Cash", flipSlip) : l),
+      mistakes: flipSlip === 0 ? extra : [...extra, { lines: raw.map(l => l.acct === f.slip.acct ? L(l.acct, -slip) : l.acct === "Cash" ? L("Cash", flipSlip) : l),
         msg: `Everything works except check #${f.slip.no}. The books recorded ${$(f.slip.wrong)} and should have recorded ${$(f.slip.right)}, so ${f.slip.acct} needs to go ${slip > 0 ? "up" : "down"}.` }],
       why: {
-        "Sales Revenue": "No new sale happened. When a customer's check bounces, the customer still owes you, so use a receivable.",
+        "Sales Revenue": "No new sale needs recording. Your books already have every deposit, and the NSF checks go back to Accounts Receivable.",
         "Bad Debt Expense": "You plan to collect from these customers, so the NSF checks go back to a receivable, not to an expense.",
         "Accounts Payable": "Nothing here changes what you owe suppliers. Outstanding checks were recorded when you wrote them.",
         "Notes Receivable": "No customer's note was collected this month.", "Interest Revenue": "The bank didn't pay any interest this month.",
@@ -140,7 +145,7 @@
     const M1 = {
       depCleared: [[p.bankRec, "That's the bank's whole total. Take out the amounts you found first."]],
       dit: [[p.bookRec - p.bankRec, "You compared your books with the bank's whole total. Use the bank amount after the other deposits are taken out."], [-a.dit, "Turn it around: your books' deposits minus the ones the bank has."], [p.dit0, `That's last month's amount. The bank received it in ${p.cur}.`]],
-      disb: [[p.bookDisb, `Check #${p.slip.no} still needs fixing. The books show ${$(p.slip.wrong)}, but it was written for ${$(p.slip.right)}.`], [p.bookDisb - s, `Wrong direction. The books show ${$(p.slip.wrong)} for a ${$(p.slip.right)} check, so the total is ${$(gap)} too ${s > 0 ? "low" : "high"}.`],
+      disb: [[p.bookDisb, `Check #${p.slip.no} still needs fixing. The books show ${$(p.slip.wrong)}, but it was written for ${$(p.slip.right)}.`], [p.bookDisb - s, `Wrong direction. The books show ${$(p.slip.wrong)} for ${an(p.slip.right)} ${$(p.slip.right)} check, so the total is ${$(gap)} too ${s > 0 ? "low" : "high"}.`],
         [p.bookDisb + p.slip.right, "The check is already in the total at the wrong amount. Adjust only for the difference."]],
       chkCleared: [[p.bankChk, "That's the bank's whole total. Take out the amounts you found first."], [p.bankChk - p.out0 - (p.dep ? 0 : p.bankErr.amt), `Take out only the ${p.prev} checks that cleared. ${p.checks0.filter(c => !c.cleared).map(c => "#" + c.no).join(" and ")} never reached the bank.`]],
       newOut: [[p.bookDisb - a.chkCleared, `Use your books' total after fixing check #${p.slip.no}.`], [-a.newOut, "Turn it around: checks you wrote minus checks the bank paid."]],

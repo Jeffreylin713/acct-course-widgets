@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roll the balance sheet forward · Course Widgets</title>
+<title>Balance sheet preparation · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/ch3.css">
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
@@ -88,6 +88,7 @@ $("#post").onclick=()=>{
   }
   post(`<b>Correct.</b> ${e.why}`,"ok");
 };
+$("#lines").onkeydown=e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT") $("#post").click(); };
 $("#auto").onclick=()=>{ helped++; const e=p.events[at]; post(`<b>${entry(e)}.</b> ${e.why}`,"tip"); };
 function draw(hit){
   $("#ts").innerHTML=Object.keys(N).map(k=>{ const col=s=>T[k][s].map(x=>`${x[1]?"<small>Beginning</small>":""}<span class="m ${x[1]?"o":""}">${x[0].toLocaleString("en-US")}</span>`).join("");
@@ -128,7 +129,7 @@ $("#chk").onclick=()=>{
 $("#showall").onclick=()=>{ helped++; document.querySelectorAll("#part2 input").forEach(i=>{i.value=p.end[i.dataset.k].toLocaleString("en-US");i.className="amt right";}); $("#cls").value=p.noteCurrent?"c":"l"; $("#cls").className="sel right";
   finish(`Net income was ${money(p.ni)}: retained earnings went from ${money(p.open.re)} to ${money(p.end.re)}. ${CLS()}`,"tip"); };
 function finish(m,k){ solved=true; totals(); prog(); say($("#fb"),k,m); $("#chk").disabled=$("#showall").disabled=true; document.querySelectorAll("#part2 input").forEach(i=>i.readOnly=true); $("#cls").disabled=true; }
-bar("E3-9","Roll the balance sheet forward",start); start();
+bar("E3-9","Balance sheet preparation",start); start();
 })();
 </script>
 </body></html>

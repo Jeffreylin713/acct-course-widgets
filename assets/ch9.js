@@ -26,7 +26,22 @@
       <div class="prog"><div class="bar"><div class="fill"></div></div><span class="ptext"></span></div></div>`;
     h.querySelector(".new").onclick = () => { onNew(); window.scrollTo(0,0); };
   }
+  /* A double click or a held key must not answer the next question too, because the next
+     button often appears in the same place. Ignore input in the page for a moment after each step. */
+  let stepped = -1e9;
+  const tooSoon = e => performance.now()-stepped<300 && e.target.closest && e.target.closest("main");
+  document.addEventListener("click",e=>{ if(tooSoon(e)){ e.preventDefault(); e.stopPropagation(); } },true);
+  document.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&(e.repeat||tooSoon(e))&&e.target.closest("main")){ e.preventDefault(); e.stopPropagation(); } },true);
+  // Scroll just enough that the message bar doesn't cover the question the student has to answer next.
+  function keepVisible(){
+    const a = document.querySelector(".ask,.field:not(.good),.je:not(.good),.st .ch"), c = document.querySelector(".coach");
+    if(!a||!c) return;
+    const q = (a.matches(".je") ? a.parentNode : a.closest(".st")||a).getBoundingClientRect(), over = q.bottom+10-c.getBoundingClientRect().top;
+    if(over>0) scrollBy(0,over); else if(q.top<0) scrollBy(0,q.top-10);
+  }
   function progress(done,total){
+    stepped = performance.now();
+    if(done) requestAnimationFrame(()=>requestAnimationFrame(keepVisible));
     document.querySelector(".fill").style.width = (100*done/total)+"%";
     document.querySelector(".ptext").textContent = `${done} / ${total}`;
   }
@@ -56,12 +71,14 @@
     const check = () => {
       let g = parse(inp.value);
       if(isNaN(g)) return coach("info","Type a number first.");
+      if(o.dirs&&g===0){ miss++; row.classList.add("bad"); coach("err",`<b>It isn't zero.</b> ${o.hint}`); return offerShow(); }
       if(o.dirs){ if(!s) return coach("info",`Pick ${o.dirs[0]} or ${o.dirs[1]} too.`); if(g<=0) return coach("info","Type the amount as a positive number. The buttons give the direction."); g*=s; }
       if(g===o.answer){ coach("ok",`<b>${o.label}: ${say(o.answer)}.</b> ${o.formula}`); return finish(false); }
       miss++; row.classList.add("bad");
       coach("err",`<b>${say(g)} isn't right.</b> ${(o.diag&&o.diag(g)) || (g===-o.answer?"The amount is right, but the direction is wrong. ":"")+o.hint}`);
-      if(miss===2) ctl.append(btn("show","Show",()=>{ coach("info",`<b>${o.label}: ${say(o.answer)}.</b> ${o.formula}`); finish(true); }));
+      offerShow();
     };
+    const offerShow = () => { if(miss===2) ctl.append(btn("show","Show",()=>{ coach("info",`<b>${o.label}: ${say(o.answer)}.</b> ${o.formula}`); finish(true); })); };
     ctl.append(inp,btn("check","Check",check));
     inp.onkeydown = e => { if(e.key==="Enter") check(); };
     row.append(el("span","lab",o.label),ctl);
@@ -86,6 +103,7 @@
     const check = () => {
       const x = parse(da.value), y = parse(ca.value);
       if(!d.value||!c.value||isNaN(x)||isNaN(y)) return coach("info","Fill in both accounts and both amounts first.");
+      if(x<=0||y<=0) return coach("info","Type both amounts as positive numbers. The debit and credit columns give the direction.");
       if(d.value===o.dr&&c.value===o.cr&&x===o.amount&&y===o.amount){ coach("ok",`<b>That entry is right.</b> ${o.why}`); return finish(false); }
       miss++;
       const m = x!==y ? "Debits have to equal credits."

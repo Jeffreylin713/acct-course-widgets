@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cost flow lab: FIFO, LIFO, average · Course Widgets</title>
+<title>Inventory cost flow: FIFO, LIFO, and average cost · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../assets/exercise.css">
 <style>
@@ -39,6 +39,7 @@
   .run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;border-bottom:1px solid #eee7dc;font-size:15.5px}
   .run .bal{grid-column:1/-1;font-size:14px;color:var(--muted)}
   .run.now{background:var(--gold-soft);margin:0 -10px;padding:11px 10px;border-radius:8px}
+  .step .amt{scroll-margin:70px 0 130px}
   .run.wait{opacity:.5}
   .split{display:flex;height:46px;border-radius:8px;overflow:hidden;border:1.5px solid var(--ink);margin:4px 0 6px;font-size:14px}
   .split div{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden}
@@ -61,7 +62,7 @@
 <header class="site"></header>
 <main>
   <div class="ex-head"><div class="wrap">
-    <div><p class="sub">Intermediate Accounting I, Chapter 8</p><h1>Cost flow lab</h1></div>
+    <div><p class="sub">Intermediate Accounting I, Chapter 8</p><h1>Inventory cost flow: FIFO, LIFO, and average cost</h1></div>
     <div class="ex-tools"><span>Round <b data-round></b></span><span id="prog"></span><button class="b gold" id="draw">New round</button></div>
   </div></div>
   <div class="story"><div class="wrap"><p id="story"></p><p class="task" id="task"></p></div></div>
@@ -83,7 +84,7 @@
 <script src="ch8-cost-flow.gen.js"></script>
 <script>
 (() => {
-  const { num, money, parse, rounds } = Exercise, C = CostFlow, { NAME, SYSTEMS, METHODS, avgText } = C, $ = id => document.getElementById(id), esc = Site.esc;
+  const { num, money, parse, parseSigned, rounds } = Exercise, C = CostFlow, { NAME, SYSTEMS, METHODS, avgText } = C, $ = id => document.getElementById(id), esc = Site.esc;
   const won = new Set(), key = (s, m) => s + "-" + m, price = c => (c / 100).toFixed(2);
   const taken = v => parse(String(v).trim().replace(/^[-\u2212]/, ""));    // the class worksheet writes units sold as negatives, so -2,000 means 2,000 taken
   let P, st;                       // st: the student's work this round
@@ -205,7 +206,8 @@
     st.step = k + 1; if (st.step === 4 && !st.shown) won.add(key(P.sys, P.method));
   }
   function check(k) {
-    let r;
+    let r; const typed = k === 1 ? st.a : k === 3 ? st.f : P.method !== "average" ? [] : P.sys === "periodic" ? [st.avg] : [st.run[st.row]];
+    if (typed.some(v => parseSigned(v) < 0)) { st.fb[k] = { cls: "tip", msg: "Leave off the minus sign and enter a positive number." }; return draw_(); }
     if (k === 1) { r = C.gradeAvailable(P, parse(st.a[0]), parse(st.a[1])); if (!r.blank) st.mark.a0 = r.u, st.mark.a1 = r.c; }
     if (k === 2 && P.method !== "average") {
       const typo = st.cols.some(c => c.some(v => v.trim() && taken(v) === null));
@@ -231,6 +233,7 @@
   function focus(ok) {
     if (!ok) return; const box = st.step < 4 ? $("s" + st.step) : $("finish"), f = box.querySelector("input:not(:disabled)") || box.querySelector("button");
     if (f) f.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" });
+    if (f && st.step < 4) f.scrollIntoView({ block: "nearest" });
   }
   function show(k) {
     st.shown = true; const set = m => { st.fb[k] = { cls: "tip", msg: m }; };
@@ -266,6 +269,19 @@
       if (d.f) { st.f[+d.f] = t.value; tie(); } if (d.c) { st.cols[+d.c][+d.l] = t.value; live(); }
     };
   });
+  // A quick second click, tap or Enter must not act on whatever just moved under the pointer or took focus.
+  let tap = { t: -1e4 }, enter = -1e4;
+  document.addEventListener("click", e => {
+    const again = e.timeStamp - tap.t < 400 && Math.abs(e.clientX - tap.x) < 12 && Math.abs(e.clientY - tap.y) < 12;
+    if (!e.isTrusted || !e.target.closest("button")) return;
+    tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (again || e.detail > 1) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const again = e.repeat || e.timeStamp - enter < 500; enter = e.timeStamp;
+    if (again) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   $("draw").onclick = () => draw();
   $("grid").onclick = e => { const b = e.target.closest("button"); if (b) draw(b.dataset.k); };
   rounds(start);

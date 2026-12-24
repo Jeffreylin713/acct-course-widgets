@@ -74,6 +74,18 @@
   document.addEventListener("mouseup", () => { down = false; setTimeout(() => later.splice(0).forEach(f => f()), 0); }, true);
   const settle = f => down ? later.push(f) : f();
 
+  /* A fast double click, or Enter pressed twice, counts once. The next blank becomes active right after
+     a correct pick, so the second press would answer it before the student has seen it. New round
+     scrolls to the top, so a second click could also land on a menu link. */
+  let last = null, lastAt = 0;
+  document.addEventListener("click", e => {
+    const t = e.target.closest("a, button");
+    if (!t) return;
+    const again = e.detail > 1 || (e.detail === 0 && e.isTrusted && t === last && e.timeStamp - lastAt < 500);
+    last = t; lastAt = e.timeStamp;
+    if (again) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
   /* ---------- a box for one number ---------- */
   function numberBox(game, o) { // o: {id, label, check, answer, answerMsg, box, onOk, suffix}
     const input = el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": o.label, placeholder: o.placeholder || "?" });
@@ -82,9 +94,11 @@
       say(o.box, msg, true); if (o.onOk) o.onOk(L.readNumber(input.value.replace(/%$/, ""))); game.hit(o.id, wasShown);
     };
     const show = shower(() => { input.value = val(o.answer); finish(val(o.answerMsg), true); });
+    let edited = false; // grade once per edit, even if the student types the same number again
     const grade = () => {
-      if (!input.isConnected || input.readOnly || !input.value.trim()) return;
-      const v = L.readNumber(input.value.replace(/%$/, "")), r = o.check(v);
+      if (!edited || !input.isConnected || input.readOnly || !input.value.trim()) return;
+      edited = false;
+      const v = L.readNumber(input.value.replace(/%$/, "")), r = o.money && /[%％]\s*$/.test(input.value) ? { ok: false, msg: "This box needs a dollar amount, not a percent." } : o.check(v);
       if (r.ok) {
         if (o.money && Math.abs(v) >= 1000) input.value = v.toLocaleString("en-US", { maximumFractionDigits: 2 });
         return finish(r.msg, false);
@@ -92,8 +106,8 @@
       input.classList.add("bad"); say(o.box, r.msg, false);
       if (!r.blank && game.miss(o.id) >= 2) show.hidden = false;
     };
-    input.addEventListener("change", () => settle(grade));
-    input.addEventListener("input", () => { if (input.classList.contains("bad")) { input.classList.remove("bad"); o.box.textContent = ""; } });
+    input.addEventListener("blur", () => settle(grade));
+    input.addEventListener("input", () => { edited = true; if (input.classList.contains("bad")) { input.classList.remove("bad"); o.box.textContent = ""; } });
     input.addEventListener("keydown", e => { if (e.key === "Enter") input.blur(); });
     return el("span", { class: "fld" }, input, show);
   }
@@ -176,8 +190,8 @@
   }
 
   /* ---------- journal entry ---------- */
-  function journal(game, o) { // o: {id, date, accounts, want, notes, box, doneMsg, onOk}
-    const rows = o.want.map((_, k) => {
+  function journal(game, o) { // o: {id, date, accounts, want, rows, notes, box, doneMsg, onOk}
+    const rows = Array.from({ length: o.rows || o.want.length }, (_, k) => {
       const sel = el("select", { "aria-label": `Line ${k + 1} account` }, el("option", { value: "" }, "Choose account"), ...o.accounts.map(a => el("option", { value: a }, a)));
       const mk = side => el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": `Line ${k + 1} ${side}` });
       const r = { sel, dr: mk("debit"), cr: mk("credit") };
@@ -188,27 +202,28 @@
     });
     const tdr = el("td", { class: "mono" }), tcr = el("td", { class: "mono" });
     const read = () => rows.map(r => ({ account: r.sel.value, dr: L.readNumber(r.dr.value), cr: L.readNumber(r.cr.value) }));
-    const total = () => { const e = L.checkEntry(read(), o.want, o.notes); tdr.textContent = L.money(e.dr); tcr.textContent = L.money(e.cr); };
+    const total = () => { const e = L.checkEntry(read(), o.want, o.notes, !!o.rows); tdr.textContent = L.money(e.dr); tcr.textContent = L.money(e.cr); };
     const list = el("ul", { class: "je-notes" });
     const lock = (msg, wasShown) => {
-      rows.forEach(r => { r.node.className = "good"; [r.sel, r.dr, r.cr].forEach(x => x.disabled = true); });
+      rows.forEach(r => { r.node.className = r.sel.value ? "good" : ""; [r.sel, r.dr, r.cr].forEach(x => x.disabled = true); });
       post.disabled = true; show.hidden = true; list.replaceChildren(); total(); say(o.box, msg, true); if (o.onOk) o.onOk(read()); game.hit(o.id, wasShown);
     };
     const show = shower(() => {
       const amounts = o.want.map(w => Math.round(w.show ? w.show() : w.amount.show));
       rows.forEach((r, k) => {
-        const w = o.want[k]; r.sel.value = w.account; r.dr.value = r.cr.value = "";
+        const w = o.want[k]; r.sel.value = w ? w.account : ""; r.dr.value = r.cr.value = "";
+        if (!w) return;
         r[w.side].value = amounts[k].toLocaleString("en-US");
       });
       lock(o.doneMsg, true);
     });
     const post = el("button", { type: "button", class: "gold", onclick: () => {
-      const lines = read(), e = L.checkEntry(lines, o.want, o.notes);
+      const lines = read(), e = L.checkEntry(lines, o.want, o.notes, !!o.rows);
       if (e.ok) return lock(o.doneMsg, false);
-      rows.forEach((r, k) => r.node.className = e.lines[k].ok ? "good" : "bad");
+      rows.forEach((r, k) => r.node.className = !e.lines[k].ok ? "bad" : lines[k].account ? "good" : "");
       list.replaceChildren(...e.lines.flatMap((x, k) => x.ok ? [] : [el("li", null, `Line ${k + 1}: ${x.msg}`)]));
       const wrong = e.lines.some(x => !x.ok && !x.blank);
-      say(o.box, e.lines.every(x => x.ok) ? `Each line is close, but debits and credits differ by ${L.money(Math.abs(e.gap))}.` : "Not posted yet. See the notes below.", false);
+      say(o.box, e.lines.every(x => x.ok) ? e.missing.length ? `These lines are right, but the entry is not finished. Debits and credits differ by ${L.money(Math.abs(e.gap))}.` : `Each line is close, but debits and credits differ by ${L.money(Math.abs(e.gap))}.` : "Not posted yet. See the notes below.", false);
       if ((wrong || e.lines.every(x => x.ok)) && game.miss(o.id) >= 2) show.hidden = false;
     } }, "Post entry");
     total();

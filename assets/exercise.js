@@ -26,12 +26,12 @@
   const money = n => (n < 0 ? "\u2212" : "") + "$" + num(n);
   // Accepts 12000, 12,000, $12,000.00, .5. Anything else, including a negative, is null.
   function parse(s) {
-    const t = String(s).replace(/[$,\s]/g, "");
+    const t = String(s).normalize("NFKC").replace(/[$,\s]/g, "");   // NFKC: full-width digits from an Asian keyboard
     return /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
   }
   // Same, but also reads -500, \u2212500 and (500), so a page can explain what's wrong with a negative.
   function parseSigned(s) {
-    const t = String(s).replace(/[$,\s]/g, ""), m = /^(?:[-\u2212](.+)|\((.+)\))$/.exec(t);
+    const t = String(s).normalize("NFKC").replace(/[$,\s]/g, ""), m = /^(?:[-\u2212](.+)|\((.+)\))$/.exec(t);
     if (!m) return parse(t);
     const v = parse(m[1] || m[2]);
     return v === null ? null : -v;
@@ -63,6 +63,25 @@
     const n = currentRound();
     go(n === null ? newRound() : n);
   }
-  const api = { rng, num, money, parse, parseSigned, same, rounds };
+  // Opt-in: the second click of a double-click never reaches a button. Without this it can land
+  // on whatever moved into that spot, so an explanation or the next question is skipped.
+  // The same goes for pressing Enter or Space twice, because focus moves on after an answer.
+  function ignoreDoublePresses() {
+    let last = null;
+    document.addEventListener("click", e => {
+      if (!e.detail || !e.target.closest) return;
+      const repeat = last && e.timeStamp - last.t < 400 && Math.abs(e.clientX - last.x) < 12 && Math.abs(e.clientY - last.y) < 12;
+      if (repeat && e.target.closest("button, a")) { e.preventDefault(); e.stopPropagation(); return; }
+      if (e.target.closest("button")) last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    }, true);
+    let key = -1000;
+    document.addEventListener("keydown", e => {
+      const press = e.key === "Enter" || (e.key === " " && e.target.closest && e.target.closest("button"));
+      if (!press) { key = -1000; return; }          // Tab or typing in between means it was on purpose
+      if (e.repeat || e.timeStamp - key < 400) { e.preventDefault(); e.stopPropagation(); return; }
+      key = e.timeStamp;
+    }, true);
+  }
+  const api = { rng, num, money, parse, parseSigned, same, rounds, ignoreDoublePresses };
   if (typeof module !== "undefined") module.exports = api; else root.Exercise = api;
 })(typeof window !== "undefined" ? window : globalThis);

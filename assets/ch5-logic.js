@@ -37,7 +37,7 @@
   /* ---------- formatting and reading numbers ---------- */
   const money = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
   function readNumber(text) {
-    const s = String(text).replace(/[$,\s]/g, "");
+    const s = String(text).normalize("NFKC").replace(/[$,\s]/g, "");
     return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
   }
 
@@ -57,10 +57,12 @@
   const NEAR = "Very close, but not exact. Check the row and column of each factor, keep all five decimals, and round to the nearest dollar.";
   function checkAmount(v, a, okMsg, traps, fallback, near) {
     if (isNaN(v)) return { ok: false, blank: true, msg: "Type a number, for example 12,500." };
+    if (v < 0) return { ok: false, msg: "Enter a positive amount, without a minus sign." };
     if (within(v, a)) return { ok: true, msg: typeof okMsg === "function" ? okMsg(v) : okMsg };
-    for (const [wrong, msg] of traps || []) if (Math.abs(v - wrong) <= 2 + Math.abs(wrong) * 1e-5) return { ok: false, msg };
+    for (const [wrong, msg] of traps || []) if (Math.abs(v - wrong) <= 2 + Math.max(Math.abs(wrong), a.show) * 2e-5) return { ok: false, msg };
     if (a.show >= 1e4 && (within(v * 1e6, { lo: a.lo * .995, hi: a.hi * 1.005 }) || within(v * 1e3, { lo: a.lo * .995, hi: a.hi * 1.005 })))
       return { ok: false, msg: "The idea is right, but write the amount in full dollars, with all the zeros." };
+    if (v < 40 && a.show >= 400) return { ok: false, msg: "That number is too small to be the dollar amount here. " + fallback };
     if (Math.abs(v - a.show) <= a.show * .01) return { ok: false, msg: near || NEAR };
     return { ok: false, msg: fallback };
   }
@@ -82,9 +84,14 @@
 
   /* lines: [{account, dr, cr}] with NaN for an empty box.
      want: [{account, side, amount: accept(), traps, amountWhy, sideWhy}]. notes: {account: why it does not belong} */
-  function checkEntry(lines, want, notes) {
+  function checkEntry(lines, want, notes, mayLeaveEmpty) {
     lines = lines.map(l => ({ ...l, dr: l.dr === 0 ? NaN : l.dr, cr: l.cr === 0 ? NaN : l.cr })); // a typed 0 is an empty box
+    // Some forms let students leave a line empty, so the form does not give away how many lines the entry needs.
+    const empty = l => !l.account && isNaN(l.dr) && isNaN(l.cr);
+    const spare = mayLeaveEmpty && !lines.every(empty);
+    const missing = want.filter(w => !lines.some(l => l.account === w.account)).map(w => w.account);
     const out = lines.map(l => {
+      if (spare && empty(l)) return { ok: true, blank: true, msg: "" };
       if (!l.account) return { ok: false, blank: true, msg: "Choose an account." };
       const w = want.find(x => x.account === l.account);
       if (!w) return { ok: false, msg: (notes && notes[l.account]) || l.account + " is not part of this entry." };
@@ -98,8 +105,8 @@
     });
     const sum = k => lines.reduce((s, l) => s + (isNaN(l[k]) ? 0 : l[k]), 0);
     const gap = sum("dr") - sum("cr");
-    const ok = out.every(o => o.ok) && Math.abs(gap) <= 1;
-    return { ok, lines: out, dr: sum("dr"), cr: sum("cr"), gap };
+    const ok = out.every(o => o.ok) && !missing.length && Math.abs(gap) <= 1;
+    return { ok, missing, lines: out, dr: sum("dr"), cr: sum("cr"), gap };
   }
 
   /* ---------- E5-4 type: several single payments, one present value ---------- */
@@ -149,7 +156,10 @@
     };
     const oa = route("PVOA"), ad = route("PVAD");
     const note = accept([oa.today.show, ad.today.show, payment * exactFactor("PVOA", count, rate) * exactFactor("PV1", oa.back, rate)]);
-    return { seed, buyer, seller, item, day, year, wait, count, rate, payment, first: year + wait, last: year + wait + count - 1,
+    // How the company records the note. The problem text says which, and the entry is graded to match.
+    const method = r.int(1, 3) === 1 ? "face" : "net";
+    const discount = { lo: payment * count - note.hi, hi: payment * count - note.lo, show: payment * count - note.show };
+    return { method, discount, seed, buyer, seller, item, day, year, wait, count, rate, payment, first: year + wait, last: year + wait + count - 1,
       oa, ad, note, cash: payment * count };
   }
 
