@@ -151,7 +151,11 @@
           if (n && n === active) { active = null; send(n, new FocusEvent("blur")); send(n, new FocusEvent("focusout", { bubbles: true })); }
           continue;
         }
-        if (!n) { ok = false; break; }
+        if (!n || (type === "change" && !n.matches("input, select"))) {
+          // A box that is replaced by its answer sends a last change on its way out. There is nothing left to repeat it on.
+          if (type === "change" || type === "focus") continue;
+          ok = false; break;
+        }
         const o = { bubbles: true, cancelable: true };
         if (type === "focus") active = n;
         else if (type === "click") send(n, new MouseEvent(type, { ...o, detail: a, clientX: b, clientY: c, view: window }));
