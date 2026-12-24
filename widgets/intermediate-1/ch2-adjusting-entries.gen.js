@@ -60,18 +60,21 @@
         { amt: total, msg: `${$(total)} is the full payment. Only part of the ${cover} period had passed by December 31, so split it by months.` },
         { amt: monthly * (asExpense ? left + 1 : used - 1), msg: `You're one month off. ${M[m - 1]} 1 through December 31 is ${months(used)}, because the first month counts in full.` },
         { amt: monthly * (asExpense ? left - 1 : used + 1), msg: `You're one month off. ${M[m - 1]} 1 through December 31 is ${months(used)}.` },
-        { amt: monthly, msg: `${$(monthly)} is the cost of one month. How many months do you need to move?` }
+        { amt: monthly, msg: `${$(monthly)} is the cost of one month. How many months do you need to move?` },
+        { amt: total * used / 12, msg: `Divide by the months the payment covers. ${$(total)} covers ${term} months, not 12.` },
+        { amt: total * (12 - used) / 12, msg: `Divide by the months the payment covers. ${$(total)} covers ${term} months, not 12.` }
       ], amt)
     };
   }
 
   function depreciation(r, y) {
-    const annual = r.step(6000, 40000, 500), given = r.chance(0.5);
+    const given = r.chance(0.5), annual = given ? r.step(5000, 60000, 100) : r.step(6000, 40000, 500);
+    const what = r.pick(["delivery trucks", "office equipment", "computers", "store fixtures", "machinery", "equipment"]);
     let text, why, hint, mistakes = [];
     if (given) {
-      text = `Depreciation on the company's equipment totaled ${$(annual)} for the year. Nothing has been recorded yet.`;
-      why = `Record the year's ${$(annual)} as an expense. The credit goes to ${"Accumulated Depreciation"}, so the equipment's original cost stays visible in its own account.`;
-      hint = "The amount is given. Think about where the credit goes: the Equipment account itself keeps showing original cost.";
+      text = `Depreciation on the company's ${what} totaled ${$(annual)} for ${y}. Nothing has been recorded yet.`;
+      why = `Record the year's ${$(annual)} as an expense. The credit goes to ${"Accumulated Depreciation"}, so the original cost stays visible in its own account.`;
+      hint = "The amount is given. Think about where the credit goes: the asset's own account keeps showing original cost.";
     } else {
       const life = r.pick([4, 5, 8, 10]), residual = r.step(2000, 12000, 1000), cost = annual * life + residual;
       text = `The company owned equipment all year that cost ${$(cost)}. It has a residual value of ${$(residual)} and ${life === 8 ? "an" : "a"} ${life}-year useful life, and the company uses straight-line depreciation. Nothing has been recorded for ${y}.`;
@@ -80,7 +83,11 @@
       mistakes = clean([
         { amt: cost / life, msg: "You divided the full cost. Take out the residual value first, since the company expects to get that back." },
         { amt: cost - residual, msg: "That's the depreciation for the whole useful life. You need one year of it." },
-        { amt: annual / 12, msg: "That's one month. The company owned the equipment all year." }
+        { amt: annual / 12, msg: "That's one month. The company owned the equipment all year." },
+        { amt: (cost + residual) / life, msg: "You added the residual value. Subtract it from the cost, since the company expects to get that part back." },
+        { amt: 2 * cost / life, msg: "That's double-declining balance. The company uses straight-line, which spreads cost minus residual value evenly." },
+        { amt: cost, msg: "That's the full cost. Depreciation spreads cost minus residual value over the useful life." },
+        { amt: residual, msg: "That's the residual value, the part that is never depreciated." }
       ], annual);
     }
     return {
@@ -91,10 +98,10 @@
   }
 
   function salaries(r, y) {
-    const total = r.step(12000, 60000, 500), split = r.chance(0.5);
+    const total = r.step(12000, 60000, 100), split = r.chance(0.5);
     let paid = 0;
     // A mid-month payday covers up to about half the month's work, never more.
-    if (split) paid = r.step(total * 0.35, total * 0.48, 500);
+    if (split) paid = r.step(total * 0.35, total * 0.48, 100);
     const amt = total - paid;
     return {
       kind: "salaries", title: "Salaries owed at year-end", stated: !split,
@@ -107,7 +114,8 @@
       why: `${split ? `${$(total)} − ${$(paid)} already recorded = ${$(amt)}. ` : ""}The work was done in December, so the expense belongs in ${y} even though cash goes out in January. Until then, the company owes ${$(amt)}.`,
       mistakes: clean([
         { amt: total, msg: `${$(paid)} of that was already recorded on December 15. Record only what's missing.` },
-        { amt: paid, msg: `${$(paid)} is the part already paid and recorded. You need the part that isn't in the books.` }
+        { amt: paid, msg: `${$(paid)} is the part already paid and recorded. You need the part that isn't in the books.` },
+        { amt: total + paid, msg: `You added the two amounts. ${$(paid)} is part of the ${$(total)}, so subtract it.` }
       ], amt),
       reversed: "Right accounts, but flipped. The expense goes up (debit) and so does what the company owes (credit)."
     };
@@ -134,7 +142,11 @@
         { amt: P * rate * (term - n) / 1200, msg: "That's the interest that will build up next year. Record this year's part." },
         { amt: P * rate * (n + 1) / 1200, msg: `You're one month over. ${M[m - 1]} 1 through December 31 is ${months(n)}.` },
         { amt: P * rate * (n - 1) / 1200, msg: `You're one month short. ${M[m - 1]} 1 through December 31 is ${months(n)}, because the first month counts in full.` },
-        { amt: P, msg: "That's the principal. You need the interest on it." }
+        { amt: P, msg: "That's the principal. You need the interest on it." },
+        { amt: P + amt, msg: `That includes the ${$(P)} principal, which was recorded on ${M[m - 1]} 1. Record only the interest.` },
+        { amt: P * rate / 1200, msg: `That's one month of interest. ${M[m - 1]} 1 through December 31 is ${months(n)}.` },
+        { amt: P * rate * n / (100 * term), msg: `${rate}% is an annual rate, so divide the months by 12, not by the note's ${term} months.` },
+        { amt: amt * 100, msg: `That's 100 times too much. As a decimal, ${rate}% is ${rate / 100}.` }
       ], amt),
       reversed: lend ? "Right accounts, but flipped. The supplier owes more (debit the receivable) and the company has earned more (credit revenue)."
         : "Right accounts, but flipped. The expense goes up (debit) and so does what the company owes (credit)."
@@ -146,7 +158,7 @@
     const rent = r.chance(0.6);
     let m, term;
     do { m = r.int(8, 12); term = r.pick([3, 4, 6, 9, 12]); } while (13 - m >= term || (13 - m) * 2 === term);
-    const used = 13 - m, left = term - used, monthly = r.step(500, 4500, 100), total = monthly * term;
+    const used = 13 - m, left = term - used, monthly = r.step(500, 4500, 25), total = monthly * term;
     const L = rent ? "Deferred Rent Revenue" : "Deferred Service Revenue", V = rent ? "Rent Revenue" : "Service Revenue";
     const date = `${M[m - 1]} 1, ${y}`;
     const receipt = rent
@@ -171,7 +183,8 @@
           { amt: total, msg: `${$(total)} is the full receipt. Only part of it was earned by December 31, so split it by months.` },
           { amt: monthly * (deferred ? used + 1 : left - 1), msg: `You're one month off. ${M[m - 1]} 1 through December 31 is ${months(used)}.` },
           { amt: monthly * (deferred ? used - 1 : left + 1), msg: `You're one month off. ${M[m - 1]} 1 through December 31 is ${months(used)}, because the first month counts in full.` },
-          { amt: monthly, msg: `${$(monthly)} is one month. How many months do you need to move?` }
+          { amt: monthly, msg: `${$(monthly)} is one month. How many months do you need to move?` },
+          { amt: total * used / 12, msg: `Divide by the months the payment covers. ${$(total)} covers ${term} months, not 12.` }
         ], amt)
       };
     };
@@ -199,6 +212,16 @@
     return out;
   }
 
+  // Mistakes that can happen in any situation.
+  function slip(it, amt) {
+    const a = it.ans.amt;
+    if (amt === 0) return { msg: "An entry for zero wouldn't change anything, and something does need to change here." };
+    if (Math.abs(amt - a) < 1) return { msg: "You're within a dollar. Every answer here is a whole dollar amount, so check your rounding." };
+    if (X.same(amt, a * 10) || X.same(amt * 10, a)) return { msg: `Your number looks like it has ${amt > a ? "an extra zero" : "a zero missing"}.` };
+    if (it.kind === "interest" && Math.abs(amt - a) < a * 0.03) return { msg: "You're close. Count whole months and divide by 12 instead of counting days." };
+    return null;
+  }
+
   // Compares a student's entry with the answer. Returns {ok, msg}.
   function grade(it, dr, cr, amt) {
     const a = it.ans;
@@ -218,7 +241,7 @@
     if (amt === null) return { ok: false, blank: true, msg: "Both accounts are right. Now enter the amount as a number, like 12,000." };
     if (amt < 0) return { ok: false, msg: "Both accounts are right. Enter the amount without a minus sign. In a journal entry, debit and credit already show the direction." };
     if (X.same(amt, a.amt)) return { ok: true, msg: it.why };
-    const m = it.mistakes.find(k => Math.abs(k.amt - amt) < 0.51);
+    const m = it.mistakes.find(k => Math.abs(k.amt - amt) < 0.51) || slip(it, amt);
     return { ok: false, msg: "Both accounts are right. The amount isn't. " + (m ? m.msg : it.stated ? "The situation states it, so no calculation is needed." : "Open the hint if you want a starting point.") };
   }
 
