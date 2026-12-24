@@ -39,6 +39,7 @@
   .run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;border-bottom:1px solid #eee7dc;font-size:15.5px}
   .run .bal{grid-column:1/-1;font-size:14px;color:var(--muted)}
   .run.now{background:var(--gold-soft);margin:0 -10px;padding:11px 10px;border-radius:8px}
+  .step .amt{scroll-margin:70px 0 130px}
   .run.wait{opacity:.5}
   .split{display:flex;height:46px;border-radius:8px;overflow:hidden;border:1.5px solid var(--ink);margin:4px 0 6px;font-size:14px}
   .split div{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;overflow:hidden}
@@ -232,6 +233,7 @@
   function focus(ok) {
     if (!ok) return; const box = st.step < 4 ? $("s" + st.step) : $("finish"), f = box.querySelector("input:not(:disabled)") || box.querySelector("button");
     if (f) f.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" });
+    if (f && st.step < 4) f.scrollIntoView({ block: "nearest" });
   }
   function show(k) {
     st.shown = true; const set = m => { st.fb[k] = { cls: "tip", msg: m }; };
@@ -267,6 +269,19 @@
       if (d.f) { st.f[+d.f] = t.value; tie(); } if (d.c) { st.cols[+d.c][+d.l] = t.value; live(); }
     };
   });
+  // A quick second click, tap or Enter must not act on whatever just moved under the pointer or took focus.
+  let tap = { t: -1e4 }, enter = -1e4;
+  document.addEventListener("click", e => {
+    const again = e.timeStamp - tap.t < 400 && Math.abs(e.clientX - tap.x) < 12 && Math.abs(e.clientY - tap.y) < 12;
+    if (!e.isTrusted || !e.target.closest("button")) return;
+    tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (again || e.detail > 1) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const again = e.repeat || e.timeStamp - enter < 500; enter = e.timeStamp;
+    if (again) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   $("draw").onclick = () => draw();
   $("grid").onclick = e => { const b = e.target.closest("button"); if (b) draw(b.dataset.k); };
   rounds(start);

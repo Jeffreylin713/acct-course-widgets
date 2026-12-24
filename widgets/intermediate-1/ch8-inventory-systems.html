@@ -19,6 +19,7 @@
   .slot.full{border-style:solid;color:var(--ink);background:#fff}
   .slot.on{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
   .slot:disabled{cursor:default}
+  .sys .b,.sys .slot{scroll-margin:120px 0 24px}
   .none{border:2px solid var(--line);border-radius:7px;background:#fcfaf7;padding:18px;text-align:center;font-size:16px}
   .bank{margin-top:14px}.bank p{margin:0 0 8px;font-size:15px;color:var(--muted)}
   .chips{display:flex;flex-wrap:wrap;gap:7px}
@@ -57,10 +58,10 @@
 (() => {
   const { num, money, parse, parseSigned, rounds } = Exercise, { build, grade, gradeClose, closing, ACCOUNTS, CLOSE } = Systems, $ = id => document.getElementById(id);
   const esc = Site.esc, SYS = ["perpetual", "periodic"], NAME = { perpetual: "Perpetual", periodic: "Periodic" };
-  let P, S, cur, at, hint;
+  let P, S, cur, at, hint, last = null;      // last: the panel that finished the current event
 
   function start(round) {
-    P = build(round); cur = 0; at = { sys: "perpetual", line: "dr" }; hint = false;
+    P = build(round); cur = 0; last = null; at = { sys: "perpetual", line: "dr" }; hint = false;
     S = P.steps.map(() => Object.fromEntries(SYS.map(k => [k, { dr: null, cr: null, raw: "", none: false, cells: {}, bad: [], done: false, shown: false, misses: 0, fb: null }])));
     $("story").innerHTML = `You keep the books at <strong>${P.company}</strong>, which sells ${P.goods}. To compare the perpetual and periodic systems, your manager asks for the ${P.year} entries under each one. Inventory started the year at <strong>${money(P.a.beg)}</strong>.`;
     draw();
@@ -99,7 +100,7 @@
       <tr><td class="in">${slot("cr")}</td></tr></tbody></table>`;
     $(k).innerHTML = `<h2>${NAME[k]}${s.done ? `<span class="badge ok">${s.shown ? "Answer shown" : s.none ? "Correct" : "Posted"}</span>` : ""}</h2>${body}${at.sys === k && open(k) ? bank(k) : ""}
       <div class="fb ${s.fb ? s.fb.cls : ""}" role="status">${s.fb ? s.fb.msg : ""}</div>
-      ${s.done ? "" : `<div class="row"><button class="b" data-do="post">${s.none ? "Check" : "Post entry"}</button><button class="b quiet" data-do="none">${s.none ? "Record an entry instead" : "No entry needed"}</button><button class="b quiet" data-do="show">Show answer</button></div>`}
+      ${s.done ? (k === last && $("next").dataset.to !== "" ? `<div class="row"><button class="b" data-do="next">${$("next").textContent}</button></div>` : "") : `<div class="row"><button class="b" data-do="post">${s.none ? "Check" : "Post entry"}</button><button class="b quiet" data-do="none">${s.none ? "Record an entry instead" : "No entry needed"}</button><button class="b quiet" data-do="show">Show answer</button></div>`}
       <div class="led"><h3>${NAME[k]} ledger so far</h3><div class="ts">${ledger(k)}</div></div>`;
     if (isClose(k) && !s.none) totals();
   }
@@ -120,7 +121,7 @@
     $("ttl").textContent = st.title; $("sit").textContent = st.text;
     $("hintbox").hidden = !hint; $("hintbox").textContent = st.hint; $("hint").hidden = hint || stepDone(S[cur]);
     const later = S.findIndex((x, i) => i > cur && !stepDone(x)), nx = later < 0 ? S.findIndex(x => !stepDone(x)) : later;
-    $("next").hidden = !stepDone(S[cur]) || nx < 0; if (nx >= 0) { $("next").textContent = `Next: ${P.steps[nx].title.toLowerCase()}`; $("next").dataset.to = nx; }
+    $("next").dataset.to = ""; $("next").hidden = !stepDone(S[cur]) || nx < 0; if (!$("next").hidden) { $("next").textContent = `Next: ${P.steps[nx].title.toLowerCase()}`; $("next").dataset.to = nx; }
     if (!open(at.sys)) at = { sys: SYS.find(open) || at.sys, line: "dr" };
     SYS.forEach(panel); finish();
   }
@@ -133,14 +134,31 @@
       <div class="row"><button class="b gold" id="again">New round</button></div>`;
     $("again").onclick = () => document.querySelector("[data-new-round]").click();
   }
-  function go(i) { cur = i; hint = false; at = { sys: "perpetual", line: "dr" }; draw(); $("ttl").focus({ preventScroll: true }); $("tabs").scrollIntoView({ block: "nearest" }); }
+  function go(i) { cur = i; last = null; hint = false; at = { sys: "perpetual", line: "dr" }; draw(); $("ttl").focus({ preventScroll: true }); $("tabs").scrollIntoView({ block: "nearest" }); }
   $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) go(+b.dataset.i); };
   $("next").onclick = () => go(+$("next").dataset.to);
+  // A quick second click, tap or Enter must not act on whatever just moved under the pointer or took focus.
+  let tap = { t: -1e4 }, enter = -1e4;
+  document.addEventListener("click", e => {
+    const again = e.timeStamp - tap.t < 400 && Math.abs(e.clientX - tap.x) < 12 && Math.abs(e.clientY - tap.y) < 12;
+    if (!e.isTrusted || !e.target.closest("button")) return;
+    tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (again || e.detail > 1) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const again = e.repeat || e.timeStamp - enter < 500; enter = e.timeStamp;
+    if (again) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   $("hint").onclick = () => { hint = true; draw(); };
   function choose(k, a) {
     const s = S[cur][k]; s[at.line] = a; s.fb = null;
     const other = at.line === "dr" ? "cr" : "dr"; if (!s[other]) at.line = other;
     draw(); $(k).querySelector(`[data-a="${a}"]`).focus({ preventScroll: true });
+  }
+  function nextUp(k) {
+    const b = $(k).querySelector('[data-do="next"]') || (stepDone(S[cur]) ? null : $(SYS.find(x => x !== k)).querySelector("button"));
+    if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest" }); }
   }
   function post(k) {
     const s = S[cur][k], st = P.steps[cur]; let r;
@@ -154,7 +172,8 @@
     if (r.ok) { s.done = true; if (st[k].amt) s.raw = num(st[k].amt); } else if (!r.blank) s.misses++;
     s.fb = { cls: r.ok ? "ok" : r.blank ? "tip" : "no", msg: r.msg };
     if (r.ok && k === "perpetual") at = { sys: "periodic", line: "dr" };
-    draw(); if (r.ok && !$("next").hidden) $("next").focus({ preventScroll: true });
+    if (r.ok) last = k;
+    draw(); if (r.ok) nextUp(k);
   }
   SYS.forEach(k => {
     $(k).onclick = e => {
@@ -163,13 +182,14 @@
       if (sl) { at = { sys: k, line: sl.dataset.slot }; draw(); const f = $(k).querySelector(`[data-slot="${at.line}"]`); if (f) f.focus({ preventScroll: true }); }
       if (!d) return;
       if (d.dataset.do === "post") post(k);
+      if (d.dataset.do === "next") go(+$("next").dataset.to);
       if (d.dataset.do === "none") { s.none = !s.none; s.fb = null; if (!s.none && !isClose(k)) at = { sys: k, line: "dr" }; draw(); }
       if (d.dataset.do === "show") {
         const x = P.steps[cur][k]; s.none = !!x.none; s.done = s.shown = true; s.bad = [];
         if (x.close) s.cells = Object.fromEntries(closing(P.a).map(([n, a, b]) => [n, [a ? num(a) : "", b ? num(b) : ""]]));
         else if (!x.none) Object.assign(s, { dr: x.dr, cr: x.cr, raw: num(x.amt) });
         const r = x.close ? gradeClose(P.a, Object.fromEntries(closing(P.a).map(([n, a, b]) => [n, [a, b]]))) : grade(P.steps[cur], k, x);
-        s.fb = { cls: "tip", msg: r.msg }; draw();
+        s.fb = { cls: "tip", msg: r.msg }; last = k; draw(); nextUp(k);
       }
     };
     $(k).oninput = e => {
