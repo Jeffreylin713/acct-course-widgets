@@ -58,7 +58,8 @@ function why(k,s,act){
   if(k==="at"&&act.d.i&&!a) return `Inventory is not a quick asset, so the top stays the same. Current liabilities ${mv(b)}, so the ratio falls.`;
   if(a&&!b) return `${T} ${mv(a)}. The bottom stays the same, so the ratio ${a>0?"rises":"falls"}.`;
   if(!a) return `The top stays the same. ${B[0].toUpperCase()+B.slice(1)} ${bot(b)}, so the ratio ${b>0?"falls":"rises"}.`;
-  if(a===b) return `Top and bottom both ${mv(a)}. The top is the smaller number, so its percentage change is bigger. The ratio ${a>0?"rises":"falls"}. (Above 1.0 it would go the other way.)`;
+  if(a===b) { const low=s.before[0]<s.before[1];
+    return `Top and bottom both ${mv(a)}. This ratio starts ${low?"below":"above"} 1.0, so the ${low?"top":"bottom"} is the smaller number and changes by a bigger percentage. The ratio ${(a>0)===low?"rises":"falls"}. (If it started ${low?"above":"below"} 1.0, it would ${(a>0)===low?"fall":"rise"}.)`; };
   return `${T} ${mv(a)} and ${B} ${bot(b)}. Both push the ratio ${a>0?"up":"down"}.`;
 }
 const calc=(s,open)=>`<div class="calc"><small>Before</small>${frac(n(s.before[0]),n(s.before[1]))}<span class="m">= ${two(s.before)}</span></div>
@@ -66,7 +67,7 @@ const calc=(s,open)=>`<div class="calc"><small>Before</small>${frac(n(s.before[0
 function start(){
   p=Ch3Problems.effects(); done=0; right=0; const b=p.b, f=Ch3Problems.fracs(b);
   $("#story").innerHTML=`<h2>${p.company}</h2><p>Managers' decisions move the ratios that lenders watch. For each action, decide whether each ratio will <b>increase (I)</b>, <b>decrease (D)</b>, or show <b>no effect (N)</b> right away. As soon as you answer, you see the new fraction and whether you were right.</p>
-    <p class="task">Every action starts from the balance sheet below, not from the action before it. All three ratios start below 1.0.</p>`;
+    <p class="task">Every action starts from the balance sheet below, not from the action before it. Check whether each ratio starts above or below 1.0. For some actions, that decides the answer.</p>`;
   $("#nums").innerHTML=[[["Cash",b.cash],["Accounts receivable",b.ar],["Inventory and prepaids",b.i],["Long-term assets",b.lta],["Total assets",b.cash+b.ar+b.i+b.lta,1]],
     [["Current liabilities",b.cl],["Long-term debt",b.ltl],["Equity",b.eq],["Total liabilities and equity",b.cl+b.ltl+b.eq,1]]]
     .map(c=>`<section>${c.map(x=>`<div class="${x[2]?"s":""}"><span>${x[0]}</span><span class="m">${n(x[1])}</span></div>`).join("")}</section>`).join("");

@@ -208,11 +208,12 @@
   /* ---------- E3-20: how actions move ratios ---------- */
   // d: change per $1 in q = quick assets, i = inventory and prepaids, cl, ltl, eq (long-term assets follow from A = L + E)
   // say: what happens in plain words. ans is the expected answer, used by the tests only; pages compute it from the numbers.
+  // above: the expected answer for a ratio that starts above 1.0, where that differs. Only equal changes to top and bottom depend on it.
   const ACTIONS = [
     ["Issue long-term bonds for cash", { q: 1, ltl: 1 }, "Cash goes up and long-term debt goes up.", "III"],
-    ["Issue short-term notes for cash", { q: 1, cl: 1 }, "Cash goes up and current liabilities go up.", "III"],
-    ["Pay accounts payable", { q: -1, cl: -1 }, "Cash goes down and current liabilities go down.", "DDD"],
-    ["Purchase inventory on account", { i: 1, cl: 1 }, "Inventory goes up and current liabilities go up. Inventory is not a quick asset.", "IDI"],
+    ["Issue short-term notes for cash", { q: 1, cl: 1 }, "Cash goes up and current liabilities go up.", "III", "DDI"],
+    ["Pay accounts payable", { q: -1, cl: -1 }, "Cash goes down and current liabilities go down.", "DDD", "IID"],
+    ["Purchase inventory on account", { i: 1, cl: 1 }, "Inventory goes up and current liabilities go up. Inventory is not a quick asset.", "IDI", "DDI"],
     ["Purchase inventory for cash", { q: -1, i: 1 }, "Cash turns into inventory. Total current assets stay the same, but inventory is not a quick asset.", "NDN"],
     ["Purchase equipment with a 4-year note", { ltl: 1 }, "Long-term assets and long-term debt go up. Nothing current changes.", "NNI"],
     ["Repay long-term notes payable with cash", { q: -1, ltl: -1 }, "Cash goes down and long-term debt goes down.", "DDD"],
@@ -227,7 +228,7 @@
     ["Accrue salaries owed at year-end", { cl: 1, eq: -1 }, "Salaries payable goes up, and the expense lowers equity.", "DDI"],
     ["Buy back the company's own stock for cash", { q: -1, eq: -1 }, "Cash goes down and equity goes down.", "DDI"],
     ["Convert long-term bonds into common stock", { ltl: -1, eq: 1 }, "Long-term debt turns into equity. Nothing current changes.", "NND"]
-  ].map(([name, d, say, ans]) => ({ name, d, say, ans }));
+  ].map(([name, d, say, ans, above]) => ({ name, d, say, ans, above: above || ans }));
   // Why a ratio does not move, in terms of the accounts involved.
   function still(a, r) {
     if (r === "de") return a.d.cl && a.d.ltl ? "Debt only moves from long-term to current, so total liabilities stay the same." : "One asset turns into another. Liabilities and equity stay the same.";
@@ -250,23 +251,33 @@
     return out;
   }
   function visible(s) { return RATIOS.every(r => s[r].dir === "N" || Math.abs(s[r].after[0] / s[r].after[1] - s[r].before[0] / s[r].before[1]) >= 0.02); }
+  // Where the current and acid-test ratios start: [cash, receivables, inventory] as ranges of current liabilities.
+  const STARTS = {
+    below: [[0.3, 0.45], [0.12, 0.25], [0.12, 0.25]], // both below 1.0
+    split: [[0.3, 0.45], [0.2, 0.4], [0.55, 0.95]],   // current ratio above, acid-test below
+    above: [[0.65, 0.95], [0.4, 0.7], [0.3, 0.6]] };  // both above 1.0
+  let lastStart = "";
   function effects(count) {
     count = count || 8;
+    // A new round never starts the same way as the last one, so the same action can have a different answer.
+    const start = lastStart = pick(Object.keys(STARTS).filter(x => x !== lastStart)), S = STARTS[start], deAbove = Math.random() < 0.5;
     for (;;) {
-      const cl = step(600, 1000, 10), cash = step(cl * 0.3, cl * 0.45, 10), ar = step(cl * 0.12, cl * 0.25, 10), inv = step(cl * 0.12, cl * 0.25, 10);
-      const ltl = step(300, 700, 10), eq = step((cl + ltl) * 1.1, (cl + ltl) * 1.6, 10);
+      const cl = step(600, 1000, 10), [cash, ar, inv] = S.map(r => step(cl * r[0], cl * r[1], 10));
+      const ltl = step(300, 700, 10), eq = deAbove ? step((cl + ltl) * 0.5, (cl + ltl) * 0.85, 10) : step((cl + ltl) * 1.1, (cl + ltl) * 1.6, 10);
       const b = { cash, ar, q: cash + ar, i: inv, cl, ltl, eq, lta: cl + ltl + eq - cash - ar - inv };
       const f = fracs(b);
-      if (!RATIOS.every(r => f[r][0] / f[r][1] <= 0.95)) continue;
+      const v = r => f[r][0] / f[r][1], low = r => v(r) <= 0.9, high = r => v(r) >= 1.15;
+      if (!(start === "above" ? high("cr") && high("at") : start === "split" ? high("cr") && low("at") : v("cr") <= 0.95) || b.lta < 400) continue;
       const size = a => Object.assign({}, a, { amt: step(cl * 0.12, cl * 0.25, 10) });
       const chosen = shuffle(ACTIONS).slice(0, count).map(size), example = size(EXAMPLE);
       const all = chosen.concat(example);
+      if (!chosen.some(a => a.name.startsWith("Pay accounts") || a.name.startsWith("Issue short"))) continue; // one where the starting level decides
       if (all.some(a => a.amt > b.cash || a.amt > b.ltl || a.name.startsWith("Collect") && a.amt > b.ar)) continue;
       const solved = chosen.map(a => Object.assign(a, { s: solve(b, a) }));
       example.s = solve(b, example);
       if (!all.every(a => visible(a.s))) continue;
       if (!RATIOS.every(r => ["I", "D", "N"].every(x => solved.some(a => a.s[r].dir === x)))) continue;
-      return { company: pick(COMPANIES), b, actions: solved, example };
+      return { company: pick(COMPANIES), start, b, actions: solved, example };
     }
   }
 

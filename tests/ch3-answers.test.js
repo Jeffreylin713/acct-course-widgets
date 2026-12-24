@@ -55,16 +55,21 @@ for (let i = 0; i < N; i++) { // E3-17
   assert(ok(["tca"], "cr", "num") && ok(["ap", "ocl"], "cr", "den") && ok(["tcl", "ltl"], "de", "num") && ok(["pre", "int"], "tie", "num") && ok(["ni", "tax", "int"], "tie", "num") && ok(["op", "oth", "int"], "tie", "num"));
   assert(!ok(["op"], "tie", "num") && !ok(["op", "int"], "tie", "num") && !ok(["tca", "cash"], "cr", "num") && !ok(["tca"], "at", "num") && !ok(["tle"], "de", "num") && !ok([], "cr", "num"));
 }
+const seen = {}; let last = "";
 for (let i = 0; i < N; i++) { // E3-20: computed direction must equal the textbook-style key
-  const p = P.effects(), b = p.b;
+  const p = P.effects(), b = p.b; assert(p.start !== last); last = p.start;
   assert.strictEqual(b.cash + b.ar + b.i + b.lta, b.cl + b.ltl + b.eq); whole(b.cash, b.ar, b.i, b.lta, b.cl, b.ltl, b.eq);
   p.actions.concat(p.example).forEach(a => {
     assert(a.amt > 0 && a.amt <= b.cash);
     ["cr", "at", "de"].forEach((r, j) => {
       const s = a.s[r], x = s.before[0] / s.before[1], y = s.after[0] / s.after[1];
-      assert(x < 1); whole(...s.after); assert.strictEqual(s.dir, a.ans[j], a.name + " " + r);
+      assert(x !== 1); whole(...s.after); assert.strictEqual(s.dir, (x > 1 && a.above || a.ans)[j], a.name + " " + r);
+      (seen[a.name + " " + r] = seen[a.name + " " + r] || {})[s.dir] = 1;
       assert.strictEqual(s.dir, y.toFixed(2) > x.toFixed(2) ? "I" : y.toFixed(2) < x.toFixed(2) ? "D" : "N"); // the change shows at two decimals
     });
   });
 }
+// Exactly these answers depend on where the ratio starts
+assert.deepStrictEqual(Object.keys(seen).filter(k => Object.keys(seen[k]).length > 1).sort(),
+  ["Issue short-term notes for cash at", "Issue short-term notes for cash cr", "Pay accounts payable at", "Pay accounts payable cr", "Purchase inventory on account cr"]);
 console.log(`All 5 problem types passed, ${N.toLocaleString()} random rounds each.`);
