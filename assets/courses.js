@@ -36,7 +36,7 @@ window.SITE = {
             href: "../widgets/intermediate-1/ch3-roll-forward.html", status: "live" },
           { title: "Compute and read the ratios", desc: "Build four ratios from the statements and compare the company with its industry. Practice for E3-17.",
             href: "../widgets/intermediate-1/ch3-ratio-analyst.html", status: "live" },
-          { title: "How actions move the ratios", desc: "Predict increase, decrease, or no effect, and see the fraction change right away. Practice for E3-20.",
+          { title: "How actions move the ratios", desc: "Predict increase, decrease, or no effect, and see the fraction change right away. Ratios start above or below 1.0, so answers change between rounds. Practice for E3-20.",
             href: "../widgets/intermediate-1/ch3-ratio-effects.html", status: "live" }
         ]},
         { name: "Chapter 4: Income statement and statement of cash flows", widgets: [
