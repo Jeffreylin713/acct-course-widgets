@@ -42,5 +42,5 @@ for (let s = FROM; s <= TO; s++) {
   p.kind === "discount" ? disc++ : prem++;
 }
 // Reading what students type
-for (const [t, v] of [["$12,500", 12500], ["12500.50", 12500.5], [".05", .05], ["", NaN], ["12x", NaN], ["1.2.3", NaN]]) assert.deepEqual(L.readNumber(t), v);
+for (const [t, v] of [["$12,500", 12500], ["12500.50", 12500.5], [".05", .05], ["", NaN], ["１２，５００", 12500], ["12x", NaN], ["1.2.3", NaN]]) assert.deepEqual(L.readNumber(t), v);
 console.log(`ok: ${N} rounds of each widget (bonds: ${disc} discount, ${prem} premium; notes: ${faceCount} at face)`);
