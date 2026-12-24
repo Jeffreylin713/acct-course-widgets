@@ -1,4 +1,4 @@
-/* Problem generator for "Year-end adjusting entries".
+/* Problem generator for "Adjusting entries".
    build(round) returns six situations with their answers. No page code here,
    so tests/ch2.test.js can check thousands of rounds. */
 (function (root) {

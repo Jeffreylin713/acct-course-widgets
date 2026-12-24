@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How actions move the ratios · Course Widgets</title>
+<title>Effects of transactions on financial ratios · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/ch3.css">
 <style>
 .base{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start;margin-bottom:20px}
@@ -86,7 +86,7 @@ function cell(i,k,g){
   else el.querySelectorAll("button").forEach(b=>b.onclick=()=>{ done++; if(b.dataset.x===s.dir) right++; if(!--p.actions[i].left) $("#f"+i).textContent=p.actions[i].say; cell(i,k,b.dataset.x); tally(); });
 }
 function tally(){ const t=p.actions.length*3, end=done===t; progress(done,t,`${right} right`); $("#badge").className="badge"+(end?" done":""); $("#badge").textContent=end?`Finished: ${right} of ${t} right`:`${right} right, ${t-done} left`; }
-bar("E3-20","How actions move the ratios",start); start();
+bar("E3-20","Effects of transactions on financial ratios",start); start();
 })();
 </script>
 </body></html>

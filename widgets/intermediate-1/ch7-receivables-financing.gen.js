@@ -1,4 +1,4 @@
-/* Problem generator for "Cash from receivables: borrow or sell". */
+/* Problem generator for "Receivables financing: assignment and factoring". */
 (function (root) {
   const X = typeof module !== "undefined" ? require("../../assets/exercise.js") : root.Exercise;
   const $ = X.money;

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Goodwill: buy it, then test it · Course Widgets</title>
+<title>Goodwill impairment · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css?v=2"><link rel="stylesheet" href="../../assets/ch11.css?v=2">
 <style>
 .figs{display:grid;gap:8px;margin-top:8px}
@@ -32,7 +32,7 @@
 <script>
 (() => {
   const { el, Game, number, entry, flow, finish, num } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id), M = v => `$${num(v)} million`;
-  Ch11.head("Goodwill: buy it, then test it");
+  Ch11.head("Goodwill impairment");
   Ch11.rounds(round => {
     const P = L.goodwill(round), see = { net: false, gw: false, done: false }, none = P.loss === 0;
     $("story").innerHTML = `<p>On ${L.MONTHS[P.month - 1]} ${P.day}, ${P.year}, ${P.buyer} buys all of the stock of ${P.target} for <b>${M(P.price)}</b> in cash. The identifiable assets of ${P.target} have a fair value of <b>${M(P.assets)}</b>, and the liabilities taken on have a fair value of <b>${M(P.liabilities)}</b>.</p>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-root="../..">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Test assets for impairment · Course Widgets</title>
+<title>Impairment of long-lived assets · Course Widgets</title>
 <link rel="stylesheet" href="../../assets/style.css"><link rel="stylesheet" href="../../assets/exercise.css?v=2"><link rel="stylesheet" href="../../assets/ch11.css?v=2">
 <style>
 .cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
@@ -33,7 +33,7 @@
 (() => {
   const { el, html, Game, number, choice, flow, finish } = Ch11, L = Ch11Logic, $ = id => document.getElementById(id);
   const f = t => (t / 10).toFixed(1), m = t => `$${f(t)} million`;
-  Ch11.head("Test assets for impairment");
+  Ch11.head("Impairment of long-lived assets");
   Ch11.rounds(round => {
     const P = L.impair(round);
     $("story").innerHTML = `<p>${P.company} runs ${P.noun} in several areas, and customer traffic has been falling in some of them. The company plans to keep them all, but management tests four groups of ${P.noun} for impairment at the end of ${P.year}. All amounts are in millions of dollars.</p>
