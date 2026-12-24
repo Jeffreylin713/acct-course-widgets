@@ -79,12 +79,16 @@
     raw.push(L("Cash", cash));
     const lines = raw.filter(l => l.dr).concat(raw.filter(l => l.cr));
     const flipSlip = cash + 2 * slip;
+    const others = drop => raw.filter(l => l.acct !== "Cash" && !drop.includes(l.acct)), nz = ls => ls.filter(l => l.dr || l.cr);
+    const extra = [{ lines: nz([...others([]), L("Accounts Receivable", dep ? E : -E), L("Cash", cash + (dep ? -E : E))]), msg: `The ${f.other} ${dep ? "deposit" : "check"} is the bank's mistake. The bank will fix it, so your books need nothing for it.` }];
+    if (f.coll) extra.push({ lines: nz([...others(["Notes Receivable", "Interest Revenue", "Accounts Receivable"]), L("Accounts Receivable", f.nsf - coll), L("Cash", cash)]),
+      msg: f.coll.type === "note" ? "The bank collected a note, so credit Notes Receivable, not Accounts Receivable." : "Interest from the bank isn't a payment from a customer. Credit Interest Revenue, not Accounts Receivable." });
     const entry = {
       lines,
-      mistakes: flipSlip === 0 ? [] : [{ lines: raw.map(l => l.acct === f.slip.acct ? L(l.acct, -slip) : l.acct === "Cash" ? L("Cash", flipSlip) : l),
+      mistakes: flipSlip === 0 ? extra : [...extra, { lines: raw.map(l => l.acct === f.slip.acct ? L(l.acct, -slip) : l.acct === "Cash" ? L("Cash", flipSlip) : l),
         msg: `Everything works except check #${f.slip.no}. The books recorded ${$(f.slip.wrong)} and should have recorded ${$(f.slip.right)}, so ${f.slip.acct} needs to go ${slip > 0 ? "up" : "down"}.` }],
       why: {
-        "Sales Revenue": "No new sale happened. When a customer's check bounces, the customer still owes you, so use a receivable.",
+        "Sales Revenue": "No new sale needs recording. Your books already have every deposit, and the NSF checks go back to Accounts Receivable.",
         "Bad Debt Expense": "You plan to collect from these customers, so the NSF checks go back to a receivable, not to an expense.",
         "Accounts Payable": "Nothing here changes what you owe suppliers. Outstanding checks were recorded when you wrote them.",
         "Notes Receivable": "No customer's note was collected this month.", "Interest Revenue": "The bank didn't pay any interest this month.",
