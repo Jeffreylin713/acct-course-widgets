@@ -182,7 +182,16 @@
     const kind = stated < market ? "discount" : "premium";
     // The gap moves with the price, so it gets the price's tolerance.
     const adj = { show: diff, lo: kind === "discount" ? face - price.hi : price.lo - face, hi: kind === "discount" ? face - price.lo : price.hi - face };
-    return { seed, issuer, face, stated, market, years, n, pct, interest, fi, fp, year, kind,
+    // First interest payment, effective interest method: carrying amount x market rate, less the cash paid.
+    const sign = kind === "discount" ? 1 : -1;
+    const firstInterest = (paid = price.show) => {
+      const expense = accept([paid * pct / 100, price.show * pct / 100, (xi + xp) * pct / 100]);
+      const gap = v => sign * (v - interest);
+      const amort = { show: gap(Math.round(expense.show)), lo: Math.min(gap(expense.lo), gap(expense.hi)), hi: Math.max(gap(expense.lo), gap(expense.hi)) };
+      const next = p => p + sign * gap(p * pct / 100);
+      return { expense, amort, carrying: accept([paid + sign * amort.show, next(price.show), next(xi + xp)]) };
+    };
+    return { sign, firstInterest, seed, issuer, face, stated, market, years, n, pct, interest, fi, fp, year, kind,
       issueDay: `${m0} ${d0}`, otherDay: `${m1} ${d1}`, firstYear: year + nextYear, matureYear: year + years,
       pvInterest: accept([interest * fi, xi]), pvFace: accept([face * fp, xp]), price, adj };
   }

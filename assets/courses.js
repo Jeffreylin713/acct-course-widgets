@@ -53,7 +53,7 @@ window.SITE = {
             desc: "Value a note whose payments start years from now. Two routes should meet at one answer. (Like E5-11)",
             href: "../widgets/intermediate-1/ch5-deferred-annuity.html", status: "live" },
           { title: "Bond pricing and issuance",
-            desc: "Predict discount or premium, price the bonds, and post the entry. (Like E5-16)",
+            desc: "Predict discount or premium, price the bonds, then post the entries for the sale and the first interest payment. (Like E5-16)",
             href: "../widgets/intermediate-1/ch5-bond-issue.html", status: "live" }
         ]},
         { name: "Chapter 6", widgets: [
