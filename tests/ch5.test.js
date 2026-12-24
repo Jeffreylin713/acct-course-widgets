@@ -40,6 +40,10 @@ for (let s = FROM; s <= TO; s++) {
   [x, Math.round(x), t].forEach(c => { right(c, p.price); right(Math.abs(p.face - c), p.adj); assert(p.kind === "discount" ? c < p.face : c > p.face); });
   assert(!L.within(p.face, p.price) && p.adj.lo > 0);
   p.kind === "discount" ? disc++ : prem++;
+  // First interest payment: bonds after one period are worth the remaining cash flows at the same market rate.
+  const F1 = p.firstInterest(), after = walk(flows.slice(1).map((c, t) => t ? c : 0), p.pct), up = Math.sign(p.face - p.price.show);
+  right(x * p.pct / 100, F1.expense); right(Math.round(p.price.show * p.pct / 100), F1.expense); right(up * (x * p.pct / 100 - p.interest), F1.amort); right(after, F1.carrying);
+  assert(F1.amort.lo > 0 && up * (after - x) > 0 && up * (p.face - after) > 0 && !L.within(p.price.show, F1.carrying) && !L.within(p.interest, F1.expense) && !L.within(Math.abs(p.face - x) / p.n, F1.amort));
 }
 // Reading what students type
 for (const [t, v] of [["$12,500", 12500], ["12500.50", 12500.5], [".05", .05], ["", NaN], ["１２，５００", 12500], ["12x", NaN], ["1.2.3", NaN]]) assert.deepEqual(L.readNumber(t), v);

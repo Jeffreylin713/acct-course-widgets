@@ -17,9 +17,16 @@
 .scale .face{position:absolute;top:0;bottom:0;width:0;border-left:3px dashed var(--ink)}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:8px 0 0}
 .key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+.sched{overflow-x:auto;margin-top:12px}
+.sched table{border-collapse:collapse;width:100%;font:14px var(--mono);white-space:nowrap}
+.sched th{font:14px Georgia,serif;color:var(--muted)}
+.sched th,.sched td{text-align:right;padding:5px 8px;border-top:1px solid var(--line)}
+.sched th:first-child,.sched td:first-child{text-align:left;padding-left:0}
 .price{font-weight:bold;border-top:2px solid var(--ink)}
 .stp .msg{grid-column:1/-1;margin:0}
-@media (max-width:560px){.stp{grid-template-columns:1fr}}
+@media (max-width:560px){.stp{grid-template-columns:1fr}
+.sched th{white-space:normal}
+.sched :is(th,td):nth-child(2),.sched :is(th,td):nth-child(3){display:none}}
 </style>
 </head>
 <body class="ch5" data-active="intermediate-1">
@@ -43,13 +50,14 @@ Ch5.start(seed => {
   const P = L.bond(seed), got = {}, disc = P.kind === "discount";
   const adjName = disc ? "Discount on bonds payable" : "Premium on bonds payable";
   $("story").innerHTML = `<h2>${P.issuer}, ${P.issueDay}, ${P.year}</h2>
-    <p>${P.issuer} issues bonds today with a face amount of <b>${L.money(P.face)}</b> and a stated rate of <b>${P.stated}%</b>. The bonds mature in <b>${P.years} years</b>, on ${P.issueDay}, ${P.matureYear}. Interest is paid twice a year, on ${P.otherDay} and ${P.issueDay}. Similar bonds pay a market rate of <b>${P.market}%</b>.</p>
-    <p class="task">You are on the treasury team. How much cash comes in today, and what is the entry?</p>`;
+    <p>${P.issuer} issues bonds today with a face amount of <b>${L.money(P.face)}</b> and a stated rate of <b>${P.stated}%</b>. The bonds mature in <b>${P.years} years</b>, on ${P.issueDay}, ${P.matureYear}. Interest is paid twice a year, on ${P.otherDay} and ${P.issueDay}. Similar bonds pay a market rate of <b>${P.market}%</b>. The company uses the <b>effective interest method</b> to amortize any discount or premium.</p>
+    <p class="task">You are on the treasury team. How much cash comes in today, and what are the entries for the sale and the first interest payment?</p>`;
   let paid;
-  const game = new Ch5.Game(10, g => {
+  const game = new Ch5.Game(14, g => {
     end.hidden = false;
     end.replaceChildren(el("h2", null, "Bonds issued, books balanced"), el("p", null,
-      `The bonds pay ${P.stated}% while the market wants ${P.market}%, so investors paid ${L.money(paid)}, which is ${L.money(Math.abs(P.face - paid))} ${disc ? "less" : "more"} than face.`), el("p", null, g.summary()));
+      `The bonds pay ${P.stated}% while the market wants ${P.market}%, so investors paid ${L.money(paid)}, which is ${L.money(Math.abs(P.face - paid))} ${disc ? "less" : "more"} than face.`),
+      el("p", null, `Each payment moves the carrying amount closer to face. After the first one it is ${L.money(got.carry)}.`), el("p", null, g.summary()));
   });
   const rates = Array.from({ length: 21 }, (_, k) => 2 + k / 2); // annual rates show up here too, as a trap
   const table = new Ch5.FactorTable($("table"), game, { kinds: ["PV1", "PVOA", "PVAD"], rates, rows: 40 });
@@ -86,6 +94,7 @@ Ch5.start(seed => {
   const inputs = [
     step("Each interest payment", "Set by the bond contract", box => num(box, "int", { money: true, label: "Each interest payment", answer: L.money(P.interest),
       answerMsg: `${L.money(P.face)} x ${P.stated}% x 6/12 = ${L.money(P.interest)}.`,
+      onOk: () => { got.int = 1; schedule(); },
       check: v => L.checkAmount(v, L.exactly(P.interest), `Right. ${L.money(P.face)} x ${P.stated}% x 6/12.`,
         [[P.interest * 2, "That is a full year of interest. It is paid twice a year."], [P.face * P.market / 200, "That uses the market rate. The cash paid depends on the stated rate."], [P.face * P.market / 100, "That uses the market rate and a full year. Use the stated rate, for six months."]], "Face amount x stated rate x half a year.", "Close, but this one is exact: face amount x stated rate x half a year.") })),
     step("Number of periods, n", "One period per interest payment", box => num(box, "n", { label: "Number of periods", answer: P.n, answerMsg: `${P.years} years x 2 = ${P.n} periods.`,
@@ -115,7 +124,7 @@ Ch5.start(seed => {
       answerMsg: `${L.money(P.face)} x ${P.fp.toFixed(5)} = ${L.money(P.pvFace.show)}.`,
       check: v => L.checkAmount(v, P.pvFace, `Right. ${L.money(P.face)} x ${P.fp.toFixed(5)}.`, [[P.face, "That is the face amount before discounting."], [P.face * f("PV1", P.years, P.market), yearly], [P.face * f("PV1", P.years, P.pct), mixed],
         [P.face * f("PVOA", P.n, P.pct), "That uses the annuity factor. The face amount is paid once, so it needs the PV of $1 factor."]], "Multiply the face amount by its PV of $1 factor.") })),
-    step("Price of the bonds", "Cash received today", box => num(box, "price", { money: true, label: "Price of the bonds", answer: () => L.money(ownPrice()), onOk: v => { got.price = v; draw(); },
+    step("Price of the bonds", "Cash received today", box => num(box, "price", { money: true, label: "Price of the bonds", answer: () => L.money(ownPrice()), onOk: v => { got.price = v; draw(); schedule(); },
       answerMsg: () => `${L.money(got.i || P.pvInterest.show)} + ${L.money(got.p || P.pvFace.show)} = ${L.money(ownPrice())}.`,
       check: v => L.checkAmount(v, L.accept([P.price.lo + 2, P.price.hi - 2, ownPrice()]), x => `Right. The price is ${L.money(x)}, ${disc ? "below" : "above"} face as the rates suggest.`, [[P.face, "That is the face amount. The price is what investors pay today."], [P.pvInterest.show, "That is only the interest. Add the present value of the face amount."], [P.pvFace.show, "That is only the face amount. Add the present value of the interest."],
         [P.interest * 2 * f("PVOA", P.years, P.market) + P.face * f("PV1", P.years, P.market), yearly], [P.interest * f("PVOA", P.years, P.pct) + P.face * f("PV1", P.years, P.pct), mixed],
@@ -135,6 +144,51 @@ Ch5.start(seed => {
     accounts: ["Bonds payable", "Cash", "Discount on bonds payable", "Interest expense", "Interest payable", "Premium on bonds payable"],
     want: disc ? [cashLine, adjLine, faceLine] : [cashLine, faceLine, adjLine],
     doneMsg: "Posted. Debits equal credits." });
+
+  /* 5. first interest payment */
+  const half = P.pct / 100, less = disc ? "discount" : "premium", ownPaid = () => got.price || P.price.show, first = () => P.firstInterest(ownPaid());
+  const ownExp = () => got.exp || Math.round(first().expense.show), ownAmort = () => got.amort || Math.abs(ownExp() - P.interest), ownCarry = () => ownPaid() + P.sign * ownAmort();
+  const straight = () => Math.abs(P.face - ownPaid()) / P.n, notStraight = "That is the straight-line method. This company uses the effective interest method.";
+  const payRows = [
+    step("Interest expense", "Carrying amount x market rate per period", box => num(box, "exp", { money: true, label: "Interest expense for the first payment", answer: () => L.money(ownExp()), onOk: v => { got.exp = v; schedule(); },
+      answerMsg: () => `${L.money(ownPaid())} x ${P.pct}% = ${L.money(ownExp())}.`,
+      check: v => L.checkAmount(v, first().expense, `Right. The price from step 3 x ${P.pct}%.`,
+        [[P.interest, "That is the cash paid, set by the stated rate. Interest expense uses the market rate on the carrying amount."],
+         [P.face * half, "That uses the face amount. The company borrowed the price, so start from the carrying amount."],
+         [ownPaid() * P.stated / 200, "That uses the stated rate. Interest expense uses the market rate."], [ownPaid() * half * 2, "That is a full year. This payment covers six months."],
+         [P.interest + P.sign * straight(), notStraight]], "Multiply the price of the bonds by the market rate per period.", "Close, but not exact. Multiply the price of the bonds by the market rate per period.") })),
+    step(`Amortization of the ${less}`, "Difference between interest expense and cash paid", box => num(box, "amort", { money: true, label: `Amortization of the ${less}`, answer: () => L.money(ownAmort()), onOk: v => { got.amort = v; schedule(); },
+      answerMsg: () => disc ? `${L.money(ownExp())} - ${L.money(P.interest)} = ${L.money(ownAmort())}.` : `${L.money(P.interest)} - ${L.money(ownExp())} = ${L.money(ownAmort())}.`,
+      check: v => L.checkAmount(v, first().amort, disc ? "Right. Expense is more than the cash paid, and the difference uses up part of the discount." : "Right. Cash paid is more than the expense, and the difference uses up part of the premium.",
+        [[straight(), notStraight], [Math.abs(P.face - ownPaid()), `That is the whole ${less}. Only part of it is amortized with each payment.`], [ownExp(), "That is the interest expense. Compare it with the cash paid."], [P.interest, "That is the cash paid. Compare it with the interest expense."]],
+        "Take the difference between interest expense and the cash interest payment.", "Close, but not exact. Take the difference between interest expense and the cash interest payment.") })),
+    step("Carrying amount after this payment", "What the bonds are now recorded at, net", box => num(box, "carry", { money: true, label: "Carrying amount after the first payment", answer: () => L.money(ownCarry()), onOk: v => { got.carry = v; schedule(); },
+      answerMsg: () => `${L.money(ownPaid())} ${disc ? "+" : "-"} ${L.money(ownAmort())} = ${L.money(ownCarry())}.`,
+      check: v => L.checkAmount(v, L.accept([first().carrying.lo + 2, first().carrying.hi - 2, ownCarry()]), disc ? "Right. The discount got smaller, so the carrying amount moved up toward face." : "Right. The premium got smaller, so the carrying amount moved down toward face.",
+        [[ownPaid(), "That is the amount on the issue date. This payment changed it."], [ownPaid() - P.sign * ownAmort(), disc ? "Wrong direction. A smaller discount means a larger carrying amount." : "Wrong direction. A smaller premium means a smaller carrying amount."],
+         [P.face, "The carrying amount reaches face only at maturity."], [ownPaid() + P.sign * ownExp(), "That uses the whole interest expense. Only the amortization changes the carrying amount."], [ownPaid() - P.interest, "The cash payment is interest, not a repayment of the bonds."]],
+        `Start with the price and ${disc ? "add" : "subtract"} the amortization.`, `Close, but not exact. Start with the price and ${disc ? "add" : "subtract"} the amortization.`) }))
+  ];
+  const expLine = { account: "Interest expense", side: "dr", get amount() { return first().expense; }, show: ownExp, get traps() { return [[P.interest, "That is the cash paid. Interest expense uses the market rate on the carrying amount."], [P.interest + P.sign * straight(), notStraight]]; }, amountWhy: "Use the interest expense you found.", sideWhy: "Interest is an expense, so debit it." };
+  const amLine = { account: adjName, side: disc ? "cr" : "dr", get amount() { return first().amort; }, show: ownAmort, get traps() { return [[straight(), notStraight], [Math.abs(P.face - ownPaid()), `That is the whole ${less}. Only part of it is amortized now.`]]; }, amountWhy: "Use the amortization you found.", sideWhy: disc ? "The discount has a debit balance and it is getting smaller, so credit it." : "The premium has a credit balance and it is getting smaller, so debit it." };
+  const payLine = { account: "Cash", side: "cr", amount: L.exactly(P.interest), get traps() { return [[ownExp(), "That is the interest expense. The cash paid is set by the stated rate and the face amount."]]; }, amountWhy: "It is the interest payment from step 2.", sideWhy: "Cash goes out, so credit it." };
+  const payEntry = Ch5.journal(game, { id: "je2", name: "Interest entry", date: `${P.otherDay}, ${P.firstYear}`, box: Ch5.messageBox(),
+    accounts: ["Bonds payable", "Cash", "Discount on bonds payable", "Interest expense", "Interest payable", "Premium on bonds payable"],
+    want: [expLine, amLine, payLine],
+    notes: { [disc ? "Premium on bonds payable" : "Discount on bonds payable"]: wrongKind, "Interest payable": "No interest was accrued before today, and it is paid today, so nothing is owed.", "Bonds payable": "Bonds payable stays at face until maturity." },
+    doneMsg: `Posted. Interest expense is ${disc ? "more" : "less"} than the cash paid because the bonds sold at a ${less}.`, onOk: () => { got.je2 = 1; schedule(); } });
+  const sched = el("div", { class: "sched" });
+  function schedule() {
+    const m = v => v ? L.money(v) : "?", rows = [[`${P.issueDay}, ${P.year}`, "", "", "", m(got.price)], [`${P.otherDay}, ${P.firstYear}`, got.int ? L.money(P.interest) : "?", m(got.exp), m(got.amort), m(got.carry)]];
+    if (got.price && got.exp && got.amort && got.carry && got.je2) {
+      let c = got.carry;
+      for (let k = 2; k <= 3; k++) { const e = Math.round(c * half), a = Math.abs(e - P.interest); c += P.sign * a; rows.push([k % 2 ? `${P.otherDay}, ${P.firstYear + 1}` : `${P.issueDay}, ${P.year + 1}`, L.money(P.interest), L.money(e), L.money(a), L.money(c)]); }
+      rows.push(["...", "", "", "", "..."], [`${P.issueDay}, ${P.matureYear}`, "", "", "", L.money(P.face)]);
+    }
+    const tr = (cells, tag) => el("tr", null, ...cells.map(c => el(tag, null, c)));
+    sched.replaceChildren(el("table", null, el("thead", null, tr(["Date", "Cash paid", "Interest expense", "Amortization", "Carrying amount"], "th")), el("tbody", null, ...rows.map(r => tr([r[0].replace(/^([A-Z][a-z]{2})[a-z]*/, "$1"), ...r.slice(1)], "td")))));
+  }
+  schedule();
   const end = el("section", { class: "finish", "aria-live": "polite", hidden: true });
 
   $("work").replaceChildren(
@@ -144,7 +198,9 @@ Ch5.start(seed => {
         el("div", { class: "mid" }, `Interest every six months, first on ${P.otherDay}, ${P.firstYear}`), el("div", null, el("b", null, String(P.matureYear)), P.issueDay, el("br"), "last interest and face")),
       ...inputs),
     el("section", { class: "sheet" }, el("h2", null, "3. Price the bonds"), scale, key, el("p", { class: "how", style: "margin-top:8px" }, "Write full dollars, rounded to the nearest dollar."), ...priceRows),
-    el("section", { class: "sheet" }, el("h2", null, "4. Record the sale"), je), end);
+    el("section", { class: "sheet" }, el("h2", null, "4. Record the sale"), je),
+    el("section", { class: "sheet" }, el("h2", null, "5. Record the first interest payment"), el("p", { class: "how" }, `It is now ${P.otherDay}, ${P.firstYear}. No interest has been accrued since the bonds were issued. Use the effective interest method.`), ...payRows, sched,
+      el("p", { class: "how", style: "margin-top:14px" }, "Now the entry."), payEntry), end);
   draw();
 });
 </script>

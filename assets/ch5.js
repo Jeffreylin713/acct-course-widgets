@@ -190,10 +190,11 @@
   }
 
   /* ---------- journal entry ---------- */
-  function journal(game, o) { // o: {id, date, accounts, want, rows, notes, box, doneMsg, onOk}
+  function journal(game, o) { // o: {id, name, date, accounts, want, rows, notes, box, doneMsg, onOk}
+    const name = o.name ? o.name + ", line" : "Line";
     const rows = Array.from({ length: o.rows || o.want.length }, (_, k) => {
-      const sel = el("select", { "aria-label": `Line ${k + 1} account` }, el("option", { value: "" }, "Choose account"), ...o.accounts.map(a => el("option", { value: a }, a)));
-      const mk = side => el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": `Line ${k + 1} ${side}` });
+      const sel = el("select", { "aria-label": `${name} ${k + 1} account` }, el("option", { value: "" }, "Choose account"), ...o.accounts.map(a => el("option", { value: a }, a)));
+      const mk = side => el("input", { class: "amt", inputmode: "decimal", autocomplete: "off", "aria-label": `${name} ${k + 1} ${side}` });
       const r = { sel, dr: mk("debit"), cr: mk("credit") };
       r.node = el("tr", null, el("td", null, sel), el("td", null, r.dr), el("td", null, r.cr));
       [sel, r.dr, r.cr].forEach(x => x.addEventListener("input", () => { r.node.className = ""; total(); }));
